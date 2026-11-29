@@ -404,7 +404,8 @@ new RecordFunctionType(
 - **Exposure:** the table's `mcp` / `mcpActions` / `record.mcp.mode` apply. A read (`GET`) function needs `list` or `read` allowed on its table; a function that changes data needs `create`, `update` or `delete`. So `mcpActions: ['list', 'read']` offers a table's `GET` functions and none of its `POST` ones, and under `allowlist` mode the functions of a table that did not opt in are not offered.
 - **A function's own `middleware` does not run** (nor does the route middleware map). If a function relies on `can:`, `role:` or a tenant-membership middleware for authorization, give it a `pmsName` or check inside the function. `sp-laravel-api:validate` warns about every opted-in function that declares `middleware`.
 - A function with no `httpMethod` is a `GET`, as the schema tools describe it. Two functions that would get the same tool name (`a_b` + `c` and `a` + `b_c`) throw when MCP is first used, naming both.
-- Not offered: functions that did not opt in, functions whose route has path parameters (`details/{id}`), and names longer than 64 characters.
+- A route with path parameters (`details/{id}`) is offered: each `{name}` becomes a required string argument (`rpc_orders_details_id` takes `id`). The value is checked before it goes into the route: it must not be empty, `.` or `..`, nor contain `/`, `\` or a control character, else the call is refused with `-32602`. The function receives it as its route parameter, exactly as over HTTP.
+- Not offered: functions that did not opt in, functions with an optional or oddly named path parameter (only `{name}` made of letters, digits and underscores), and names longer than 64 characters.
 
 For an AI SDK agent use `RecordTools::functions('table')->only(['publish'])` or `RecordTools::globalFunctions()`; see [AI SDK](/guide/module-ai-sdk).
 

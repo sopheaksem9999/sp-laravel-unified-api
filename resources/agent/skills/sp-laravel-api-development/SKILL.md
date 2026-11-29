@@ -96,7 +96,7 @@ new RecordFunctionType(class: ..., functionName: 'preview', mcp: true, mcpDescri
 
 - Custom tool, resource or prompt: implement `Sopheak\Core\Mcp\Contracts\McpTool` / `McpResource` / `McpPrompt`, then list the class in `record.mcp.tools` / `resources` / `prompts`. Same read-only, scope, permission and error handling as generated tools. **You own tenant scoping** inside it (`RecordUtils::resolveTenantIdFromRequest(request())`); `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
 - Scopes: read tools need `mcp:read` (or write), write tools need `mcp:write`, a principal with neither sees nothing, no principal means no restriction. Names live in `record.mcp.scopes`; the limit is `SP_MCP_RATE_LIMIT_PER_MINUTE`.
-- Function tools run through the same service call as HTTP (pmsName, user, tenant), but the function's own `middleware` does **not** run. Path-parameter functions are skipped. Declare `payloadSchema` / `querySchema`. In the AI SDK: `RecordTools::functions('document_templates')->only(['variables', 'preview'])`; a non-GET function asks for approval.
+- Function tools run through the same service call as HTTP (pmsName, user, tenant), but the function's own `middleware` does **not** run. A path parameter (`details/{id}`) becomes a required string argument, checked before it goes into the route. Declare `payloadSchema` / `querySchema`. In the AI SDK: `RecordTools::functions('document_templates')->only(['variables', 'preview'])`; a non-GET function asks for approval.
 - The `legacy` driver is deprecated, removed in 2.0.0; `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
 
 ## Concurrency, JSON merge, announce (1.1.0)
