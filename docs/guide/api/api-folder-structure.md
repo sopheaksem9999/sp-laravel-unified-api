@@ -128,7 +128,7 @@ return new RecordTableType(
 ### Directory Breakdown (For both approaches)
 
 1. **`config/records/tables/`**: 
-   Instead of putting all table configurations in the main `config/record.php` file, split them into individual files inside this directory. The package automatically discovers and merges them. Each file should return a single `RecordTableType` instance.
+   Instead of putting all table configurations in the main `config/sp-record.php` file, split them into individual files inside this directory. The package automatically discovers and merges them. Each file should return a single `RecordTableType` instance.
 
 2. **`app/Record/{Domain}/`**:
    Store all your domain-specific logic here (e.g., `app/Record/User/`). Whether you split them into `UserTriggers.php` and `UserValidators.php` or combine them into `UserHandler.php`, keeping them grouped by domain makes the project much easier to navigate as it grows.

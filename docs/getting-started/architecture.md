@@ -50,7 +50,7 @@ flowchart TD
        ▼
 3. RecordRouteMiddleware  (aliased: record.route.middleware)
    - resolves the action string (e.g. "read")
-   - looks up middleware map from config/record.php middleware_map
+   - looks up middleware map from config/sp-record.php middleware_map
    - pipes request through the resolved middleware stack
    - e.g. [auth:api, throttle:api-reads, subscription.check]
        │
@@ -149,7 +149,7 @@ These events are used internally to decouple side-effects (audit logging and cac
 `SchemaRegistryUtils` is the single source of truth for all table configurations at runtime.
 
 ```
-config/record.php  ──────────────────────────────┐
+config/sp-record.php  ──────────────────────────────┐
 config/records/tables/*.php  ────────────────────▶  SchemaRegistryUtils::get()
 #[RecordTable] attribute discovery (opt-in)  ────┘         │
                                                             │  in-memory map:
@@ -162,7 +162,7 @@ config/records/tables/*.php  ─────────────────
 ```
 
 **Priority order (highest wins):**
-1. `config/record.php` inline `tables` array
+1. `config/sp-record.php` inline `tables` array
 2. Per-file `config/records/tables/{name}.php`
 3. `#[RecordTable]` attribute discovery (if `SP_ATTRIBUTE_DISCOVERY=true`)
 
@@ -234,7 +234,7 @@ class CoreRecordController extends Controller
 `RecordRouteMiddleware` uses Laravel's `Pipeline` to pipe each request through a dynamically resolved middleware stack.
 
 ```
-config/record.php:
+config/sp-record.php:
   middleware_map:
     read:   [auth:api, throttle:api-reads]
     write:  [auth:api, throttle:api-writes]

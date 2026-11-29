@@ -13,7 +13,7 @@ keywords:
 
 Global RPC functions allow you to define custom endpoints that are not tied to a specific table. These are useful for system-wide operations like authentication, reporting, or utility functions.
 
-Global functions are configured in `config/record.php` under the `global_functions` key.
+Global functions are configured in `config/sp-record.php` under the `global_functions` key.
 
 ### Public Global Functions
 

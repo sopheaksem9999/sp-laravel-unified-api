@@ -353,7 +353,7 @@ Safe to run multiple times (idempotent). Requires `migrate_from_legacy = true` i
 When migrating roles with duplicate names across companies (e.g., Company A and Company B both have "Property Admin"), the command uses `(name, team_foreign_key)` as the identity pair when multi-tenant is enabled:
 
 ```php
-// config/record.php
+// config/sp-record.php
 'enable_tenant_id' => true,
 'tenant_column' => 'company_id',
 ```
@@ -368,9 +368,9 @@ SP_PERMISSION_ENABLED=true SP_PERMISSION_MIGRATE_FROM_LEGACY=true php artisan sp
 
 Legacy `roles` table columns (`is_master`, `is_default`, `key`) are **not** auto-mapped by the migration command — they are specific to the new built-in schema. If your legacy `roles` table has these columns, you'll need a custom migration script to copy them. Otherwise, they default to `false`/`null` and can be updated after migration.
 
-### Updating `config/record.php` Relationship Definitions
+### Updating `config/sp-record.php` Relationship Definitions
 
-If your `config/record.php` uses `RecordSpatiePermissionType` to define role/permission relationships (e.g., for exposing them via the dynamic API), replace them with the built-in equivalent.
+If your `config/sp-record.php` uses `RecordSpatiePermissionType` to define role/permission relationships (e.g., for exposing them via the dynamic API), replace them with the built-in equivalent.
 
 **Before (Spatie integration):**
 
@@ -419,7 +419,7 @@ class User extends Authenticatable
 }
 ```
 
-Then remove the `relationships` entries from `config/record.php`. All role/permission methods (`assignRole()`, `hasRole()`, `givePermissionTo()`, `getAllPermissions()`, etc.) work via the trait.
+Then remove the `relationships` entries from `config/sp-record.php`. All role/permission methods (`assignRole()`, `hasRole()`, `givePermissionTo()`, `getAllPermissions()`, etc.) work via the trait.
 
 **Option B — Use `RecordMorphToManyType` (keep relationship visible in dynamic API):**
 
@@ -484,7 +484,7 @@ $role = Role::query()->create([
 ]);
 
 // 4. Grant permissions to the role
-// (permissions are auto-registered from config/record.php)
+// (permissions are auto-registered from config/sp-record.php)
 $role->givePermissionTo('view:invoice');
 $role->givePermissionTo('create:invoice');
 $role->givePermissionTo('update:invoice');

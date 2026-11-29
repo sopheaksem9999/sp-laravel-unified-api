@@ -13,7 +13,7 @@ keywords:
 
 #### Audit Formatting
 
-Audit title, subject, and recap labels are configurable via `config/audit.php`:
+Audit title, subject, and recap labels are configurable via `config/sp-audit.php`:
 
 - `audit.subject_fields`: Ordered list of fields used as the subject (empty list yields blank subject).
 - `audit.entity_labels`: Per-entity label overrides (falls back to auto-generated labels).

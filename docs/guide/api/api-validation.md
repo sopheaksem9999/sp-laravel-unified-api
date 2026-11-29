@@ -13,7 +13,7 @@ keywords:
 
 # Validation
 
-Each table configured in `config/record.php` (or in per-table files under `config/record/tables`) can define event-specific validators using the `RecordTableType` configuration. Validators support:
+Each table configured in `config/sp-record.php` (or in per-table files under `config/record/tables`) can define event-specific validators using the `RecordTableType` configuration. Validators support:
 
 - Callable arrays (e.g. `[ClassName::class, 'method']`)
 - `RecordValidationType` objects
@@ -97,7 +97,7 @@ If a validator fails, the API returns a `422 Validation Error` with the standard
 
 ## Using PHP Attributes for Validators
 
-Instead of passing arrays or closures directly in `config/record.php`, you can use the `#[RecordValidator]` attribute inside your validator or handler classes.
+Instead of passing arrays or closures directly in `config/sp-record.php`, you can use the `#[RecordValidator]` attribute inside your validator or handler classes.
 
 **1. Create the Validator Class:**
 

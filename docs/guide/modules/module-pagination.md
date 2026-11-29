@@ -219,7 +219,7 @@ By default `limit` mode omits the count; pass `total=true` (legacy
 ## Config Reference
 
 ```php
-// config/record.php
+// config/sp-record.php
 'pagination' => [
     'default_mode' => env('SP_PAGINATION_DEFAULT_MODE', 'offset'),
     'cursor' => [

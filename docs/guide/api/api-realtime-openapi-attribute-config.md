@@ -16,7 +16,7 @@ When `record.broadcast_events` is enabled, the package fires a `RecordMutated` e
 #### Enabling Broadcasting
 
 ```php
-// config/record.php
+// config/sp-record.php
 'broadcast_events' => env('SP_BROADCAST_EVENTS', false),
 
 // Optional: restrict to specific tables (empty = all tables)
@@ -381,7 +381,7 @@ As an alternative to file-based `RecordTableType` configuration, you can annotat
 
 Set `SP_ATTRIBUTE_DISCOVERY=true` in your `.env`.
 
-> File-based config (config/record.php and config/records/tables/) **always takes precedence** over attribute-discovered tables. Attribute discovery only fills in tables that have no file-based entry.
+> File-based config (config/sp-record.php and config/records/tables/) **always takes precedence** over attribute-discovered tables. Attribute discovery only fills in tables that have no file-based entry.
 
 #### `#[RecordTable]` Attribute
 

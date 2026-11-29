@@ -1,6 +1,6 @@
 ---
 title: "Built-in Role/Permission"
-description: "Built-in role/permission system overview: Spatie-compatible API, config, auto-registration from config/record.php, architecture, auth flow, super-admin bypass, and tables."
+description: "Built-in role/permission system overview: Spatie-compatible API, config, auto-registration from config/sp-record.php, architecture, auth flow, super-admin bypass, and tables."
 keywords:
   - permission
   - role
@@ -19,13 +19,13 @@ keywords:
 
 The package ships an **optional** built-in role/permission system at `Sopheak\Core\Authorization`. It is disabled by default — existing apps see zero change.
 
-When enabled, it answers permissions through Laravel's Gate — so `$user->can()`, `@can`, `authorize()` and Telescope's Gate watcher all see the same decisions the API makes — and it auto-registers permissions from `config/record.php`, caches resolved permissions per user via a version-based cache key, and provides a Spatie-compatible developer API. See [Laravel Gate, `@can` and Telescope](#laravel-gate-can-and-telescope).
+When enabled, it answers permissions through Laravel's Gate — so `$user->can()`, `@can`, `authorize()` and Telescope's Gate watcher all see the same decisions the API makes — and it auto-registers permissions from `config/sp-record.php`, caches resolved permissions per user via a version-based cache key, and provides a Spatie-compatible developer API. See [Laravel Gate, `@can` and Telescope](#laravel-gate-can-and-telescope).
 
 ```mermaid
 flowchart TB
     subgraph Config["Configuration Layer"]
-        RP["config/permissions.php"]
-        RR["config/record.php<br/>(pmsName + can* flags)"]
+        RP["config/sp-permissions.php"]
+        RR["config/sp-record.php<br/>(pmsName + can* flags)"]
     end
 
     subgraph Runtime["Runtime Layer"]
@@ -105,7 +105,7 @@ return [
 
 ### Auto-Registration
 
-When `auto_register = true`, the system scans **every table** in `config/record.php` on boot and creates permissions based on `pmsName` + `can*` flags:
+When `auto_register = true`, the system scans **every table** in `config/sp-record.php` on boot and creates permissions based on `pmsName` + `can*` flags:
 
 | Config Flag | Permission Created |
 |-------------|-------------------|
@@ -212,7 +212,7 @@ flowchart LR
 
 Users who should have **unrestricted access** (e.g., root admins, Passport `super-admin` scope) can bypass the entire permission check without assigning every permission explicitly.
 
-Configure a callback in `config/permissions.php`:
+Configure a callback in `config/sp-permissions.php`:
 
 ```php
 'super_admin_callback' => fn ($user) => $user->tokenCan('super-admin') || $user->is_admin,

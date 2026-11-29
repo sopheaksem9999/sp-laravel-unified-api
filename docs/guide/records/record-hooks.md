@@ -232,7 +232,7 @@ new RecordTableType(
 ## Registration Pattern C: Global Hooks
 
 ```php
-// config/record.php
+// config/sp-record.php
 'global_triggers' => [
     'beforeCreate' => new RecordTableTriggerType(
         class: \App\Record\Triggers\GlobalTriggers::class,

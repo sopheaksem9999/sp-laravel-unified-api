@@ -109,7 +109,7 @@ The Data MCP routes are not in these groups; add a `throttle:` entry to `record.
 
 #### Per-Table Rate Limits
 
-`config/record.php` accepts a `rate_limits` declaration per table:
+`config/sp-record.php` accepts a `rate_limits` declaration per table:
 
 ```php
 'rate_limits' => [

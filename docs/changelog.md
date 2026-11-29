@@ -18,6 +18,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 - **`applyRequestFilters` `ignore` parameter**: pass request keys that are not column filters (a routing value, a filter for another table) as `ignore: ['workspace_code']` on the Builder macro and `RecordService::applyRequestFilters()`, and they never become filters. The call works on a copy of the request, so yours is unchanged.
 - **`RecordApiResponseService::success()` and `successWrapped()` accept `?string $message`**, returned as a top-level `message`. Without it the response is unchanged; an empty string is still returned.
 - **`sp-laravel-api:validate` reports tenant tables without RLS (PostgreSQL)**: when some tenant tables have row-level security and a `tenant_isolation` policy and others do not, each uncovered table is an error with the fix command. An install with no RLS at all gets one informational line, not an error. `sp-laravel-api:enable-pgsql-rls` and `validate` now share one tenant-table lookup (`Sopheak\Core\Utilities\TenantRlsInspector`).
+- **`Sopheak\Core\Testing\AssertsTenantScopedFunctions`**: a feature-test trait that calls every registered table and global RPC function with another tenant's ids and fails, naming the function, when one answers with data. A run that exercises no function fails. See the tenancy guide.
 
 ### Changed
 
@@ -27,6 +28,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 ### Fixed
 
 - **`applyRequestFilters` docs**: the Builder macro page showed `$isArray = false` and a `?string $tenantColumn` parameter that does not exist. It now shows the real signature (`$isArray = true`, `$tenantId`, `$ignore`).
+- **Docs**: examples that returned `response()->json(...)` now use `RecordApiResponseService` (the standard envelope); pages now name the published config files (`config/sp-record.php` and the other `sp-*.php`); the internal-methods guide says which write path runs which hooks; new guide "Custom Endpoints Without Eloquent Models" for `DB::table()`-only apps.
 
 ## [1.0.0] - 2026-11-09
 

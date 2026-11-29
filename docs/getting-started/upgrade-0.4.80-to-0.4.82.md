@@ -24,10 +24,10 @@ behavior you already had.
 
 | File | Change | Action |
 |---|---|---|
-| `config/record.php` | New `id_type` key | None — defaults to today's behavior |
-| `config/audit.php` | `entity_id`, `user_id` now `string` | None |
-| `config/permissions.php` | `id` type derived from `id_type` | None |
-| `config/attachments.php` | `sp_document_folders` key replaced by `sp_attachment_folders` | **Update any URL using the old table name** |
+| `config/sp-record.php` | New `id_type` key | None — defaults to today's behavior |
+| `config/sp-audit.php` | `entity_id`, `user_id` now `string` | None |
+| `config/sp-permissions.php` | `id` type derived from `id_type` | None |
+| `config/sp-attachments.php` | `sp_document_folders` key replaced by `sp_attachment_folders` | **Update any URL using the old table name** |
 
 If you have never published these files, there is nothing to do for the first
 three. If you have, see [Re-publishing](#re-publishing).
@@ -35,7 +35,7 @@ three. If you have, see [Re-publishing](#re-publishing).
 ## 1. `record.id_type` (new)
 
 ```php
-// config/record.php
+// config/sp-record.php
 'id_type' => 'integer', // uuid|integer
 ```
 
@@ -77,7 +77,7 @@ They are now `varchar(191)`:
 - `sp_audit_logs.entity_id`
 - `sp_audit_logs.user_id`
 
-`config/audit.php` declares `entity_id` and `user_id` as `string` to match. A
+`config/sp-audit.php` declares `entity_id` and `user_id` as `string` to match. A
 string holds an integer key or a UUID equally well, so integer-keyed projects
 are unaffected.
 
@@ -92,7 +92,7 @@ outright.
 
 The table was renamed by migration
 `2026_08_02_000000_rename_sp_document_folders_table`, and the old key has been
-removed from `config/attachments.php`. At 0.4.80 that file registered
+removed from `config/sp-attachments.php`. At 0.4.80 that file registered
 `'sp_document_folders'`; it now registers only `'sp_attachment_folders'`.
 
 A deprecated alias existed briefly during the transition and has since been
@@ -111,7 +111,7 @@ Replace `sp_document_folders` with `sp_attachment_folders` in those URLs.
 
 Also check for the old name in:
 
-- `config/record.php` — `rate_limits`, `middleware_map.tables`,
+- `config/sp-record.php` — `rate_limits`, `middleware_map.tables`,
   `cache.per_table`, `cache.per_table_ttl`, `index_hints`
 - permission names, if you generated them from the table name
 - any exported Bruno or Postman collection (re-run the export command)
@@ -143,7 +143,7 @@ That is not a rare accident. Stock Laravel 11/12 `config/database.php` ships:
 
 against a connection key literally named `sqlite`. So on a default install the
 guard fired routinely: the rename was skipped, the table stayed
-`sp_document_folders`, and `config/attachments.php` already pointed at
+`sp_document_folders`, and `config/sp-attachments.php` already pointed at
 `sp_attachment_folders` — every folder query failed with a missing-table error.
 Installs that renamed their connection (this package's own test suite calls it
 `testing`) never saw it, which is why the bug survived as long as it did.
@@ -194,7 +194,7 @@ You do not need to re-publish anything. The package merges its own defaults
 under your published files, so new keys appear automatically — with one
 exception.
 
-**`config/record.php` is publish-only.** The package never merges defaults into
+**`config/sp-record.php` is publish-only.** The package never merges defaults into
 it, so a new key like `id_type` will *not* appear in your copy. It still works:
 `RecordConfigService::idType()` falls back to `'integer'` when the key is
 absent, which is the same value the published default carries. Add the key by
@@ -210,10 +210,10 @@ php artisan vendor:publish --tag=sp-laravel-api-config --force
 
 ::: danger Diffing is not enough if you still have old-named files
 The package now publishes under `sp-*` names. If your customized
-`config/record.php` is still on disk, publishing writes a *new* file,
+`config/sp-record.php` is still on disk, publishing writes a *new* file,
 `config/sp-record.php`, holding the packaged defaults — and the `sp-*` file
 takes precedence over its old-named counterpart for every key both set. Your
-`config/record.php` stays byte-identical, so `git diff` shows nothing, while
+`config/sp-record.php` stays byte-identical, so `git diff` shows nothing, while
 `record.api_prefix` and `record.id_type` quietly revert to the packaged
 values.
 
@@ -260,7 +260,7 @@ different routes:
 - `record` is **publish-only** — the package has never merged a vendor default
   into it (see [Re-publishing](#re-publishing) below, unchanged by this
   rename). Whichever filename you have on disk, Laravel loads it under its own
-  basename exactly like any other config file: `config/record.php` loads as
+  basename exactly like any other config file: `config/sp-record.php` loads as
   `record`, `config/sp-record.php` loads as `sp-record`. There is no
   `mergeConfigFrom()` call for `record` anywhere in the package.
 - `permissions`, `audit`, `attachments` and `webhooks` are still merged the
@@ -274,7 +274,7 @@ Either way, `config('record.tables')` (and every other call site reading
 your own code is unaffected and keeps resolving exactly as before.
 
 If you have already published an **old**-named file, that alone is the entire
-compatibility story: Laravel loads `config/record.php` under key `record` the
+compatibility story: Laravel loads `config/sp-record.php` under key `record` the
 same way it always has, and nothing else needs to run for it to keep working.
 
 The `ConfigNamespaceBridge` only has work to do when a **new**-named file is

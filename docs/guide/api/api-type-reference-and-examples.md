@@ -240,7 +240,7 @@ use App\Record\Casts\GlobalCasting;
 use Sopheak\Core\Enums\RecordCastEnum;
 use Sopheak\Core\Types\RecordCastType;
 
-// config/record.php
+// config/sp-record.php
 'casting' => [
     'is_active' => RecordCastEnum::BOOL,
     'amount' => RecordCastEnum::decimal(2),
@@ -443,10 +443,10 @@ class LoginFunction extends GlobalFunction
 
 #### 3. Registration
 
-Register your classes in `config/record.php` or via `SchemaRegistry::register()`:
+Register your classes in `config/sp-record.php` or via `SchemaRegistry::register()`:
 
 ```php
-// config/record.php
+// config/sp-record.php
 return [
     'tables' => [
         'users' => \App\Api\Tables\UserTable::class,

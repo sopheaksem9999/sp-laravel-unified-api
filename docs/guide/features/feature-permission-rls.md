@@ -71,7 +71,7 @@ Both layers work independently. Enabling RLS does not change app-level behavior.
 
 ### 1. Enable Tenant ID
 
-In `config/record.php`:
+In `config/sp-record.php`:
 
 ```php
 'enable_tenant_id' => true,
@@ -79,7 +79,7 @@ In `config/record.php`:
 'tenant_column_type' => 'string', // or integer, bigint, uuid
 ```
 
-Set `hasTenantId: true` on each table in `config/record.php`:
+Set `hasTenantId: true` on each table in `config/sp-record.php`:
 
 ```php
 'tables' => [
@@ -93,7 +93,7 @@ Set `hasTenantId: true` on each table in `config/record.php`:
 
 ### 2. Add Middleware to `middleware_map`
 
-Wire the `SetPostgresTenantContext` middleware in `config/record.php`. Apply it globally or per table:
+Wire the `SetPostgresTenantContext` middleware in `config/sp-record.php`. Apply it globally or per table:
 
 ```php
 'middleware_map' => [

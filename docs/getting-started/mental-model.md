@@ -14,7 +14,7 @@ keywords:
 SP Laravel API replaces the traditional Laravel MVC (Model-View-Controller) pattern with a **Config-Driven Pattern**.
 
 ## 1. No Controllers, No Models
-In standard Laravel, you create a Model and a Controller for every table. In this package, you define a **Schema** in `config/records/tables/*.php` (or `config/record.php`). The package then uses its own internal logic (`RecordService`) to handle the database operations dynamically.
+In standard Laravel, you create a Model and a Controller for every table. In this package, you define a **Schema** in `config/records/tables/*.php` (or `config/sp-record.php`). The package then uses its own internal logic (`RecordService`) to handle the database operations dynamically.
 
 ## 2. Why this is better
 - **Zero Boilerplate:** Add a new table in seconds by updating a config array.

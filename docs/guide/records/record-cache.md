@@ -18,7 +18,7 @@ This guide explains how cache works in `sopheak/sp-laravel-api` and where to con
 
 ## Where to Configure
 
-Main config is in `config/record.php`:
+Main config is in `config/sp-record.php`:
 
 ```php
 'cache' => [

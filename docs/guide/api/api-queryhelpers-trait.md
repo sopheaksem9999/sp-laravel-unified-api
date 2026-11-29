@@ -58,6 +58,7 @@ namespace App\Http\Controllers;
 
 use App\Services\InvoiceService;
 use Illuminate\Http\Request;
+use Sopheak\Core\Services\RecordApiResponseService;
 
 class InvoiceController
 {
@@ -68,10 +69,10 @@ class InvoiceController
         $result = $this->invoices->list($request);
 
         if ($result instanceof \Illuminate\Database\Eloquent\Builder) {
-            return response()->json($result->get());
+            return RecordApiResponseService::success($result->get());
         }
 
-        return response()->json($result);
+        return RecordApiResponseService::success($result);
     }
 }
 ```

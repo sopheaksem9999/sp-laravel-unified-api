@@ -17,7 +17,7 @@ This guide explains how `record.middleware_map` resolves middleware stacks for C
 
 ## Where to Configure
 
-Configure in `config/record.php`:
+Configure in `config/sp-record.php`:
 
 ```php
 'middleware_map' => [

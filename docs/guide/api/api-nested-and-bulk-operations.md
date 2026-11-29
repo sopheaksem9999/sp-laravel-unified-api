@@ -17,7 +17,7 @@ Global functions are registered with high priority, so a global function named `
 
 ### Nested Relationships
 
-You can perform Create and Update operations on a record and its related records in a single request. This is supported for `hasMany` relationships configured in `config/record.php`.
+You can perform Create and Update operations on a record and its related records in a single request. This is supported for `hasMany` relationships configured in `config/sp-record.php`.
 
 ### Nested Create
 

@@ -32,7 +32,7 @@ Custom functions (RPC endpoints) let you expose arbitrary logic under `/{api_pre
 GET|POST|PUT|PATCH|DELETE /{api_prefix}/rpc/{functionName}
 ```
 
-Execute global custom functions defined in `config/record.php`.
+Execute global custom functions defined in `config/sp-record.php`.
 
 #### Examples
 
@@ -271,7 +271,7 @@ class Invoice extends Model
 **3) Keep record config minimal (optional)**
 
 ```php
-// config/record.php
+// config/sp-record.php
 return [
     'api_prefix' => 'api/v2',
     'rpc_prefix' => 'rpc',
@@ -296,7 +296,7 @@ return [
 **5) Override with file config (file wins)**
 
 ```php
-// config/record.php
+// config/sp-record.php
 'global_functions' => [
     'health' => new \Sopheak\Core\Types\RecordFunctionType(
         httpMethod: [\Sopheak\Core\Enums\RecordFunctionMethodEnum::GET->value],

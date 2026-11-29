@@ -264,7 +264,7 @@ POST /{api_prefix}/{table}
 
 Create a new record.
 
-If a `createValidator` is defined for the target table in `config/record.php`, the request body is validated using that validator before any database changes. On validation failure, the endpoint returns `422` with detailed error messages.
+If a `createValidator` is defined for the target table in `config/sp-record.php`, the request body is validated using that validator before any database changes. On validation failure, the endpoint returns `422` with detailed error messages.
 
 **Unknown field/relationship names are rejected**: every top-level key in the request body must be either a real column or a declared relationship alias for the table — a typo'd or invented field name (e.g. `{"custommer_id": 5}` instead of `customer_id`, or a relationship alias that was never declared) returns `422` with the field name and the full list of valid columns and relationships, instead of the field being silently dropped and the record saved without it. This does **not** apply to a column listed in that table's `columnWriteDisabled` — sending one of those is still a silent no-op (useful for round-tripping a GET response back as a write without stripping server-managed fields first), not an error. See the [Relationship Write Payload Guide](/core-concepts/relationships) for the shape each relationship type expects.
 

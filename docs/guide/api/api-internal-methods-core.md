@@ -91,6 +91,27 @@ These events are **Laravel 13 safe** (they do not carry the full `Illuminate\Htt
 
 These methods run as the authenticated user: `viewOwn` scoping applies to them when a restricted user is logged in (not in console or queue code with no user). An update or delete that matches nothing in scope dispatches no `RecordUpdated` / `RecordDeleted` event, so no audit row is written. Nested child writes made through these methods are trusted and not permission-checked; the MCP and AI SDK tools wrap them in that check themselves.
 
+### Which Write Path To Use
+
+| You are writing from | Use | Hooks, validators, global triggers, broadcast |
+|---|---|---|
+| An HTTP request to the CRUD routes | the routes themselves | all run |
+| MCP data tools and AI SDK record tools | the tools | run when `record.mcp.run_record_hooks` is on (default) |
+| Your own controller, job or command | `RecordService::executeCreate/Update/Delete` | **none**: only the lifecycle events below fire |
+| Your own code that needs the hooks and the realtime broadcast | the same methods, then `processAfterWriteHooks()` | the after-write steps run (the audit row is written by the listeners, not again) |
+
+`executeCreate`, `executeUpdate` and `executeDelete` never run `before*` triggers, table or default validators, or global triggers. If you need them, validate your input first and run the after-write steps yourself:
+
+```php
+$outcome = null;
+$created = RecordService::executeCreate('invoices', $payload, tenantId: $tenantId, outcome: $outcome);
+
+// after* hooks, webhooks delivered through them, and the RecordMutated broadcast
+app(RecordService::class)->processAfterWriteHooks($request, 'invoices', 'create', $outcome);
+```
+
+See [Custom endpoints without Eloquent models](/guide/api-query-builder-cookbook) for a complete example.
+
 ### Detailed Examples
 
 #### 1. Fetching Records with Relationships
@@ -223,6 +244,6 @@ public function update(Request $request, RecordCacheService $cacheService)
     $tenantId = $request->header('X-Tenant-Id');
     $cacheService->clearTableCache('settings', $tenantId);
 
-    return response()->json(['ok' => true]);
+    return RecordApiResponseService::success(['ok' => true]);
 }
 ```

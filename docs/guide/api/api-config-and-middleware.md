@@ -14,7 +14,7 @@ keywords:
 
 ### API Prefix
 
-All endpoints are served under a configurable prefix defined in `config/record.php`:
+All endpoints are served under a configurable prefix defined in `config/sp-record.php`:
 
 ```php
 'api_prefix' => 'api/v1',
@@ -41,9 +41,9 @@ Example:
 
 ### Table Configuration Files
 
-Record behavior is driven by `RecordTableType` configurations defined in `config/record.php` and (optionally) in per-table files under `config/records/tables`.
+Record behavior is driven by `RecordTableType` configurations defined in `config/sp-record.php` and (optionally) in per-table files under `config/records/tables`.
 
-- `config/record.php` contains global options and can inline smaller schemas.
+- `config/sp-record.php` contains global options and can inline smaller schemas.
 - `config/records/tables/{name}.php` can return a single `RecordTableType` or an array of `[table_name => RecordTableType]` for large schemas.
 
 You can scaffold a new per-table configuration file via Artisan:
@@ -68,7 +68,7 @@ backed enum already defined under `app/Enums/`, and otherwise generates a backed
 enum class in `app/Enums/Records/` for every enum column (`--no-enums` keeps
 plain value lists). See [Record Data Types](/guide/feature-record-data-types).
 
-Record endpoints use table-level access rules from `config/record.php`:
+Record endpoints use table-level access rules from `config/sp-record.php`:
 
 - If a table/action is configured as public (`RecordTablePublic`), the endpoint is accessible without authentication.
 - Otherwise, the controller requires an authenticated user from the guard configured in `config/sp-laravel-api.php` (`sp-laravel-api.auth.guard`, default: `api`) and checks permissions.
@@ -86,7 +86,7 @@ Custom authorization handler (`record.authorization`) options:
 Example:
 
 ```php
-// config/record.php
+// config/sp-record.php
 'authorization' => \App\Security\RecordAuthorization::class,
 ```
 
@@ -127,12 +127,12 @@ The Data MCP is configured under `record.mcp`, the Schema MCP in `config/sp-api-
 - `api` - API middleware group
 - `request.id` - Request ID tracking for audit trails
 - Rate limiting with different throttles for different operation types
-- `record.route.middleware:{action}` - Dynamic middleware dispatcher resolved from `config/record.php` `middleware_map`
+- `record.route.middleware:{action}` - Dynamic middleware dispatcher resolved from `config/sp-record.php` `middleware_map`
 - Data MCP routes get `api`, `request.id` and `record.mcp.middleware` only (no throttle group, no `record.route.middleware`)
 
 ### Middleware Map (Public / Auth / Auth+Subscription)
 
-Use `middleware_map` in `config/record.php` to apply middleware by endpoint group/action and per table.
+Use `middleware_map` in `config/sp-record.php` to apply middleware by endpoint group/action and per table.
 For a focused version (merge order, groups, function override), see [Record Middleware Map](/guide/record-middleware-map).
 
 ```php

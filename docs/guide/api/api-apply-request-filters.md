@@ -16,6 +16,7 @@ The package extends Laravel's `Illuminate\Database\Query\Builder` with a macro `
 ```php
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Sopheak\Core\Services\RecordApiResponseService;
 
 public function index(Request $request)
 {
@@ -25,7 +26,8 @@ public function index(Request $request)
     // Apply filters from request (e.g. ?status=eq.paid&sortby=created_at)
     $result = $query->applyRequestFilters($request);
 
-    return response()->json($result);
+    // Same envelope as the CRUD endpoints: { success, error_code, data, meta }
+    return RecordApiResponseService::success($result['data'], $result['meta']);
 }
 ```
 
