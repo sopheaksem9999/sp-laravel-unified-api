@@ -52,6 +52,27 @@ You can attach triggers and validators using either:
   - `#[RecordTrigger('beforeCreate')]`
   - `#[RecordValidator('create')]`
 
+### MCP and AI Agents (1.1.0)
+
+- Hide a table from agents only: `new RecordTableType(table: 'sp_roles', mcp: false)`. Its HTTP routes still work. Limit agents to some actions with `mcpActions: ['list', 'read']`. To expose nothing by default, set `record.mcp.mode` to `allowlist` and give each table agents may use `mcp: true`.
+- Custom tools, resources and prompts: implement `Sopheak\Core\Mcp\Contracts\McpTool`, `McpResource` or `McpPrompt` and list the class in `record.mcp.tools`, `record.mcp.resources` or `record.mcp.prompts`. `record.mcp.instructions` takes text or an invokable class. You own tenant scoping inside a custom tool: use `RecordUtils::resolveTenantIdFromRequest(request())`. `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
+- Key scopes and rate limit: after the MCP auth middleware verifies a key, set `new McpPrincipal(scopes: [...], rateLimitKey: (string) $key->id)` on `$request->attributes` under `McpPrincipal::ATTRIBUTE`. Read tools need `mcp:read` (or write), write tools need `mcp:write`, and a principal with neither sees nothing. No principal means no restriction. The limit is `SP_MCP_RATE_LIMIT_PER_MINUTE`.
+- RPC functions as tools: `mcp: true` (and `mcpDescription`) on `RecordFunctionType`, or `#[RecordFunction(mcp: true)]`. The tool is `rpc_{table}_{function}` (`rpc_global_{function}` for global ones). Declare `payloadSchema` / `querySchema` so agents know what to send. The function's own `middleware` does not run for the tool. Functions with path parameters are not exposed yet.
+- The `legacy` MCP driver is deprecated and is removed in 2.0.0. `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
+
+### Writes: Concurrency, JSON Merge, Announce (1.1.0)
+
+- Optimistic concurrency: `versionColumn: 'version'` on `RecordTableType`. Send `expected_version` in the update body. A stale value answers `409`, `error_code` `10016`, and `errors.current_record` holds the stored row. It covers update and bulk update (and the MCP/AI update tools), not delete or upsert.
+- Partial JSON updates: `new RecordColumnType(type: RecordColumnTypeEnum::JSONB, writeMode: 'merge')`. An update is an RFC 7386 JSON Merge Patch: objects merge, `null` removes a key, a list replaces. A string sent for that column must be valid JSON.
+- A write made by an RPC function through `DB::table()` does not run hooks or broadcast. Call `app(RecordService::class)->announce($request, 'sprints', 'update', ['id' => $id, ...])` afterwards so after-write hooks and the `RecordMutated` broadcast run.
+- `applyRequestFilters` reads every request key as a column filter. Pass `ignore: ['workspace_code']` for keys that are not columns.
+- `RecordApiResponseService::unauthorized()`, `forbidden()` and `notFound()` return the standard envelope; `success(..., message: 'Saved')` accepts a top-level `message`.
+
+### Tests and Validation (1.1.0)
+
+- Every RPC function must be tenant-scoped: `use Sopheak\Core\Testing\AssertsTenantScopedFunctions;` then `assertFunctionsAreTenantScoped(fn (array $endpoint) => ['id' => $idOfAnotherTenantsRow], ['X-Tenant-ID' => $tenantA])`.
+- `php artisan sp-laravel-api:validate` reports a tenant table without RLS or the `tenant_isolation` policy when other tenant tables have it, warns about the legacy MCP driver, and warns about opted-in functions that declare `middleware`.
+
 ### Common Workflows
 
 #### Add a New Table

@@ -37,6 +37,10 @@ Routing map (task → doc to read first):
 | Caching / invalidation | `docs/guide/records/record-cache.md` |
 | Triggers / hooks / validators | `docs/guide/records/record-hooks.md` + `docs/guide/api/api-config-validation-triggers.md` |
 | Response envelope / errors / rate limits | `docs/guide/api/api-errors-rate-security.md` |
+| MCP: hide tables, custom tools, key scopes, RPC tools, drivers | `docs/guide/modules/module-mcp.md` |
+| AI SDK tools (`RecordTools`, function tools) | `docs/guide/modules/module-ai-sdk.md` |
+| Version conflicts (`versionColumn`), JSON merge, `announce()` | `docs/guide/api/api-crud-operations.md` + `docs/guide/api/api-type-reference-and-examples.md` |
+| Tenant RLS check, tenant-scope test trait | `docs/guide/records/record-tenancy.md` |
 
 Rules:
 
@@ -74,6 +78,45 @@ Write a parent record and its related rows in one call instead of one request pe
 
 - `allowCreate`/`allowUpdate`/`allowDelete` on the relationship (default `true`) gate which of those are permitted. A disallowed operation (e.g. `_delete` when `allowDelete: false`) returns `422` and rolls back the whole request — it does not silently drop just that item.
 - `belongsTo`/`hasOne`/`hasOneThrough`/`morphTo`/`morphOne` are not nested-array writes; use the root FK/discriminator column instead.
+
+## MCP and agents (1.1.0)
+
+```php
+// Hide a table from agents (HTTP routes unchanged), or limit its actions
+new RecordTableType(table: 'sp_roles', mcp: false);
+new RecordTableType(table: 'invoices', mcpActions: ['list', 'read']);
+// config/sp-record.php: 'mcp' => ['mode' => 'allowlist']  // only tables with mcp: true appear
+
+// Key scopes + per-key rate limit, set in the MCP auth middleware after the key is verified
+$request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(scopes: ['mcp:read'], rateLimitKey: (string) $key->id));
+
+// RPC function as a tool: rpc_{table}_{function}
+new RecordFunctionType(class: ..., functionName: 'preview', mcp: true, mcpDescription: 'Preview a template');
+```
+
+- Custom tool, resource or prompt: implement `Sopheak\Core\Mcp\Contracts\McpTool` / `McpResource` / `McpPrompt`, then list the class in `record.mcp.tools` / `resources` / `prompts`. Same read-only, scope, permission and error handling as generated tools. **You own tenant scoping** inside it (`RecordUtils::resolveTenantIdFromRequest(request())`); `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
+- Scopes: read tools need `mcp:read` (or write), write tools need `mcp:write`, a principal with neither sees nothing, no principal means no restriction. Names live in `record.mcp.scopes`; the limit is `SP_MCP_RATE_LIMIT_PER_MINUTE`.
+- Function tools run through the same service call as HTTP (pmsName, user, tenant), but the function's own `middleware` does **not** run. Path-parameter functions are skipped. Declare `payloadSchema` / `querySchema`. In the AI SDK: `RecordTools::functions('document_templates')->only(['variables', 'preview'])`; a non-GET function asks for approval.
+- The `legacy` driver is deprecated, removed in 2.0.0; `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
+
+## Concurrency, JSON merge, announce (1.1.0)
+
+```php
+new RecordTableType(table: 'tasks', versionColumn: 'version');
+// PUT body: {"title": "x", "expected_version": 3}
+// stale -> HTTP 409, error_code 10016, errors.current_record = stored row (reload, re-apply, retry)
+
+'settings' => new RecordColumnType(type: RecordColumnTypeEnum::JSONB, writeMode: 'merge'),
+// update body {"settings": {"theme": "dark", "old_key": null}} merges; null removes a key; a list replaces
+
+app(RecordService::class)->announce($request, 'sprints', 'update', ['id' => $id, 'status' => 'active']);
+```
+
+- `versionColumn` covers update and bulk update (and MCP/AI update tools), not delete or upsert. The version is bumped in the same statement that checks it.
+- `writeMode: 'merge'` is RFC 7386, run under a row lock. A string for that column must be valid JSON.
+- `announce()` is for RPC functions that write with `DB::table()`: it runs the after-write hooks and the `RecordMutated` broadcast the gateway would have run.
+- `applyRequestFilters(..., ignore: ['workspace_code'])` skips request keys that are not columns.
+- Cursor pagination pages on the sort column with an automatic primary-key tie-break: `sortby=created_at`, pass `meta.cursor` back verbatim.
 
 ## Where things live
 
@@ -141,6 +184,21 @@ Follow this loop in order — **docs before source**:
 7. Check the response against the `RecordApiResponseService` contract (`success`, `error_code`, `data`, `meta`).
 8. For auth/tenant 403s: walk the permission flow (`HasControllerHelpers::authorizeAction()` order), check `sp_api_list_permissions`, verify tenant resolution precedence (request attr → `record_context.tenant_id` → `X-Tenant-ID` header).
 9. **Only now read `src/`** — for whatever the doc + schema inspection didn't answer.
+
+## Tenant-scope test (1.1.0)
+
+Every RPC function must stay tenant-scoped. Add the trait once per app:
+
+```php
+use Sopheak\Core\Testing\AssertsTenantScopedFunctions;
+
+$this->assertFunctionsAreTenantScoped(
+    fn (array $endpoint) => ['id' => $idOfAnotherTenantsRow],
+    ['X-Tenant-ID' => $tenantA],
+);
+```
+
+`sp-laravel-api:validate` also reports tenant tables missing RLS or the `tenant_isolation` policy (only when other tenant tables have it), the deprecated legacy MCP driver, and opted-in functions that declare `middleware`.
 
 ## Quality gates before done
 

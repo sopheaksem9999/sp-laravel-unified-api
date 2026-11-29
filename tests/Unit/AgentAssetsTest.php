@@ -27,6 +27,32 @@ class AgentAssetsTest extends TestCase
         $this->assertSame($content, (string) File::get($boostPath), 'resources/boost and resources/agent guidelines must stay in sync');
     }
 
+    public function test_agent_assets_cover_the_1_1_0_features(): void
+    {
+        $needles = [
+            'mcp: false',
+            'mcpActions',
+            'McpPrincipal',
+            'McpTool',
+            'versionColumn',
+            'expected_version',
+            "writeMode: 'merge'",
+            'announce(',
+            'AssertsTenantScopedFunctions',
+        ];
+
+        foreach ([
+            __DIR__ . '/../../resources/agent/guidelines/core.blade.php',
+            __DIR__ . '/../../resources/agent/skills/sp-laravel-api-development/SKILL.md',
+        ] as $path) {
+            $content = (string) File::get($path);
+
+            foreach ($needles as $needle) {
+                $this->assertStringContainsString($needle, $content, sprintf('%s must mention [%s]', basename($path), $needle));
+            }
+        }
+    }
+
     public function test_agent_skill_exists_with_valid_frontmatter_and_debug_workflow(): void
     {
         $path = __DIR__ . '/../../resources/agent/skills/sp-laravel-api-development/SKILL.md';
