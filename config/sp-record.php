@@ -521,6 +521,12 @@ return [
         // Which tables agents see. `all`: every table unless it sets `mcp: false`.
         // `allowlist`: only tables that set `mcp: true`. HTTP routes are not affected.
         'mode' => env('SP_MCP_MODE', 'all'),
+        // Scope names a key's McpPrincipal is checked against. Read tools and the
+        // schema tools need `read` or `write`; tools that change data need `write`.
+        // Without a principal nothing is restricted.
+        'scopes' => ['read' => 'mcp:read', 'write' => 'mcp:write'],
+        // Calls a minute per McpPrincipal::$rateLimitKey (null = no limit).
+        'rate_limit' => ['per_minute' => env('SP_MCP_RATE_LIMIT_PER_MINUTE')],
         'oauth' => env('SP_MCP_OAUTH', false),
         // Run record hooks (before*/after*, and the webhooks delivered through
         // them), table validators, default validation and RecordMutated broadcasts

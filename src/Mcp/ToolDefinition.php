@@ -27,6 +27,14 @@ final readonly class ToolDefinition
     ) {}
 
     /**
+     * Whether calling the tool can change data: it is not marked read-only.
+     */
+    public static function changesData(self $tool): bool
+    {
+        return false === ($tool->annotations['readOnlyHint'] ?? true);
+    }
+
+    /**
      * Legacy keys first, in their historical order, then the additive ones.
      *
      * @return array<string, mixed>

@@ -143,7 +143,7 @@ Route::prefix(RecordConfigService::apiPrefix())->middleware(['api', 'request.id'
             // laravel/mcp's own route middleware (AddWwwAuthenticateHeader) must wrap
             // it so a 401 carries the OAuth discovery hint, and a GET/DELETE answers
             // 405 whether or not the caller is authenticated.
-            $mcpMiddleware = config('record.mcp.middleware', []);
+            $mcpMiddleware = [...config('record.mcp.middleware', []), \Sopheak\Core\Http\Middleware\ThrottleMcpPrincipal::class];
 
             Route::get('mcp/sse', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handleSse'])
                 ->name('mcp.sse')
@@ -156,7 +156,7 @@ Route::prefix(RecordConfigService::apiPrefix())->middleware(['api', 'request.id'
                 ->name('mcp.http')
                 ->middleware($mcpMiddleware);
         } else {
-            Route::prefix('mcp')->middleware(config('record.mcp.middleware', []))->group(function () {
+            Route::prefix('mcp')->middleware([...config('record.mcp.middleware', []), \Sopheak\Core\Http\Middleware\ThrottleMcpPrincipal::class])->group(function () {
                 Route::get('sse', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handleSse'])->name('mcp.sse');
                 Route::post('message', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handlePost'])->name('mcp.message');
             });

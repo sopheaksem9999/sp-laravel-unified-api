@@ -72,6 +72,8 @@ final readonly class ToolExecutor
     {
         // Schema discovery tools
         if (in_array($name, ['sp_api_list_endpoints', 'sp_api_get_endpoint', 'sp_api_list_permissions', 'sp_api_get_api_guidance'], true)) {
+            $this->requireScope(write: false);
+
             try {
                 $result = match ($name) {
                     'sp_api_list_endpoints' => $this->schemaTools->listEndpoints($args),
@@ -131,6 +133,9 @@ final readonly class ToolExecutor
         if ($this->honourReadOnly && $tableConfig instanceof RecordTableType && !McpExposure::allows($tableConfig, $action)) {
             throw new ToolError('Tool not found: ' . $name, -32601);
         }
+
+        // The key's scopes (see McpPrincipal): data-changing actions need the write scope.
+        $this->requireScope(write: in_array($action, ['create', 'update', 'delete'], true));
 
         $authAction = match ($action) {
             'list', 'read' => RecordConstants::READ,
@@ -375,6 +380,29 @@ final readonly class ToolExecutor
         $used = TenantScopedIncludes::requested($table, $queryParams);
         if ([] !== $used) {
             throw new ToolError(sprintf('Tenant context is required to include %s, but none was resolved from the request.', implode(', ', $used)), -32001);
+        }
+    }
+
+    /**
+     * Refuse the call when the request's principal lacks the scope. Only an MCP
+     * transport has a principal; an in-process caller (the AI SDK tools) does not
+     * go through it, and a request without a principal is not restricted.
+     *
+     * @throws ToolError
+     */
+    private function requireScope(bool $write): void
+    {
+        if (!$this->honourReadOnly) {
+            return;
+        }
+
+        $principal = McpPrincipal::current();
+        if (!$principal instanceof McpPrincipal) {
+            return;
+        }
+
+        if ($write ? !$principal->canWrite() : !$principal->canRead()) {
+            throw new ToolError('Forbidden', -32002);
         }
     }
 

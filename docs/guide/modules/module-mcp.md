@@ -27,6 +27,7 @@ Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exp
 - [Configuration](#configuration)
 - [Available Resources & Tools](#available-resources--tools)
 - [Controlling What Agents See](#controlling-what-agents-see)
+- [Key Scopes and Rate Limits](#key-scopes-and-rate-limits)
 - [What the Schema Tools Tell an Agent](#what-the-schema-tools-tell-an-agent)
 - [Connecting Clients](#connecting-clients)
 - [Use Cases](#use-cases)
@@ -107,6 +108,10 @@ Both drivers add a `title` and `annotations` (`readOnlyHint`, `destructiveHint`,
 
     // all | allowlist — see "Controlling What Agents See"
     'mode' => env('SP_MCP_MODE', 'all'),
+
+    // Scope names and a per-key rate limit — see "Key Scopes and Rate Limits"
+    'scopes' => ['read' => 'mcp:read', 'write' => 'mcp:write'],
+    'rate_limit' => ['per_minute' => env('SP_MCP_RATE_LIMIT_PER_MINUTE')],
 
     // Opt-in OAuth 2.1 discovery for connector clients. Needs the `laravel`
     // driver and laravel/passport.
@@ -285,6 +290,32 @@ new RecordTableType(table: 'tasks', mcp: true);                       // opted i
 - It applies to both drivers and to the schema MCP. It does **not** apply to the AI SDK record tools (`RecordTools`): their developer picks the actions in code.
 - The `can*` flags still decide what the table allows at all. `mcpActions` can only narrow them.
 - `sp_api_list_permissions` still lists the app's whole permission catalog; it describes permissions, not tables.
+
+## Key Scopes and Rate Limits
+
+Authentication is still your middleware's job (`record.mcp.middleware`). Once it has authenticated a key, it can hand the package a **principal**: which scopes the key carries and which counter its calls count against.
+
+```php
+use Sopheak\Core\Mcp\McpPrincipal;
+
+// in your MCP auth middleware, after the key is verified
+$request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
+    scopes: $key->scopes,            // e.g. ['mcp:read']
+    rateLimitKey: (string) $key->id, // one counter per key
+));
+```
+
+| Principal | `tools/list` shows | A call |
+|---|---|---|
+| none (default) | everything | as before |
+| `mcp:read` | read tools and the schema tools | write tool answers `-32002 Forbidden` |
+| `mcp:write` | everything (write implies read) | allowed |
+| neither scope | nothing | every tool answers `-32002` |
+
+- Scope names are `record.mcp.scopes` (`read`, `write`), so `crm:view` / `crm:edit` work too.
+- **Fail closed:** a principal without the scopes gets nothing. An app that never sets a principal keeps today's behavior.
+- The AI SDK record tools run in-process and are not restricted by a principal.
+- `record.mcp.rate_limit.per_minute` (env `SP_MCP_RATE_LIMIT_PER_MINUTE`, off by default) limits requests per `rateLimitKey`. The package adds the limiter to the Data MCP routes **after** your middleware, so the principal is already set. An excess request answers HTTP `429` with `Retry-After`, and another key is unaffected. A request without a principal is not limited; use a normal `throttle:` middleware for that.
 
 ## What the Schema Tools Tell an Agent
 

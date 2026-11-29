@@ -20,7 +20,29 @@ final class ToolCatalog
      */
     public function tools(bool $schemaOnly): array
     {
-        return $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data()];
+        $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data()];
+
+        return $this->forPrincipal($tools, McpPrincipal::current());
+    }
+
+    /**
+     * What the caller's key may see: nothing without the read (or write) scope,
+     * and no tool that changes data without the write scope. No principal, no
+     * restriction. A courtesy only: ToolExecutor refuses the call itself.
+     *
+     * @param array<int, ToolDefinition> $tools
+     * @return array<int, ToolDefinition>
+     */
+    private function forPrincipal(array $tools, ?McpPrincipal $principal): array
+    {
+        if (!$principal instanceof McpPrincipal) {
+            return $tools;
+        }
+
+        return array_values(array_filter(
+            $tools,
+            static fn(ToolDefinition $tool): bool => ToolDefinition::changesData($tool) ? $principal->canWrite() : $principal->canRead()
+        ));
     }
 
     public function isReadOnly(): bool
