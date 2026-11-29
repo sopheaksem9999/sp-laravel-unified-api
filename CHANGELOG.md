@@ -2,6 +2,21 @@
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **`applyRequestFilters` `ignore` parameter**: pass request keys that are not column filters (a routing value, a filter for another table) as `ignore: ['workspace_code']` on the Builder macro and `RecordService::applyRequestFilters()`, and they never become filters. The call works on a copy of the request, so yours is unchanged.
+- **`RecordApiResponseService::success()` and `successWrapped()` accept `?string $message`**, returned as a top-level `message`. Without it the response is unchanged; an empty string is still returned.
+
+### Changed
+
+- **`RecordApiResponseService::unauthorized()`, `forbidden()` and `notFound()` now return the standard envelope** (`{success: false, error_code, message, errors, meta: {request_id}}`) with the codes `10002`, `10008` and `10009`. They used to return a bare `{errors: "<message>"}`. If your code reads `errors` as a string from these helpers, read `message` instead.
+
+### Fixed
+
+- **`applyRequestFilters` docs**: the Builder macro page showed `$isArray = false` and a `?string $tenantColumn` parameter that does not exist. It now shows the real signature (`$isArray = true`, `$tenantId`, `$ignore`).
+
 ## [1.0.0] - 2026-11-09
 
 ### Added

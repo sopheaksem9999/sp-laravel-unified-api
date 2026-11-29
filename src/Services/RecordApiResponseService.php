@@ -986,16 +986,24 @@ class RecordApiResponseService
         return $trimmed;
     }
 
-    public static function successWrapped(mixed $data, array $meta = [], int|string $status = RecordApiJsonResponseEnum::SUCCESS->value, array $headers = [], ?int $error_code = null): JsonResponse
+    public static function successWrapped(mixed $data, array $meta = [], int|string $status = RecordApiJsonResponseEnum::SUCCESS->value, array $headers = [], ?int $error_code = null, ?string $message = null): JsonResponse
     {
         $httpStatus = self::normalizeHttpStatus($status, RecordApiJsonResponseEnum::SUCCESS->value);
         $requestId = request()->attributes->get('request_id');
         $meta = array_merge(['request_id' => $requestId], $meta, self::resolveExtraMeta());
         $data = static::removeDeletedAtFields($data);
 
-        return response()->json([
+        $body = [
             'success' => true,
             'error_code' => $error_code ?? HttpErrorCodeConstant::SUCCESS,
+        ];
+
+        // Only null leaves the key out, so an empty message is still returned.
+        if (null !== $message) {
+            $body['message'] = $message;
+        }
+
+        return response()->json($body + [
             'data' => $data,
             'meta' => $meta,
         ], $httpStatus, $headers);
@@ -1104,9 +1112,9 @@ class RecordApiResponseService
      *
      * @param mixed $data The data to return
      */
-    public static function success(mixed $data = null, array $meta = []): JsonResponse
+    public static function success(mixed $data = null, array $meta = [], ?string $message = null): JsonResponse
     {
-        return static::successWrapped(data: $data, meta: $meta);
+        return static::successWrapped(data: $data, meta: $meta, message: $message);
     }
 
     /**
@@ -1176,7 +1184,7 @@ class RecordApiResponseService
      */
     public static function unauthorized(string $message = 'Unauthorized access'): JsonResponse
     {
-        return static::jsonResponse(data: ['errors' => $message], statusCode: RecordApiJsonResponseEnum::UNAUTHORIZED);
+        return static::errorWrapped($message, RecordApiJsonResponseEnum::UNAUTHORIZED->value);
     }
 
     /**
@@ -1186,7 +1194,7 @@ class RecordApiResponseService
      */
     public static function forbidden(string $message = 'Access forbidden'): JsonResponse
     {
-        return static::jsonResponse(data: ['errors' => $message], statusCode: RecordApiJsonResponseEnum::FORBIDDEN);
+        return static::errorWrapped($message, RecordApiJsonResponseEnum::FORBIDDEN->value);
     }
 
     /**
@@ -1196,7 +1204,7 @@ class RecordApiResponseService
      */
     public static function notFound(string $message = 'Resource not found'): JsonResponse
     {
-        return static::jsonResponse(data: ['errors' => $message], statusCode: RecordApiJsonResponseEnum::NOT_FOUND);
+        return static::errorWrapped($message, RecordApiJsonResponseEnum::NOT_FOUND->value);
     }
 
     /**
