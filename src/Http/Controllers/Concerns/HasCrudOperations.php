@@ -141,14 +141,14 @@ trait HasCrudOperations
             $request = $result['request'];
 
             if (isset($result['from_cache']) && $result['from_cache']) {
-                return RecordApiResponseService::successWrapped($record);
+                return $this->withVersionETag(RecordApiResponseService::successWrapped($record), $tableSchema, $record);
             }
 
             if (!$record) {
                 return RecordApiResponseService::errorWrapped('Not found', RecordApiJsonResponseEnum::NOT_FOUND->value);
             }
 
-            $response = RecordApiResponseService::successWrapped($record);
+            $response = $this->withVersionETag(RecordApiResponseService::successWrapped($record), $tableSchema, $record);
 
             $this->recordService->executeTableTrigger(
                 trigger: $tableSchema->afterRead ?? null,
@@ -348,6 +348,7 @@ trait HasCrudOperations
 
             // See createRecord() for why the query string is excluded from the payload.
             $payload = $request->except(array_keys($request->query()));
+            $payload = $this->payloadWithIfMatch($request, $tableSchema, $payload);
 
             return $this->withinTransaction(function () use ($request, $table, $id, $payload, $tenantId): JsonResponse {
                 $result  = $this->recordService->updateRecord(table: $table, id: $id, payload: $payload, tenantId: $tenantId);
@@ -683,5 +684,51 @@ trait HasCrudOperations
         } catch (Exception $e) {
             return RecordApiResponseService::errorFromException($e, 'An error occurred', RecordApiJsonResponseEnum::SERVER_ERROR->value);
         }
+    }
+
+    /**
+     * Send the record's version as a strong `ETag` (`"3"`) on a table with `versionColumn`,
+     * so a client can send it back as `If-Match` on the update.
+     *
+     * @param array<string, mixed>|object $record
+     */
+    protected function withVersionETag(JsonResponse $response, mixed $tableSchema, mixed $record): JsonResponse
+    {
+        $column = $tableSchema->versionColumn ?? null;
+        if (!is_string($column) || '' === $column) {
+            return $response;
+        }
+
+        $version = is_array($record) ? ($record[$column] ?? null) : ($record->{$column} ?? null);
+        if (null === $version || !is_scalar($version)) {
+            return $response;
+        }
+
+        $response->headers->set('ETag', '"' . $version . '"');
+
+        return $response;
+    }
+
+    /**
+     * `If-Match: "3"` is the header spelling of `expected_version: 3`. A body
+     * `expected_version` wins; a weak (`W/"3"`) or non-numeric value is ignored
+     * rather than guessed at, and `*` means "any version", so it adds nothing.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    protected function payloadWithIfMatch(Request $request, mixed $tableSchema, array $payload): array
+    {
+        $column = $tableSchema->versionColumn ?? null;
+        if (!is_string($column) || '' === $column || array_key_exists('expected_version', $payload)) {
+            return $payload;
+        }
+
+        $header = trim((string) $request->header('If-Match', ''));
+        if (1 === preg_match('/^"(\d+)"$/', $header, $matches)) {
+            $payload['expected_version'] = (int) $matches[1];
+        }
+
+        return $payload;
     }
 }

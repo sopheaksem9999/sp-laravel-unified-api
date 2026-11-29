@@ -59,6 +59,44 @@ class RecordVersionConcurrencyTest extends TestCase
         $this->assertSame(2, (int) DB::table('vc_docs')->value('version'));
     }
 
+    public function test_a_single_read_sends_the_version_as_an_etag(): void
+    {
+        $this->getJson('/api/vc_docs/1')->assertOk()->assertHeader('ETag', '"1"');
+
+        $this->assertNull($this->getJson('/api/vc_plain/1')->assertOk()->headers->get('ETag'), 'an unversioned table sends no ETag');
+    }
+
+    public function test_if_match_with_the_current_etag_updates_and_bumps(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'second'], ['If-Match' => '"1"'])
+            ->assertOk()
+            ->assertJsonPath('data.version', 2);
+    }
+
+    public function test_a_stale_if_match_answers_409_with_the_stored_record(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'mine'])->assertOk();
+
+        $this->putJson('/api/vc_docs/1', ['title' => 'theirs'], ['If-Match' => '"1"'])
+            ->assertStatus(409)
+            ->assertJsonPath('error_code', HttpErrorCodeConstant::VERSION_CONFLICT)
+            ->assertJsonPath('errors.current_record.title', 'mine');
+
+        $this->assertSame('mine', DB::table('vc_docs')->value('title'));
+    }
+
+    public function test_a_body_expected_version_wins_over_if_match(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'second', 'expected_version' => 1], ['If-Match' => '"99"'])
+            ->assertOk();
+    }
+
+    public function test_a_weak_or_star_if_match_is_ignored_not_guessed(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'a'], ['If-Match' => 'W/"99"'])->assertOk();
+        $this->putJson('/api/vc_docs/1', ['title' => 'b'], ['If-Match' => '*'])->assertOk();
+    }
+
     public function test_a_matching_expected_version_updates_and_bumps(): void
     {
         $this->putJson('/api/vc_docs/1', ['title' => 'second', 'expected_version' => 1])

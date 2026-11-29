@@ -492,6 +492,7 @@ new RecordTableType(table: 'tasks', versionColumn: 'version');
 ```
 
 - `errors.current_record` is the stored row (hidden columns stripped), so the client can merge or reload without a second request. It is the raw database row: JSON columns arrive as strings and casts or computed attributes are not applied, so read it as "the numbers and text that are stored", not as a `GET` response.
+- **`ETag` / `If-Match`**: a single-record read (`GET /{table}/{id}`) on a versioned table sends the version as a strong `ETag` (`"3"`). Send it back as `If-Match: "3"` on the update instead of `expected_version`; the two mean the same and a body `expected_version` wins when both are sent. A weak (`W/"3"`) or non-numeric value is ignored, and `*` adds nothing. Single update only; bulk updates keep `expected_version` per item.
 - `expected_version` is **optional**: an update without it still bumps the version but is never refused. Make the client send it where lost updates matter.
 - The client cannot set the version column itself: a value for it in a create, update or upsert body is dropped.
 - It applies to single and bulk updates (a stale item answers `409` and rolls back the whole bulk request) and to the MCP/AI `update_*` tools (a tool error that includes the stored record). It does not apply to delete, restore or upsert, nor to a write you make with `DB::table()`.
