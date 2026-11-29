@@ -74,15 +74,21 @@ $created = RecordService::executeCreate('invoices', $data, tenantId: $tenantId, 
 app(RecordService::class)->processAfterWriteHooks($request, 'invoices', 'create', $outcome);
 ```
 
-The same applies to a table RPC function that writes through `DB::table()`: call `processAfterWriteHooks` with the operation name (`create`, `update`, `delete`) and a context array, or other connected clients never see the change. The context is the shape `executeCreate` hands back in `$outcome`:
+The same applies to a table RPC function that writes through `DB::table()`. Announce what you changed with `announce()`, or other connected clients never see it:
 
 ```php
-app(RecordService::class)->processAfterWriteHooks($request, 'sprints', 'update', [
-    'id' => $sprintId,
-    'payload' => ['status' => 'active'],   // the changed columns, sent in the broadcast
-    'tenant_id' => $tenantId,               // keyed by your tenant column name
-]);
+DB::table('sprints')->where('id', $sprintId)->update(['status' => 'active']);
+
+app(RecordService::class)->announce($request, 'sprints', 'update', ['id' => $sprintId, 'status' => 'active']);
 ```
+
+`announce($request, $table, $operation, $row, $tenantId = null)`:
+
+- `$operation` is `create`, `update`, `delete`, `restore` or `upsert`. An unknown table or operation throws.
+- `$row` is what the broadcast carries: the primary key plus the changed columns. Hidden columns are stripped before it is sent.
+- `$tenantId` defaults to the request's tenant.
+- It runs the table's and the global `after*` hooks (and the webhooks delivered through them) and broadcasts `RecordMutated`, when `record.broadcast_events` is on and the table does not set `disableBroadcast`. It does **not** write an audit row; `executeCreate/Update/Delete` do that through their events.
+- Announce once per change. A second call is a second broadcast.
 
 ## Related Docs
 

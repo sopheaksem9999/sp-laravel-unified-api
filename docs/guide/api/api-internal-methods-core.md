@@ -98,7 +98,7 @@ These methods run as the authenticated user: `viewOwn` scoping applies to them w
 | An HTTP request to the CRUD routes | the routes themselves | all run |
 | MCP data tools and AI SDK record tools | the tools | run when `record.mcp.run_record_hooks` is on (default) |
 | Your own controller, job or command | `RecordService::executeCreate/Update/Delete` | **none**: only the lifecycle events below fire |
-| Your own code that needs the hooks and the realtime broadcast | the same methods, then `processAfterWriteHooks()` | the after-write steps run (the audit row is written by the listeners, not again) |
+| Your own code that needs the hooks and the realtime broadcast | the same methods (or your own `DB::table()` write), then `announce()` | the after-write steps run; the audit row is written by the events, not again |
 
 `executeCreate`, `executeUpdate` and `executeDelete` never run `before*` triggers, table or default validators, or global triggers. If you need them, validate your input first and run the after-write steps yourself:
 
@@ -108,6 +108,9 @@ $created = RecordService::executeCreate('invoices', $payload, tenantId: $tenantI
 
 // after* hooks, webhooks delivered through them, and the RecordMutated broadcast
 app(RecordService::class)->processAfterWriteHooks($request, 'invoices', 'create', $outcome);
+
+// For a write you made yourself (DB::table() in an RPC function), pass the changed row instead:
+app(RecordService::class)->announce($request, 'invoices', 'update', ['id' => $id, 'status' => 'paid']);
 ```
 
 See [Custom endpoints without Eloquent models](/guide/api-query-builder-cookbook) for a complete example.

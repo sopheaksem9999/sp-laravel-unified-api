@@ -41,6 +41,7 @@ use Sopheak\Core\Utilities\RecordPayloadExtractor;
 use Sopheak\Core\Types\RecordBelongsToType;
 use Sopheak\Core\Utilities\OwnRecordsScope;
 use Sopheak\Core\Utilities\NestedWriteAuthorizer;
+use InvalidArgumentException;
 use Sopheak\Core\Utilities\RecordUtils;
 use Sopheak\Core\Utilities\TenantScopedIncludes;
 
@@ -514,6 +515,42 @@ class RecordService
             $this->runAfterWriteTriggers($request, $table, $operation, $recordContext);
             $this->fireBroadcastEvent($table, $operation, $recordContext, SchemaRegistryUtils::getTable($table));
         });
+    }
+
+    /**
+     * Announce a write you made yourself, so clients and hooks see it like a
+     * gateway write: the table's and the global after* hooks (and the webhooks
+     * delivered through them) run, and `RecordMutated` is broadcast. For a table
+     * RPC function, job or command that writes through `DB::table()` or
+     * `executeCreate/Update/Delete`, which do neither.
+     *
+     * The audit row is not written here: the lifecycle events the write methods
+     * dispatch do that, and a raw `DB::table()` write has none to announce.
+     *
+     * @param string $operation create, update, delete, restore or upsert
+     * @param array<string, mixed> $row The affected row, primary key included. This is what the broadcast
+     *                                  carries (hidden columns are stripped), so send the changed columns.
+     * @param mixed $tenantId The row's tenant; defaults to the request's
+     */
+    public function announce(Request $request, string $table, string $operation, array $row, mixed $tenantId = null): void
+    {
+        $tableSchema = SchemaRegistryUtils::getTable($table);
+        if (!$tableSchema instanceof RecordTableType) {
+            throw new InvalidArgumentException(sprintf("Unknown table '%s'.", $table));
+        }
+
+        if (!in_array($operation, ['create', 'update', 'delete', 'restore', 'upsert'], true)) {
+            throw new InvalidArgumentException(sprintf("Unknown operation '%s'. Use create, update, delete, restore or upsert.", $operation));
+        }
+
+        $tenantId ??= RecordUtils::resolveTenantIdFromRequest($request);
+
+        $context = ['id' => $row[$tableSchema->primaryKey ?? 'id'] ?? null, 'payload' => $row];
+        if (!RecordUtils::isTenantIdMissing($tenantId)) {
+            $context[RecordConfigService::tenantColumn()] = $tenantId;
+        }
+
+        $this->processAfterWriteHooks($request, $table, $operation, $context);
     }
 
     /**
