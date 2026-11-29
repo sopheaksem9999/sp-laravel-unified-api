@@ -278,9 +278,9 @@ class CoreSpLaravelApiProvider extends ServiceProvider
          *     cursor_meta: mixed
          * }
          */
-        Builder::macro('applyRequestFilters', function (Request $request, bool $isArray = true, string $orderBy = 'id', mixed $tenantId = null): array {
+        Builder::macro('applyRequestFilters', function (Request $request, bool $isArray = true, string $orderBy = 'id', mixed $tenantId = null, array $ignore = []): array {
             /** @var Builder $this */
-            return RecordService::applyRequestFilters($request, $this, $tenantId, $isArray, $orderBy);
+            return RecordService::applyRequestFilters($request, $this, $tenantId, $isArray, $orderBy, $ignore);
         });
     }
 

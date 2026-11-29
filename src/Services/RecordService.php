@@ -2218,6 +2218,46 @@ class RecordService
         return in_array(strtolower(trim($value)), ['1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'], true);
     }
 
+    /**
+     * A copy of the request with the given keys removed from its query string,
+     * form body and JSON body. The original request is left untouched.
+     *
+     * The filter utilities re-read the raw query string (to keep bracketed
+     * keys intact), so QUERY_STRING is rewritten too, not only the parameter bags.
+     *
+     * @param array<int, string> $keys
+     */
+    private function requestWithoutKeys(Request $request, array $keys): Request
+    {
+        $copy = clone $request;
+
+        foreach ($keys as $key) {
+            $copy->query->remove($key);
+            $copy->request->remove($key);
+
+            if ($copy->isJson()) {
+                $copy->json()->remove($key);
+            }
+        }
+
+        $kept = [];
+        foreach (explode('&', (string) $copy->server->get('QUERY_STRING', '')) as $pair) {
+            if ('' === $pair) {
+                continue;
+            }
+
+            // `key[a]=1` and `key=1` both belong to the key `key`.
+            $name = (string) strtok(urldecode(explode('=', $pair, 2)[0]), '[');
+            if (!in_array($name, $keys, true)) {
+                $kept[] = $pair;
+            }
+        }
+
+        $copy->server->set('QUERY_STRING', implode('&', $kept));
+
+        return $copy;
+    }
+
     private function paginationControlParameters(Request $request): array
     {
         $parameters = ['page', 'per_page', 'limit', 'cursor', 'cursor_column', 'direction', 'skip_total', 'add_total', 'explain'];
@@ -2863,6 +2903,7 @@ class RecordService
      * @param mixed                          $tenantId       Optional tenant ID value for multi-tenant scoping.
      * @param bool                           $isArray        Whether to return the result as a flat array of rows.
      * @param string                         $orderBy        Default column to use for ordering when no sortby is provided.
+     * @param array<int, string>             $ignore         Request keys that are not column filters and must never be applied as one.
      *
      * @return array{
      *     data: mixed,
@@ -2873,7 +2914,7 @@ class RecordService
      *     cursor_meta: mixed
      * }
      */
-    public static function applyRequestFilters(Request $request, Builder|RecordTableType|string $tableOrBuilder, mixed $tenantId = null, bool $isArray = true, string $orderBy = 'id'): array
+    public static function applyRequestFilters(Request $request, Builder|RecordTableType|string $tableOrBuilder, mixed $tenantId = null, bool $isArray = true, string $orderBy = 'id', array $ignore = []): array
     {
         $service = app(self::class);
         $builder = null;
@@ -2933,6 +2974,12 @@ class RecordService
 
         if ($tableSchema instanceof RecordTableType && $service->shouldApplyTenantId($tableSchema) && RecordUtils::isTenantIdMissing($tenantId)) {
             $tenantId = RecordUtils::resolveTenantIdFromRequest($request);
+        }
+
+        // The filter, sort and select helpers below read the request itself, so
+        // ignored keys have to leave the request, not only the `$filters` array.
+        if ([] !== $ignore) {
+            $request = $service->requestWithoutKeys($request, $ignore);
         }
 
         $filters = $request->except($service->paginationControlParameters($request));

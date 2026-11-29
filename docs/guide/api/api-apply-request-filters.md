@@ -35,7 +35,7 @@ The `applyRequestFilters` method returns an array containing:
 - `meta`: Pagination metadata
 - `headers`: Response headers
 - `filters`: Applied filters
-- `request`: Original request object
+- `request`: The request object (a copy without the `ignore` keys when you pass any)
 - `cursor_meta`: Cursor pagination metadata (if applicable)
 
 **Builder macro signature:**
@@ -43,11 +43,14 @@ The `applyRequestFilters` method returns an array containing:
 ```php
 public function applyRequestFilters(
     \Illuminate\Http\Request $request,
-    bool $isArray = false,
+    bool $isArray = true,
     string $orderBy = 'id',
-    ?string $tenantColumn = ''
+    mixed $tenantId = null,
+    array $ignore = []
 ): array
 ```
+
+`$tenantId` is the tenant value to scope by. When it is `null`, the value is resolved from the request the same way the CRUD endpoints do it.
 
 Because the macro has named parameters, you can also call it using named arguments (PHP 8+):
 
@@ -56,9 +59,23 @@ $result = DB::table('invoices')->applyRequestFilters(
     request: $request,
     isArray: true,
     orderBy: 'created_at',
-    tenantColumn: 'company_id',
+    tenantId: $companyId,
 );
 ```
+
+## Ignoring request keys
+
+Every request key that is not a pagination control is read as a column filter. Pass keys that are not filters, such as a routing value or a filter that belongs to another table, in `ignore` so they are never applied:
+
+```php
+// ?workspace_code=acme&status=eq.paid
+$result = DB::table('invoices')->applyRequestFilters(
+    $request,
+    ignore: ['workspace_code'],
+);
+```
+
+An ignored key is dropped from the query string, the form body and the JSON body of the copy the macro works on. Your original `$request` is not changed. If the key is also a real column, that column is not filtered either, because you asked to ignore it.
 
 ## Related Docs
 
