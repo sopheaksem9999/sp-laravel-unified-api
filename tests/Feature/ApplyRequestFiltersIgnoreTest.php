@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Sopheak\Core\Tests\TestCase;
 use Sopheak\Core\Types\RecordTablePublic;
 use Sopheak\Core\Types\RecordTableType;
@@ -89,6 +90,27 @@ class ApplyRequestFiltersIgnoreTest extends TestCase
         $result = DB::table('ignore_items')->applyRequestFilters($request, ignore: ['category']);
 
         $this->assertCount(3, $result['data']);
+    }
+
+    public function test_callers_json_request_keeps_the_ignored_key(): void
+    {
+        // A captured request shares one bag between `request` and its JSON body,
+        // so removing a key from the copy's JSON body must not touch the original.
+        $symfony = SymfonyRequest::create(
+            '/api/ignore_items',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['category' => 'eq.cat1', 'workspace_code' => 'x'], JSON_THROW_ON_ERROR),
+        );
+        $request = Request::createFromBase($symfony);
+
+        DB::table('ignore_items')->applyRequestFilters($request, ignore: ['workspace_code']);
+
+        $this->assertSame('x', $request->input('workspace_code'));
+        $this->assertSame('eq.cat1', $request->input('category'));
     }
 
     public function test_pagination_keys_still_work_with_ignore(): void

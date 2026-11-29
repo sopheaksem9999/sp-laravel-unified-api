@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature;
 
+use RuntimeException;
+use Illuminate\Support\Facades\Artisan;
 use Sopheak\Core\Tests\TestCase;
 use Sopheak\Core\Utilities\TenantRlsInspector;
 
@@ -47,6 +49,64 @@ class TenantRlsValidationTest extends TestCase
             ->run();
     }
 
+    public function test_each_uncovered_table_adds_exactly_one_error_to_the_summary(): void
+    {
+        // validate already reports errors in this scratch install, so compare the
+        // summary against a run with the check switched off. This pins the result
+        // type: a warning or a missing result would not move the error count.
+        $this->useInspector(postgres: false, tenantTables: [], covered: []);
+        $baseline = $this->errorCount();
+        // The command object is reused within one app and keeps its results.
+        $this->refreshApplication();
+
+        $this->useInspector(postgres: true, tenantTables: ['rls_alpha', 'rls_beta', 'rls_gamma'], covered: ['rls_alpha']);
+
+        $this->assertSame($baseline + 2, $this->errorCount());
+    }
+
+    public function test_no_coverage_adds_no_error_to_the_summary(): void
+    {
+        $this->useInspector(postgres: false, tenantTables: [], covered: []);
+        $baseline = $this->errorCount();
+        // The command object is reused within one app and keeps its results.
+        $this->refreshApplication();
+
+        $this->useInspector(postgres: true, tenantTables: ['rls_alpha', 'rls_beta'], covered: []);
+
+        $this->assertSame($baseline, $this->errorCount());
+    }
+
+    public function test_full_coverage_adds_no_error_to_the_summary(): void
+    {
+        $this->useInspector(postgres: false, tenantTables: [], covered: []);
+        $baseline = $this->errorCount();
+        // The command object is reused within one app and keeps its results.
+        $this->refreshApplication();
+
+        $this->useInspector(postgres: true, tenantTables: ['rls_alpha', 'rls_beta'], covered: ['rls_alpha', 'rls_beta']);
+
+        $this->assertSame($baseline, $this->errorCount());
+    }
+
+    public function test_an_unreachable_database_does_not_crash_validate(): void
+    {
+        $this->app->instance(TenantRlsInspector::class, new class extends TenantRlsInspector {
+            public function isPostgres(): bool
+            {
+                return true;
+            }
+
+            public function resolve(array $only = []): array
+            {
+                throw new RuntimeException('connection refused');
+            }
+        });
+
+        $this->artisan('sp-laravel-api:validate')
+            ->expectsOutputToContain('Could not check row-level security: connection refused')
+            ->run();
+    }
+
     public function test_check_is_skipped_off_postgres(): void
     {
         $this->useInspector(postgres: false, tenantTables: ['rls_alpha'], covered: []);
@@ -54,6 +114,17 @@ class TenantRlsValidationTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->doesntExpectOutputToContain('RLS')
             ->run();
+    }
+
+    /** The "Errors: N" count from the summary `validate` prints. */
+    private function errorCount(): int
+    {
+        Artisan::call('sp-laravel-api:validate');
+        preg_match('/Errors:\s+(\d+)/', Artisan::output(), $matches);
+
+        $this->assertArrayHasKey(1, $matches, 'validate printed no error count');
+
+        return (int) $matches[1];
     }
 
     /**

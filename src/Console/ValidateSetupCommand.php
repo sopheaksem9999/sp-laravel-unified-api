@@ -786,15 +786,22 @@ class ValidateSetupCommand extends Command
             return;
         }
 
-        $tenantTables = $inspector->resolve()['tables'];
+        try {
+            $tenantTables = $inspector->resolve()['tables'];
 
-        if ([] === $tenantTables) {
+            if ([] === $tenantTables) {
+                return;
+            }
+
+            $this->info('🔒 Checking Row-Level Security...');
+
+            $covered = $inspector->coveredTables($tenantTables);
+        } catch (Exception $exception) {
+            // Same as the other database checks: a down database is a result, not a crash.
+            $this->addResult('⚠️', 'Could not check row-level security: ' . $exception->getMessage(), 'warning');
+
             return;
         }
-
-        $this->info('🔒 Checking Row-Level Security...');
-
-        $covered = $inspector->coveredTables($tenantTables);
 
         if ([] === $covered) {
             $this->addResult('ℹ️', 'RLS is not enabled on any tenant table; tenant isolation relies on the application filter.', 'success');

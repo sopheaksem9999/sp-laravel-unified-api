@@ -81,15 +81,16 @@ class TenantRlsInspector
             return [];
         }
 
-        $placeholders = implode(', ', array_fill(0, count($tables), '?'));
+        $values = implode(', ', array_fill(0, count($tables), '(?::text)'));
 
+        // to_regclass() resolves each name the way PostgreSQL does for the
+        // unquoted ALTER TABLE in enable-pgsql-rls: search_path, `schema.table`
+        // and case folding all apply. relkind 'p' is a partitioned parent.
         $rows = DB::select(
-            'SELECT c.relname AS name FROM pg_class c'
-            . ' JOIN pg_namespace n ON n.oid = c.relnamespace'
-            . " WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relrowsecurity = true"
-            . ' AND c.relname IN (' . $placeholders . ')'
-            . ' AND EXISTS (SELECT 1 FROM pg_policies p'
-            . '   WHERE p.schemaname = n.nspname AND p.tablename = c.relname AND p.policyname = ?)',
+            'SELECT v.name FROM (VALUES ' . $values . ') AS v(name)'
+            . ' JOIN pg_class c ON c.oid = to_regclass(v.name)'
+            . " WHERE c.relkind IN ('r', 'p') AND c.relrowsecurity"
+            . ' AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = ?)',
             [...array_values($tables), self::POLICY_NAME],
         );
 

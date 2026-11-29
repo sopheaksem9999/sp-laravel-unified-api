@@ -2231,13 +2231,17 @@ class RecordService
     {
         $copy = clone $request;
 
+        // Laravel's Request has no __clone, so the copy still shares its JSON bag
+        // (the same object as the original's `request` bag on a captured request).
+        // Give the copy its own before removing anything from it.
+        if ($copy->isJson()) {
+            $copy->setJson(clone $copy->json());
+            $copy->request = $copy->json();
+        }
+
         foreach ($keys as $key) {
             $copy->query->remove($key);
             $copy->request->remove($key);
-
-            if ($copy->isJson()) {
-                $copy->json()->remove($key);
-            }
         }
 
         $kept = [];
