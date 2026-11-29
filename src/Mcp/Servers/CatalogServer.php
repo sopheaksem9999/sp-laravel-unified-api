@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Sopheak\Core\Mcp\Servers;
 
 use Laravel\Mcp\Server;
+use Sopheak\Core\Mcp\Contracts\McpPrompt;
+use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Mcp\McpPrincipal;
+use Sopheak\Core\Mcp\Prompts\CatalogPrompt;
 use Sopheak\Core\Mcp\Resources\CatalogResource;
 use Sopheak\Core\Mcp\ToolCatalog;
 use Sopheak\Core\Mcp\ToolDefinition;
@@ -60,8 +64,26 @@ abstract class CatalogServer extends Server
             $catalog->tools($this->schemaOnly)
         );
         $this->resources = array_map(
-            static fn(array $resource): CatalogResource => new CatalogResource($resource['uri'], $resource['name'], $resource['description']),
+            static fn(array $resource): CatalogResource => new CatalogResource($resource['uri'], $resource['name'], $resource['description'], $resource['mimeType'] ?? 'application/json'),
             $catalog->resources()
         );
+
+        if ($this->schemaOnly) {
+            return;
+        }
+
+        // The app's own prompts and instructions. A key without the read scope sees no prompts.
+        $principal = McpPrincipal::current();
+        if (!$principal instanceof McpPrincipal || $principal->canRead()) {
+            $this->prompts = array_values(array_map(
+                static fn(McpPrompt $prompt): CatalogPrompt => new CatalogPrompt($prompt),
+                McpExtensions::prompts()
+            ));
+        }
+
+        $instructions = McpExtensions::instructions();
+        if (null !== $instructions) {
+            $this->instructions = $instructions;
+        }
     }
 }

@@ -28,6 +28,7 @@ Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exp
 - [Available Resources & Tools](#available-resources--tools)
 - [Controlling What Agents See](#controlling-what-agents-see)
 - [Key Scopes and Rate Limits](#key-scopes-and-rate-limits)
+- [Custom Tools, Resources and Prompts](#custom-tools-resources-and-prompts)
 - [What the Schema Tools Tell an Agent](#what-the-schema-tools-tell-an-agent)
 - [Connecting Clients](#connecting-clients)
 - [Use Cases](#use-cases)
@@ -112,6 +113,12 @@ Both drivers add a `title` and `annotations` (`readOnlyHint`, `destructiveHint`,
     // Scope names and a per-key rate limit — see "Key Scopes and Rate Limits"
     'scopes' => ['read' => 'mcp:read', 'write' => 'mcp:write'],
     'rate_limit' => ['per_minute' => env('SP_MCP_RATE_LIMIT_PER_MINUTE')],
+
+    // Your own tools, resources and prompts — see "Custom Tools, Resources and Prompts"
+    'tools' => [],
+    'resources' => [],
+    'prompts' => [],
+    'instructions' => env('SP_MCP_INSTRUCTIONS'),
 
     // Opt-in OAuth 2.1 discovery for connector clients. Needs the `laravel`
     // driver and laravel/passport.
@@ -316,6 +323,60 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 - **Fail closed:** a principal without the scopes gets nothing. An app that never sets a principal keeps today's behavior.
 - The AI SDK record tools run in-process and are not restricted by a principal.
 - `record.mcp.rate_limit.per_minute` (env `SP_MCP_RATE_LIMIT_PER_MINUTE`, off by default) limits requests per `rateLimitKey`. The package adds the limiter to the Data MCP routes **after** your middleware, so the principal is already set. An excess request answers HTTP `429` with `Retry-After`, and another key is unaffected. A request without a principal is not limited; use a normal `throttle:` middleware for that.
+
+## Custom Tools, Resources and Prompts
+
+A useful agent surface is curated: verbs like `find` or `save_template_draft`, not 200 CRUD tools. Register your own next to (or, with [`mcp: false`](#controlling-what-agents-see), instead of) the generated ones. List class names in config; they are resolved through the container.
+
+```php
+// config/sp-record.php
+'mcp' => [
+    'tools' => [\App\Mcp\FindTool::class],
+    'resources' => [\App\Mcp\WorkspaceResource::class],
+    'prompts' => [\App\Mcp\DesignInvoicePrompt::class],
+    'instructions' => \App\Mcp\Briefing::class,   // or the text itself
+],
+```
+
+```php
+use Sopheak\Core\Mcp\Contracts\McpTool;
+use Sopheak\Core\Utilities\RecordUtils;
+
+final class FindTool implements McpTool
+{
+    public function name(): string { return 'find'; }
+    public function description(): string { return 'Search invoices by number or customer.'; }
+    public function inputSchema(): array
+    {
+        return ['type' => 'object', 'properties' => ['q' => ['type' => 'string']], 'required' => ['q']];
+    }
+    public function outputSchema(): ?array { return null; }   // null = a plain object
+    public function changesData(): bool { return false; }
+    public function permission(): ?array { return ['resource' => 'invoices', 'action' => 'read']; }
+
+    public function handle(array $arguments): array
+    {
+        $tenantId = RecordUtils::resolveTenantIdFromRequest(request());   // the request's tenant, never an argument
+
+        return ['invoices' => Invoice::where('tenant_id', $tenantId)->where('number', 'like', $arguments['q'] . '%')->limit(20)->get()->all()];
+    }
+}
+```
+
+A custom tool goes through the same gates as a generated one, in this order:
+
+1. `record.mcp.read_only` hides and refuses it when `changesData()` is true (`-32601`).
+2. A [key's scopes](#key-scopes-and-rate-limits) apply: data-changing tools need the write scope (`-32002`).
+3. `permission()` is checked for the signed-in user exactly like a table's: `-32001` when nobody is signed in, `-32002` when they lack it. Return `null` to do your own checking.
+4. Failures map like the data tools: a `ValidationException` is a tool error ("Validation failed: ..."), a database error is the generic "The database rejected the operation.", any other exception shows its message.
+
+**You own the tenant scoping.** The package cannot scope a query it did not write. Resolve the tenant from the request as above, and test it with [`AssertsTenantScopedFunctions`](/guide/record-tenancy).
+
+- **Resources** (`McpResource`): `uri()` (not `schema://...`), `name()`, `description()`, `mimeType()`, `read(): string`. They are listed with the generated `schema://` resources and need the read scope when the key has scopes.
+- **Prompts** (`McpPrompt`): `name()`, `description()`, `arguments()` (list of `name`, `description`, `required`), `messages($arguments)` (list of `role` + `text`). A missing required argument is refused with `-32602`. The legacy driver gains `prompts/list` and `prompts/get`, and advertises the `prompts` capability only when you register prompts.
+- **Instructions**: `record.mcp.instructions` replaces the built-in server instructions; leave it `null` to keep them.
+- A class that does not implement its contract, a tool name that is already taken (including `list_{table}` for a registered table or `sp_api_*`), a duplicate, or `schema://` on a resource throws an `InvalidArgumentException` naming the class the first time MCP is used. List class names, not objects, so the config can be cached.
+- The schema MCP (`/mcp/schema`) never serves custom tools. Both drivers serve the same custom entries.
 
 ## What the Schema Tools Tell an Agent
 

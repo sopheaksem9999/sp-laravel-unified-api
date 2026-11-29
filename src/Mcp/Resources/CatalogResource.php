@@ -15,13 +15,13 @@ use Sopheak\Core\Mcp\ToolExecutor;
  */
 final class CatalogResource extends Resource
 {
-    public function __construct(string $uri, string $name, string $description)
+    public function __construct(string $uri, string $name, string $description, string $mimeType = 'application/json')
     {
         $this->uri = $uri;
         $this->name = $name;
         $this->title = $name;
         $this->description = $description;
-        $this->mimeType = 'application/json';
+        $this->mimeType = $mimeType;
     }
 
     public function handle(Request $request): Response

@@ -108,7 +108,7 @@ class McpExtractionParityTest extends TestCase
             'resources_read_missing' => $rpc($data, 'resources/read', ['uri' => 'schema://nope']),
             'resources_read_bad_uri' => $rpc($data, 'resources/read', ['uri' => 'file://x']),
             'permissions' => $call($data, 'sp_api_list_permissions'),
-            'unknown_method' => $rpc($data, 'prompts/list'),
+            'unknown_method' => $rpc($data, 'logging/setLevel'),
             'unknown_tool' => $call($data, 'nope_tool'),
             'bad_action' => $call($data, 'frobnicate_invoices'),
             'schema_only_rejects_data_tool' => $call($schema, 'list_invoices'),

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use PDOException;
 use Sopheak\Core\Constants\RecordConstants;
 use Sopheak\Core\Exceptions\NestedWriteRefusedException;
+use Sopheak\Core\Mcp\Contracts\McpResource;
+use Sopheak\Core\Mcp\Contracts\McpTool;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Types\RecordTableType;
@@ -97,6 +99,11 @@ final readonly class ToolExecutor
         // Schema-only mode: reject any non-schema tool
         if ($this->schemaOnly) {
             throw new ToolError('Tool not found: ' . $name, -32601);
+        }
+
+        $custom = McpExtensions::tools()[$name] ?? null;
+        if ($custom instanceof McpTool) {
+            return $this->callCustomTool($custom, $args);
         }
 
         $parts = explode('_', $name, 2);
@@ -197,6 +204,42 @@ final readonly class ToolExecutor
     }
 
     /**
+     * Run a tool the app registered. It is held to the same gates as a data
+     * tool, in the same order: read-only mode, then the key's scopes, then the
+     * user's permission; and its failures map the same way.
+     *
+     * @param array<string, mixed> $args
+     * @throws ToolError
+     */
+    private function callCustomTool(McpTool $tool, array $args): ToolResult
+    {
+        if ($this->honourReadOnly && $tool->changesData() && config('record.mcp.read_only', true)) {
+            throw new ToolError('Tool not found or read-only mode is enabled: ' . $tool->name(), -32601);
+        }
+
+        $this->requireScope(write: $tool->changesData());
+
+        $permission = $tool->permission();
+        if (null !== $permission) {
+            $this->authorizeAction($permission['resource'], $permission['action']);
+        }
+
+        try {
+            $result = $tool->handle($args);
+
+            return ToolResult::ok($result, $result);
+        } catch (ToolError $toolError) {
+            throw $toolError;
+        } catch (ValidationException $invalid) {
+            return ToolResult::error('Validation failed: ' . json_encode($invalid->errors(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        } catch (HttpResponseException $refused) {
+            return ToolResult::error($this->refusalMessage($refused));
+        } catch (Exception $exception) {
+            return ToolResult::error($this->clientMessage($exception));
+        }
+    }
+
+    /**
      * @param array<string, mixed> $queryParams
      * @return array<string, mixed>
      */
@@ -238,6 +281,13 @@ final readonly class ToolExecutor
      */
     public function readResource(string $uri): array
     {
+        $custom = McpExtensions::resources()[$uri] ?? null;
+        if ($custom instanceof McpResource) {
+            $this->requireScope(write: false);
+
+            return ['contents' => [['uri' => $uri, 'mimeType' => $custom->mimeType(), 'text' => $custom->read()]]];
+        }
+
         if (!str_starts_with($uri, 'schema://')) {
             throw new ToolError('Invalid resource URI: ' . $uri);
         }

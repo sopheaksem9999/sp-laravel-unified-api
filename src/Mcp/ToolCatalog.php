@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp;
 
+use Illuminate\Support\Str;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
@@ -20,9 +21,41 @@ final class ToolCatalog
      */
     public function tools(bool $schemaOnly): array
     {
-        $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data()];
+        $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data(), ...$this->custom()];
 
         return $this->forPrincipal($tools, McpPrincipal::current());
+    }
+
+    /**
+     * The tools the app registered in `record.mcp.tools`. A tool that changes
+     * data is left out in read-only mode, like the generated write tools.
+     *
+     * @return array<int, ToolDefinition>
+     */
+    private function custom(): array
+    {
+        $definitions = [];
+
+        foreach (McpExtensions::tools() as $tool) {
+            if ($tool->changesData() && $this->isReadOnly()) {
+                continue;
+            }
+
+            $definitions[] = new ToolDefinition(
+                name: $tool->name(),
+                description: $tool->description(),
+                inputSchema: $tool->inputSchema(),
+                outputSchema: $tool->outputSchema() ?? ['type' => 'object', 'additionalProperties' => true],
+                action: 'custom',
+                table: null,
+                title: Str::headline($tool->name()),
+                annotations: $tool->changesData()
+                    ? ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false]
+                    : ['readOnlyHint' => true, 'openWorldHint' => false],
+            );
+        }
+
+        return $definitions;
     }
 
     /**
@@ -263,6 +296,19 @@ final class ToolCatalog
                 'description' => 'Database schema and configuration for ' . $table,
                 'mimeType' => 'application/json',
             ];
+        }
+
+        // The app's own resources. A key without the read scope sees none.
+        $principal = McpPrincipal::current();
+        if (!$principal instanceof McpPrincipal || $principal->canRead()) {
+            foreach (McpExtensions::resources() as $resource) {
+                $resources[] = [
+                    'uri' => $resource->uri(),
+                    'name' => $resource->name(),
+                    'description' => $resource->description(),
+                    'mimeType' => $resource->mimeType(),
+                ];
+            }
         }
 
         return $resources;

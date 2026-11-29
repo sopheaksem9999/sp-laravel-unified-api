@@ -57,6 +57,7 @@ final readonly class McpPrincipal
         if ($this->has(self::readScope())) {
             return true;
         }
+
         return $this->canWrite();
     }
 

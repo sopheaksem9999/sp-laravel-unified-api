@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Sopheak\Core\Services;
 
 use Exception;
+use Sopheak\Core\Mcp\Contracts\McpPrompt;
+use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolCatalog;
 use Sopheak\Core\Mcp\ToolError;
 use Sopheak\Core\Mcp\ToolExecutor;
@@ -67,6 +70,8 @@ class McpServerService
             'resources/read' => $this->handleResourcesRead($params),
             'tools/list' => $this->handleToolsList($params),
             'tools/call' => $this->handleToolsCall($params),
+            'prompts/list' => $this->handlePromptsList(),
+            'prompts/get' => $this->handlePromptsGet($params),
             default => throw new Exception(message: 'Method not found', code: -32601),
         };
     }
@@ -76,21 +81,90 @@ class McpServerService
      */
     protected function handleInitialize(array $params): array
     {
-        return [
-            'protocolVersion' => '2024-11-05',
-            'capabilities' => [
-                'resources' => [
-                    'subscribe' => false,
-                    'listChanged' => false,
-                ],
-                'tools' => [
-                    'listChanged' => false,
-                ],
+        $capabilities = [
+            'resources' => [
+                'subscribe' => false,
+                'listChanged' => false,
             ],
+            'tools' => [
+                'listChanged' => false,
+            ],
+        ];
+
+        // Only an app that registered prompts, or set instructions, changes the handshake.
+        if ([] !== McpExtensions::prompts()) {
+            $capabilities['prompts'] = ['listChanged' => false];
+        }
+
+        $result = [
+            'protocolVersion' => '2024-11-05',
+            'capabilities' => $capabilities,
             'serverInfo' => [
                 'name' => 'sp-laravel-api-mcp',
                 'version' => '1.0.0',
             ],
+        ];
+
+        $instructions = McpExtensions::instructions();
+        if (null !== $instructions) {
+            $result['instructions'] = $instructions;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The prompts the app registered. A key without the read scope sees none.
+     *
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    protected function handlePromptsList(): array
+    {
+        $principal = McpPrincipal::current();
+        if ($principal instanceof McpPrincipal && !$principal->canRead()) {
+            return ['prompts' => []];
+        }
+
+        return ['prompts' => array_values(array_map(
+            static fn(McpPrompt $prompt): array => [
+                'name' => $prompt->name(),
+                'description' => $prompt->description(),
+                'arguments' => $prompt->arguments(),
+            ],
+            McpExtensions::prompts()
+        ))];
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    protected function handlePromptsGet(array $params): array
+    {
+        $principal = McpPrincipal::current();
+        if ($principal instanceof McpPrincipal && !$principal->canRead()) {
+            throw new Exception(message: 'Forbidden', code: -32002);
+        }
+
+        $name = (string) ($params['name'] ?? '');
+        $prompt = McpExtensions::prompts()[$name] ?? null;
+        if (!$prompt instanceof McpPrompt) {
+            throw new Exception(message: 'Prompt not found: ' . $name, code: -32602);
+        }
+
+        $arguments = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
+        foreach ($prompt->arguments() as $argument) {
+            if (($argument['required'] ?? false) && !isset($arguments[$argument['name']])) {
+                throw new Exception(message: 'Missing required argument: ' . $argument['name'], code: -32602);
+            }
+        }
+
+        return [
+            'description' => $prompt->description(),
+            'messages' => array_map(
+                static fn(array $message): array => ['role' => $message['role'], 'content' => ['type' => 'text', 'text' => $message['text']]],
+                $prompt->messages(array_map(strval(...), array_filter($arguments, is_scalar(...))))
+            ),
         ];
     }
 

@@ -527,6 +527,14 @@ return [
         'scopes' => ['read' => 'mcp:read', 'write' => 'mcp:write'],
         // Calls a minute per McpPrincipal::$rateLimitKey (null = no limit).
         'rate_limit' => ['per_minute' => env('SP_MCP_RATE_LIMIT_PER_MINUTE')],
+        // The app's own MCP tools, resources and prompts: lists of class names that
+        // implement Sopheak\Core\Mcp\Contracts\McpTool / McpResource / McpPrompt.
+        'tools' => [],
+        'resources' => [],
+        'prompts' => [],
+        // Server instructions: the text, or a class with __invoke(): string.
+        // null keeps the built-in text.
+        'instructions' => env('SP_MCP_INSTRUCTIONS'),
         'oauth' => env('SP_MCP_OAUTH', false),
         // Run record hooks (before*/after*, and the webhooks delivered through
         // them), table validators, default validation and RecordMutated broadcasts
