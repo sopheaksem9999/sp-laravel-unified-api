@@ -84,6 +84,9 @@ class EnablePgsqlRlsCommand extends Command
     {
         return [
             sprintf('ALTER TABLE %s ENABLE ROW LEVEL SECURITY;', $table),
+            // CREATE POLICY has no IF NOT EXISTS: drop first so the command can be re-run
+            // on a table that already has the policy (for example with RLS switched off).
+            sprintf('DROP POLICY IF EXISTS tenant_isolation ON %s;', $table),
             sprintf(
                 "CREATE POLICY tenant_isolation ON %s"
                 . " USING (%s = current_setting('app.tenant_id', true)::%s"

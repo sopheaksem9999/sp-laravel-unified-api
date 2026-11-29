@@ -2381,8 +2381,12 @@ class RecordService
         }
 
         foreach ($keys as $key) {
-            $copy->query->remove($key);
-            $copy->request->remove($key);
+            // PHP turns `.` and spaces in a parameter name into `_` when it parses the
+            // query string, so `a.b` is stored as `a_b`: remove both spellings.
+            foreach (array_unique([$key, str_replace(['.', ' '], '_', $key)]) as $name) {
+                $copy->query->remove($name);
+                $copy->request->remove($name);
+            }
         }
 
         $kept = [];

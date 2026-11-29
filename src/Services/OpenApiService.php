@@ -1909,6 +1909,29 @@ Accepts an array of IDs or an array of objects with the primary key.
             if (isset($paths[$idPath]['put'])) {
                 $paths[$idPath]['put'] = self::tableOperationDocs($paths[$idPath]['put'], $config, $recordName, 'update', false, $tableConfigSource, $tenantScoped);
 
+                if (is_string($config->versionColumn ?? null) && '' !== $config->versionColumn) {
+                    $paths[$idPath]['put']['responses']['409'] = [
+                        'description' => 'Version conflict: `expected_version` no longer matches the stored `' . $config->versionColumn . '`. `errors.current_record` holds the stored row.',
+                        'content' => [
+                            'application/json' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'success' => ['type' => 'boolean', 'example' => false],
+                                        'error_code' => ['type' => 'integer', 'example' => HttpErrorCodeConstant::VERSION_CONFLICT],
+                                        'message' => ['type' => 'string'],
+                                        'errors' => [
+                                            'type' => 'object',
+                                            'properties' => ['current_record' => ['type' => 'object']],
+                                        ],
+                                        'meta' => ['type' => 'object', 'properties' => ['request_id' => ['type' => 'string']]],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ];
+                }
+
                 // The route accepts PATCH too (routes/api.php); both verbs run the same update.
                 $paths[$idPath]['patch'] = $paths[$idPath]['put'];
                 if (isset($paths[$idPath]['patch']['summary']) && is_string($paths[$idPath]['patch']['summary'])) {

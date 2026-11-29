@@ -22,7 +22,7 @@ class TenantRlsValidationTest extends TestCase
 
         $this->artisan('sp-laravel-api:validate')
             // One expectation consumes one output line, so name the table and the fix together.
-            ->expectsOutputToContain("'rls_gamma' has no row-level security policy. Run: php artisan sp-laravel-api:enable-pgsql-rls")
+            ->expectsOutputToContain("'rls_gamma' has no active row-level security (the tenant_isolation policy is missing or RLS is switched off). Run: php artisan sp-laravel-api:enable-pgsql-rls")
             ->doesntExpectOutputToContain("'rls_alpha' has no")
             ->doesntExpectOutputToContain("'rls_beta' has no")
             ->assertExitCode(1);

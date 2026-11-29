@@ -844,7 +844,7 @@ class ValidateSetupCommand extends Command
         $uncovered = TenantRlsInspector::uncovered($tenantTables, $covered);
 
         foreach ($uncovered as $table) {
-            $this->addResult('❌', sprintf("Tenant table '%s' has no row-level security policy. Run: php artisan sp-laravel-api:enable-pgsql-rls --table=%s", $table, $table), 'error');
+            $this->addResult('❌', sprintf("Tenant table '%s' has no active row-level security (the tenant_isolation policy is missing or RLS is switched off). Run: php artisan sp-laravel-api:enable-pgsql-rls --table=%s", $table, $table), 'error');
         }
 
         if ([] === $uncovered) {
