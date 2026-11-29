@@ -154,9 +154,16 @@ class RecordService
 
         $updated = 0;
         if ($exists && [] !== $payloadMain) {
-            if (null === $versionColumn) {
-                $updated = $query->update($payloadMain);
-            } else {
+            // One transaction, so the row lock a JSON merge takes is held until the write lands.
+            DB::transaction(function () use (&$payloadMain, &$updated, $query, $versionColumn, $expectedVersion, $table, $tableSchema): void {
+                $payloadMain = $this->mergeJsonColumns($query, $payloadMain, $tableSchema);
+
+                if (null === $versionColumn) {
+                    $updated = $query->update($payloadMain);
+
+                    return;
+                }
+
                 // The check and the bump are one statement, so two writers from the same version cannot both win.
                 $payloadMain[$versionColumn] = DB::raw(sprintf('COALESCE(%s, 0) + 1', $query->getGrammar()->wrap($versionColumn)));
                 $guarded = null === $expectedVersion ? $query : (clone $query)->where($versionColumn, $expectedVersion);
@@ -168,7 +175,7 @@ class RecordService
 
                 // The payload goes on to hooks and the broadcast: show the number, not the expression.
                 $payloadMain[$versionColumn] = (clone $query)->value($versionColumn);
-            }
+            });
         } elseif ($exists && null !== $versionColumn && null !== $expectedVersion && (string) (clone $query)->value($versionColumn) !== (string) $expectedVersion) {
             // Nothing to change, but the client still asked whether its copy is current.
             throw $this->versionConflict($table, $tableSchema, $query);
@@ -542,6 +549,42 @@ class RecordService
             $this->runAfterWriteTriggers($request, $table, $operation, $recordContext);
             $this->fireBroadcastEvent($table, $operation, $recordContext, SchemaRegistryUtils::getTable($table));
         });
+    }
+
+    /**
+     * For JSON columns with `writeMode: 'merge'`: read the stored value under a row lock,
+     * apply the payload value as a JSON Merge Patch (RFC 7386) and return the payload with
+     * the merged document in its place. A null payload value clears the column as usual.
+     *
+     * @param array<string, mixed> $payloadMain
+     * @return array<string, mixed>
+     */
+    private function mergeJsonColumns(Builder $query, array $payloadMain, RecordTableType $tableSchema): array
+    {
+        $columns = [];
+        foreach ((array) $tableSchema->columns as $name => $definition) {
+            if (is_array($definition) && 'merge' === ($definition['writeMode'] ?? null) && null !== ($payloadMain[$name] ?? null)) {
+                $columns[] = (string) $name;
+            }
+        }
+
+        if ([] === $columns) {
+            return $payloadMain;
+        }
+
+        $row = (clone $query)->lockForUpdate()->first($columns);
+
+        foreach ($columns as $column) {
+            $stored = $row->{$column} ?? null;
+            $merged = RecordUtils::jsonMergePatch(
+                null === $stored ? null : RecordUtils::toJsonTree($stored),
+                RecordUtils::toJsonTree($payloadMain[$column])
+            );
+
+            $payloadMain[$column] = json_encode($merged, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+        }
+
+        return $payloadMain;
     }
 
     /**

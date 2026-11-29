@@ -440,6 +440,32 @@ Same unknown-field/relationship validation as the "Create Record" section above 
 - `422` - Validation error (table validator or request validation)
 - `500` - Server error
 
+#### Merging Into A JSON Column (`writeMode: 'merge'`)
+
+An update normally **replaces** a column's value. For a settings or preferences document that means the client must read, edit and write the whole thing back, and two clients editing different keys overwrite each other. Mark the column and the update becomes a merge:
+
+```php
+'settings' => new RecordColumnType(type: 'jsonb', writeMode: 'merge'),
+// or in the array form: ['type' => 'jsonb', 'writeMode' => 'merge']
+```
+
+`PUT /api/users/1 {"settings": {"theme": "dark"}}` now changes only `theme`. The rules are JSON Merge Patch ([RFC 7386](https://www.rfc-editor.org/rfc/rfc7386)):
+
+| You send | Stored `{"theme":"light","ui":{"a":1,"b":2},"tags":["x"]}` becomes |
+|---|---|
+| `{"theme": "dark"}` | `theme` changes, `ui` and `tags` stay |
+| `{"ui": {"b": 3}}` | `ui` is `{"a":1,"b":3}` (objects merge recursively) |
+| `{"ui": {"a": null}}` | the key `a` is removed |
+| `{"tags": ["y"]}` | `tags` is `["y"]` (a list replaces, it is not appended to) |
+| `{}` or `[]` | nothing changes |
+| `null` for the whole column | the column is cleared, as for any column |
+
+- The value can be an object or a JSON string. A value that is not an object (a list, a scalar) replaces the stored one.
+- The read, merge and write happen in **one transaction under a row lock** (`FOR UPDATE` on databases that support it), so two clients patching different keys at once both land.
+- It applies to every update path (single, bulk, MCP/AI `update_*`). It does not apply to create, which has nothing to merge into, nor to a write you make with `DB::table()`.
+- `writeMode: 'merge'` on a column that is not `json` or `jsonb` throws when the config loads.
+- An empty object and an empty list cannot be told apart in a JSON body, so `[]` is read as "no change". To empty a list, send `null` for its key and set it again later.
+
 #### Optimistic Concurrency (`versionColumn`)
 
 Two people edit the same record; the second save must not silently overwrite the first. Give the table an integer column (default `1`) and name it:

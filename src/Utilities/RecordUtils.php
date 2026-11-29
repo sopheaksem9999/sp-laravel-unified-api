@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Utilities;
 
+use stdClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -55,6 +56,67 @@ class RecordUtils
         $tenantId = $request->header(RecordConfigService::tenantHeader());
 
         return self::normalizeTenantId($tenantId);
+    }
+
+    /**
+     * RFC 7386 JSON Merge Patch on decoded JSON (objects as stdClass).
+     *
+     * An object patch merges into the stored object key by key (recursively),
+     * `null` removes a key, and anything else (a scalar or a list) replaces. A
+     * stored value that is not an object is replaced by the patch.
+     */
+    public static function jsonMergePatch(mixed $stored, mixed $patch): mixed
+    {
+        if (!$patch instanceof stdClass) {
+            return $patch;
+        }
+
+        $result = $stored instanceof stdClass ? clone $stored : new stdClass();
+
+        foreach (get_object_vars($patch) as $key => $value) {
+            if (null === $value) {
+                unset($result->{$key});
+
+                continue;
+            }
+
+            $result->{$key} = self::jsonMergePatch($result->{$key} ?? null, $value);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A client value as a JSON tree that keeps objects apart from lists: a JSON
+     * string is decoded, and a PHP array is an object when it has string keys
+     * or is empty (a JSON body's `{}` arrives as `[]`), a list otherwise.
+     */
+    public static function toJsonTree(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, false);
+
+            return JSON_ERROR_NONE === json_last_error() ? $decoded : $value;
+        }
+
+        if ($value instanceof stdClass) {
+            return $value;
+        }
+
+        if (is_array($value)) {
+            if ([] === $value || !array_is_list($value)) {
+                $object = new stdClass();
+                foreach ($value as $key => $item) {
+                    $object->{$key} = self::toJsonTree($item);
+                }
+
+                return $object;
+            }
+
+            return array_map(self::toJsonTree(...), $value);
+        }
+
+        return $value;
     }
 
     public static function applyCompositeTypes(array $payload, array $columns): array

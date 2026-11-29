@@ -84,6 +84,8 @@ class RecordColumnType
         public ?string $description = null,
         public mixed $example = null,
         public array $meta = [],
+        /** `merge` makes an update of a JSON/JSONB column a JSON Merge Patch (RFC 7386) instead of a replacement. `null` (default) replaces. */
+        public ?string $writeMode = null,
     ) {
         if ($cast instanceof RecordCastEnum) {
             $this->cast = $cast->value;
@@ -112,6 +114,16 @@ class RecordColumnType
 
         if (is_string($this->enum) && !(enum_exists($this->enum) && is_subclass_of($this->enum, BackedEnum::class))) {
             throw new InvalidArgumentException(sprintf('enum must be a value list or a backed enum class; %s is not a backed enum', $this->enum));
+        }
+
+        if (null !== $this->writeMode) {
+            if (!in_array($this->writeMode, ['replace', 'merge'], true)) {
+                throw new InvalidArgumentException(sprintf("writeMode must be 'replace' or 'merge'; got: %s", $this->writeMode));
+            }
+
+            if ('merge' === $this->writeMode && !in_array($this->type, [RecordColumnTypeEnum::JSON, RecordColumnTypeEnum::JSONB], true)) {
+                throw new InvalidArgumentException('writeMode merge only fits a JSON or JSONB column');
+            }
         }
 
         if (RecordColumnTypeEnum::ENUM === $this->type && [] === $this->enumValues()) {
@@ -167,6 +179,7 @@ class RecordColumnType
         $description = $take('description');
         $example = $take('example');
         $maxLength = $take('maxLength');
+        $writeMode = $take('writeMode');
 
         $lowerType = strtolower($rawType);
         $isUserDefined = 'user-defined' === $lowerType;
@@ -218,6 +231,7 @@ class RecordColumnType
             description: is_string($description) ? $description : null,
             example: $example,
             meta: $meta,
+            writeMode: is_string($writeMode) ? $writeMode : null,
         );
 
         // Keep the database spelling (and the udt name it may depend on) when
@@ -287,6 +301,7 @@ class RecordColumnType
             'compositeType' => $this->compositeType,
             'compositeFields' => $this->compositeFields,
             'maxLength' => $this->maxLength,
+            'writeMode' => 'merge' === $this->writeMode ? 'merge' : null,
             'description' => $this->description,
             'example' => $this->example,
         ];

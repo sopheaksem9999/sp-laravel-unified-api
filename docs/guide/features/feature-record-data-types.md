@@ -51,6 +51,7 @@ columns: [
 | `compositeType` / `compositeFields` | `null` | PostgreSQL composite types |
 | `nativeType` | `null` | The database's own spelling, kept only when no standard type behaves the same |
 | `maxLength` | `null` | Maximum length in the MCP payload schemas and OpenAPI |
+| `writeMode` | `null` | `merge` (JSON/JSONB columns only) makes an update a JSON Merge Patch instead of a replacement; see [Merging into a JSON column](/guide/api-crud-operations) |
 | `description` / `example` | `null` | Column description and example in OpenAPI and the MCP schema tools |
 | `meta` | `[]` | Any other key, passed through unchanged |
 
