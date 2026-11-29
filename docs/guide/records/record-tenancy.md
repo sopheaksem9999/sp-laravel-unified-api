@@ -27,7 +27,7 @@ If either is false, tenant filtering is not applied for that table.
 
 ## Global Config
 
-Set in `config/record.php`:
+Set in `config/sp-record.php`:
 
 ```php
 'enable_tenant_id' => true,
@@ -151,3 +151,30 @@ When tenancy is active and table is tenant-aware, OpenAPI includes tenant header
 4. Optionally use trusted middleware with `resolved_tenant_id`
 5. Keep middleware_map aligned with your auth/subscription policy
 6. With MCP on, add the tenant middleware to `record.mcp.middleware`; use `--tenant` for stdio and `forTenant()` for queued AI agents
+
+## Testing that every function is tenant-scoped
+
+A table or global RPC function that writes its own query can forget the tenant filter, and nothing in the package can see that. `Sopheak\Core\Testing\AssertsTenantScopedFunctions` is a feature-test trait that walks every registered function and calls it with **another tenant's ids**. A call passes when it is refused (401, 403, 404, or a 2xx with `success: false`) or answers an empty `data`. Anything else, including 422 and 500, fails and names the function.
+
+```php
+use Sopheak\Core\Testing\AssertsTenantScopedFunctions;
+
+class FunctionTenantScopeTest extends TestCase
+{
+    use AssertsTenantScopedFunctions;
+
+    public function test_every_function_is_tenant_scoped(): void
+    {
+        $this->actingAs($userOfTenantA);
+
+        $this->assertFunctionsAreTenantScoped(
+            fn (array $endpoint): ?array => ['id' => $idOfARowOfTenantB],
+            ['X-Tenant-ID' => $tenantA],
+        );
+    }
+}
+```
+
+- The callback receives `name`, `method`, `uri` and `table` for each function and returns the body (the query string for `GET`) holding the other tenant's ids. Return `null` to skip a function, for example one that takes no id.
+- A run that skips every function **fails** ("no function was exercised"), so an empty callback cannot pass by accident.
+- `registeredFunctionEndpoints()` lists what the trait will walk, if you want to build the payloads from it.
