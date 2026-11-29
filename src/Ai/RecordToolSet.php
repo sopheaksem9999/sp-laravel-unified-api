@@ -29,8 +29,6 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
     /** The data actions a set can be narrowed by. */
     public const ACTIONS = ['list', 'read', 'create', 'update', 'delete'];
 
-    private const WRITES = ['create', 'update', 'delete'];
-
     private const APPROVAL_DEFAULT = 'default';
 
     private const APPROVAL_NONE = 'none';
@@ -65,6 +63,12 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
      */
     public function only(array $actions): self
     {
+        if ($this->isFunctionSet()) {
+            $this->assertFunctionNames($actions);
+
+            return $this->with(definitions: array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => in_array($d->function, $actions, true))));
+        }
+
         $this->assertActions($actions);
 
         $kept = array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => in_array($d->action, $actions, true)));
@@ -86,6 +90,12 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
      */
     public function except(array $actions): self
     {
+        if ($this->isFunctionSet()) {
+            $this->assertFunctionNames($actions);
+
+            return $this->with(definitions: array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => !in_array($d->function, $actions, true))));
+        }
+
         $this->assertActions($actions);
 
         return $this->with(definitions: array_values(array_filter(
@@ -154,7 +164,7 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
         foreach ($this->definitions as $definition) {
             $tool = new RecordTool($definition, $this->context);
 
-            if (in_array($definition->action, self::WRITES, true)) {
+            if (ToolDefinition::changesData($definition)) {
                 if (self::APPROVAL_NONE === $this->approval) {
                     $tool->withoutApproval();
                 } elseif (self::APPROVAL_REQUIRED === $this->approval) {
@@ -171,6 +181,30 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
     public function count(): int
     {
         return count($this->definitions);
+    }
+
+    /**
+     * A set built by RecordTools::functions() holds RPC functions, which are
+     * narrowed by function name, not by CRUD action.
+     */
+    private function isFunctionSet(): bool
+    {
+        return [] !== $this->definitions
+            && [] === array_filter($this->definitions, static fn(ToolDefinition $d): bool => 'function' !== $d->action);
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    private function assertFunctionNames(array $names): void
+    {
+        $available = array_values(array_filter(array_map(static fn(ToolDefinition $d): ?string => $d->function, $this->definitions)));
+
+        foreach ($names as $name) {
+            if (!in_array($name, $available, true)) {
+                throw new InvalidArgumentException(sprintf("Unknown function '%s' for this set. Functions: %s.", $name, implode(', ', $available)));
+            }
+        }
     }
 
     /**

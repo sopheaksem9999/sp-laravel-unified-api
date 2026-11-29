@@ -12,7 +12,7 @@ class GlobalFunctionAttributeResource
     /**
      * @return array<string, bool>
      */
-    #[RecordGlobalFunction(name: 'ping', httpMethod: ['GET'], isPublic: true)]
+    #[RecordGlobalFunction(name: 'ping', httpMethod: ['GET'], isPublic: true, mcp: true)]
     public static function ping(Request $request): array
     {
         return ['pong' => true];

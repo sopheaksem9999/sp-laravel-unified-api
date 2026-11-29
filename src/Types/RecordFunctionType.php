@@ -127,6 +127,10 @@ class RecordFunctionType
         public RecordSchemaType|array|null $responseSchema = null,
         public array|string|null $clearCacheTables = null,
         public array|string|null $middleware = null,
+        /** Publish this function as an MCP tool (opt-in). It runs through the same permission and tenant rules as its HTTP route. */
+        public bool $mcp = false,
+        /** The tool description agents read; falls back to `description`. */
+        public ?string $mcpDescription = null,
     ) {
         // Typed schemas are stored as arrays, so every reader keeps seeing arrays.
         $this->querySchema = RecordSchemaType::normalize($querySchema);
@@ -289,6 +293,8 @@ class RecordFunctionType
             responseSchema: $properties['responseSchema'] ?? null,
             clearCacheTables: $properties['clearCacheTables'] ?? null,
             middleware: $properties['middleware'] ?? null,
+            mcp: (bool) ($properties['mcp'] ?? false),
+            mcpDescription: $properties['mcpDescription'] ?? null,
         );
     }
 
@@ -311,6 +317,14 @@ class RecordFunctionType
             'clearCacheTables' => $this->clearCacheTables,
             'middleware' => $this->middleware,
         ];
+
+        if ($this->mcp) {
+            $config['mcp'] = true;
+        }
+
+        if (null !== $this->mcpDescription) {
+            $config['mcpDescription'] = $this->mcpDescription;
+        }
 
         if (null !== $this->name) {
             $config['name'] = $this->name;

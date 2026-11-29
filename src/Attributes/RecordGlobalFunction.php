@@ -32,5 +32,8 @@ class RecordGlobalFunction
         public readonly RecordSchemaType|array|null $responseSchema = null,
         public readonly array|string|null $clearCacheTables = null,
         public readonly array|string|null $middleware = null,
+        /** Publish the function as an MCP / AI SDK tool (opt-in). */
+        public readonly bool $mcp = false,
+        public readonly ?string $mcpDescription = null,
     ) {}
 }

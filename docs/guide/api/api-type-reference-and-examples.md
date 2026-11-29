@@ -594,6 +594,8 @@ Defines a callable RPC endpoint config (table RPC or global RPC).
 - `pmsName` (array|string|null, default: `null`): Permission(s). When `null`, the function is public (no permission check).
 - `disableCache` (bool, default: `true`): Disable caching for this function. Caching is **opt-in per function** — set `disableCache: false` to enable it.
 - `cacheTTL` (?int, default: `null`): Custom cache TTL (seconds). When set, overrides the default cache TTL.
+- `mcp` (bool, default: `false`): Publish the function as an MCP tool and an AI SDK tool (opt-in). It runs through the same permission and tenant rules as its HTTP route. See [MCP](/guide/module-mcp).
+- `mcpDescription` (?string, default: `null`): The tool description agents read; falls back to `description`.
 - `clearCacheTables` (array|string|null, default: `null`): Tables to clear after successful write methods (`POST`, `PUT`, `PATCH`, `DELETE`). If omitted for table functions, the current table is cleared.
 - `name` (?string, default: `null`): Display name used for the OpenAPI operation summary. Falls back to `description`, then a humanized function key, when empty.
 - `description` (?string, default: `null`): Optional description.

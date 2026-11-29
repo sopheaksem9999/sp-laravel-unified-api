@@ -31,8 +31,6 @@ final class RecordTool implements Approvable, Tool
 {
     use InteractsWithApprovals;
 
-    private const WRITES = ['create', 'update', 'delete'];
-
     public function __construct(
         private readonly ToolDefinition $definition,
         private readonly ?ToolContext $context = null,
@@ -155,7 +153,7 @@ final class RecordTool implements Approvable, Tool
 
     protected function needsApproval(Request $request): Approval|bool
     {
-        if (!in_array($this->definition->action, self::WRITES, true)) {
+        if (!ToolDefinition::changesData($this->definition)) {
             return false;
         }
 
@@ -167,6 +165,10 @@ final class RecordTool implements Approvable, Tool
      */
     public function defaultReason(): string
     {
+        if ('function' === $this->definition->action) {
+            return sprintf('The %s function%s changes data', $this->definition->function, null === $this->definition->table ? '' : ' of ' . $this->definition->table);
+        }
+
         return sprintf('%s on %s changes data', $this->definition->action, $this->definition->table);
     }
 

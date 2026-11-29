@@ -42,7 +42,7 @@ class InvoiceAttributeResource
     /**
      * @return array<string, bool>
      */
-    #[RecordFunction(name: 'archive', httpMethod: ['POST'], pmsName: 'invoice.archive', displayName: 'Archive Invoice')]
+    #[RecordFunction(name: 'archive', httpMethod: ['POST'], pmsName: 'invoice.archive', displayName: 'Archive Invoice', mcp: true, mcpDescription: 'Archive an invoice.')]
     public static function archive(Request $request): array
     {
         return ['ok' => true];

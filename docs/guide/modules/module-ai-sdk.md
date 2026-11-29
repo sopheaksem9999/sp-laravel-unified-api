@@ -102,6 +102,9 @@ RecordTools::for('invoices');                     // list, read, create, update,
 RecordTools::for(['invoices', 'customers']);      // several tables
 RecordTools::readOnly(['invoices', 'customers']); // list + read only
 RecordTools::schema();                            // the four sp_api_* discovery tools (no data)
+RecordTools::functions('document_templates');     // RPC functions that opted in with `mcp: true`
+RecordTools::functions('document_templates')->only(['variables', 'preview']);   // by function name
+RecordTools::globalFunctions();                   // global RPC functions that opted in
 
 RecordTools::for('invoices')
     ->only(['list', 'create'])                    // or ->except(['delete'])
@@ -115,6 +118,7 @@ RecordTools::for('invoices')
 - `for()` leaves out the actions a table does not allow; `record.mcp.read_only` is an MCP transport setting and does **not** apply here — you choose the actions in code.
 - **You pick which tools exist; permissions still apply per call.** Giving an agent `delete_invoices` does not let a user without `delete:invoice` delete anything.
 - Without `laravel/ai` installed, `RecordTools::…` throws a `RuntimeException` saying so.
+- **Function tools** (`functions()`, `globalFunctions()`) are the RPC functions that opted in with `mcp: true` (see [MCP](/guide/module-mcp)). `only()` / `except()` take **function names** on such a set. A function that is not a `GET` asks for approval like a write tool, and runs through the same permission and tenant rules as its HTTP route. Providers cannot express free-form objects, so a function with no `querySchema` / `payloadSchema` properties is a tool with no parameters: declare the properties an agent may send. An unknown table, a table with no opted-in function, or an unknown function name throws.
 
 ## What the model sees
 

@@ -98,6 +98,8 @@ class AttributeDiscoveryService
                         responseSchema: $functionAttr->responseSchema,
                         clearCacheTables: $functionAttr->clearCacheTables,
                         middleware: $functionAttr->middleware,
+                        mcp: $functionAttr->mcp,
+                        mcpDescription: $functionAttr->mcpDescription,
                     );
                 }
             }
@@ -137,6 +139,8 @@ class AttributeDiscoveryService
                         responseSchema: $functionAttr->responseSchema,
                         clearCacheTables: $functionAttr->clearCacheTables,
                         middleware: $functionAttr->middleware,
+                        mcp: $functionAttr->mcp,
+                        mcpDescription: $functionAttr->mcpDescription,
                     );
                 }
             }
@@ -431,6 +435,8 @@ class AttributeDiscoveryService
                     responseSchema: $functionAttr->responseSchema,
                     clearCacheTables: $functionAttr->clearCacheTables,
                     middleware: $functionAttr->middleware,
+                    mcp: $functionAttr->mcp,
+                    mcpDescription: $functionAttr->mcpDescription,
                 );
             }
         }
@@ -456,7 +462,9 @@ class AttributeDiscoveryService
         RecordSchemaType|array|null $payloadSchema,
         RecordSchemaType|array|null $responseSchema,
         array|string|null $clearCacheTables,
-        array|string|null $middleware
+        array|string|null $middleware,
+        bool $mcp = false,
+        ?string $mcpDescription = null,
     ): RecordFunctionType {
         return new RecordFunctionType(
             httpMethod: $httpMethod,
@@ -473,6 +481,8 @@ class AttributeDiscoveryService
             responseSchema: $responseSchema,
             clearCacheTables: $clearCacheTables,
             middleware: $middleware,
+            mcp: $mcp,
+            mcpDescription: $mcpDescription,
         );
     }
 

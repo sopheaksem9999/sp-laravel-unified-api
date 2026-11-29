@@ -56,6 +56,19 @@ class AttributeFunctionDiscoveryTest extends TestCase
         $this->assertSame('Archive Invoice', $schema['invoices']->functions['archive']->name);
     }
 
+    public function test_the_mcp_flag_flows_from_the_attributes(): void
+    {
+        $schema = SchemaRegistryUtils::get();
+
+        $this->assertTrue($schema['invoices']->functions['archive']->mcp);
+        $this->assertSame('Archive an invoice.', $schema['invoices']->functions['archive']->mcpDescription);
+        $this->assertFalse($schema['invoices']->functions['sync']->mcp, 'opt-in: the default stays off');
+
+        $ping = RecordConfigService::globalFunctions()['ping'] ?? null;
+        $this->assertInstanceOf(RecordFunctionType::class, $ping);
+        $this->assertTrue($ping->mcp);
+    }
+
     public function test_omitting_display_name_leaves_function_type_name_null_and_description_unchanged(): void
     {
         $schema = SchemaRegistryUtils::get();

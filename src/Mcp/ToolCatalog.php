@@ -21,7 +21,7 @@ final class ToolCatalog
      */
     public function tools(bool $schemaOnly): array
     {
-        $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data(), ...$this->custom()];
+        $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data(), ...$this->custom(), ...$this->functions()];
 
         return $this->forPrincipal($tools, McpPrincipal::current());
     }
@@ -53,6 +53,29 @@ final class ToolCatalog
                     ? ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false]
                     : ['readOnlyHint' => true, 'openWorldHint' => false],
             );
+        }
+
+        return $definitions;
+    }
+
+    /**
+     * RPC functions that opted in with `mcp: true`. One that changes data is
+     * left out in read-only mode, like the generated write tools.
+     *
+     * @return array<int, ToolDefinition>
+     */
+    private function functions(): array
+    {
+        $definitions = [];
+
+        foreach (FunctionTools::entries() as $entry) {
+            $definition = FunctionTools::definition($entry);
+
+            if (ToolDefinition::changesData($definition) && $this->isReadOnly()) {
+                continue;
+            }
+
+            $definitions[] = $definition;
         }
 
         return $definitions;

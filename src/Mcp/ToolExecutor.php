@@ -106,6 +106,11 @@ final readonly class ToolExecutor
             return $this->callCustomTool($custom, $args);
         }
 
+        $function = FunctionTools::entries()[$name] ?? null;
+        if (null !== $function) {
+            return $this->callFunctionTool($function, $args);
+        }
+
         $parts = explode('_', $name, 2);
         if (count($parts) !== 2) {
             throw new ToolError('Tool not found: ' . $name, -32601);
@@ -194,6 +199,37 @@ final readonly class ToolExecutor
             report($failed->getPrevious() ?? $failed);
 
             return ToolResult::error($failed->getMessage());
+        } catch (ValidationException $invalid) {
+            return ToolResult::error('Validation failed: ' . json_encode($invalid->errors(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        } catch (HttpResponseException $refused) {
+            return ToolResult::error($this->refusalMessage($refused));
+        } catch (Exception $exception) {
+            return ToolResult::error($this->clientMessage($exception));
+        }
+    }
+
+    /**
+     * Run an RPC function that opted in as a tool. Same gates as a custom tool,
+     * then the function's own authentication and permission, as over HTTP.
+     *
+     * @param array{name: string, table: ?string, function: string, method: string, config: array<string, mixed>} $entry
+     * @param array<string, mixed> $args
+     * @throws ToolError
+     */
+    private function callFunctionTool(array $entry, array $args): ToolResult
+    {
+        $changesData = ToolDefinition::changesData(FunctionTools::definition($entry));
+
+        if ($this->honourReadOnly && $changesData && config('record.mcp.read_only', true)) {
+            throw new ToolError('Tool not found or read-only mode is enabled: ' . $entry['name'], -32601);
+        }
+
+        $this->requireScope(write: $changesData);
+
+        try {
+            return FunctionTools::run($entry, $args);
+        } catch (ToolError $toolError) {
+            throw $toolError;
         } catch (ValidationException $invalid) {
             return ToolResult::error('Validation failed: ' . json_encode($invalid->errors(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         } catch (HttpResponseException $refused) {

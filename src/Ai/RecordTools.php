@@ -7,6 +7,7 @@ namespace Sopheak\Core\Ai;
 use Laravel\Ai\Contracts\Tool;
 use InvalidArgumentException;
 use RuntimeException;
+use Sopheak\Core\Mcp\FunctionTools;
 use Sopheak\Core\Mcp\ToolCatalog;
 use Sopheak\Core\Mcp\ToolDefinition;
 use Sopheak\Core\Types\RecordTableType;
@@ -53,6 +54,71 @@ final class RecordTools
     public static function readOnly(string|array $tables): RecordToolSet
     {
         return self::for($tables)->only(['list', 'read']);
+    }
+
+    /**
+     * The RPC functions of these tables that opted in with `mcp: true`, as agent
+     * tools. Narrow them by function name: `->only(['variables', 'preview'])`.
+     * A function that changes data (not GET) asks for a person's approval, like
+     * a write tool. Functions with path parameters are not offered.
+     *
+     * @param string|list<string> $tables
+     */
+    public static function functions(string|array $tables): RecordToolSet
+    {
+        self::assertInstalled();
+
+        $tables = (array) $tables;
+        if ([] === $tables) {
+            throw new InvalidArgumentException('Name at least one table.');
+        }
+
+        SchemaRegistryUtils::refresh();
+        $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn(mixed $config): bool => $config instanceof RecordTableType));
+        $entries = FunctionTools::entries();
+
+        $definitions = [];
+        foreach ($tables as $table) {
+            if (!in_array($table, $registered, true)) {
+                throw new InvalidArgumentException(sprintf("Unknown table '%s'. Registered tables: %s.", $table, implode(', ', $registered)));
+            }
+
+            $own = array_filter($entries, static fn(array $entry): bool => $entry['table'] === $table);
+            if ([] === $own) {
+                throw new InvalidArgumentException(sprintf("Table '%s' has no function that opted in with `mcp: true` (path-parameter functions are never offered).", $table));
+            }
+
+            foreach ($own as $entry) {
+                $definition = FunctionTools::definition($entry);
+                self::assertName($definition);
+                $definitions[] = $definition;
+            }
+        }
+
+        return RecordToolSet::of($definitions);
+    }
+
+    /**
+     * The global RPC functions that opted in with `mcp: true`, as agent tools.
+     */
+    public static function globalFunctions(): RecordToolSet
+    {
+        self::assertInstalled();
+
+        $definitions = [];
+        foreach (FunctionTools::entries() as $entry) {
+            if (null === $entry['table']) {
+                $definition = FunctionTools::definition($entry);
+                self::assertName($definition);
+                $definitions[] = $definition;
+            }
+        }
+
+        if ([] === $definitions) {
+            throw new InvalidArgumentException('No global function opted in with `mcp: true`.');
+        }
+
+        return RecordToolSet::of($definitions);
     }
 
     /**

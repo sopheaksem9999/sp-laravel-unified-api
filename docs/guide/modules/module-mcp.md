@@ -29,6 +29,7 @@ Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exp
 - [Controlling What Agents See](#controlling-what-agents-see)
 - [Key Scopes and Rate Limits](#key-scopes-and-rate-limits)
 - [Custom Tools, Resources and Prompts](#custom-tools-resources-and-prompts)
+- [RPC Functions as Tools](#rpc-functions-as-tools)
 - [What the Schema Tools Tell an Agent](#what-the-schema-tools-tell-an-agent)
 - [Connecting Clients](#connecting-clients)
 - [Use Cases](#use-cases)
@@ -377,6 +378,31 @@ A custom tool goes through the same gates as a generated one, in this order:
 - **Instructions**: `record.mcp.instructions` replaces the built-in server instructions; leave it `null` to keep them.
 - A class that does not implement its contract, a tool name that is already taken (including `list_{table}` for a registered table or `sp_api_*`), a duplicate, or `schema://` on a resource throws an `InvalidArgumentException` naming the class the first time MCP is used. List class names, not objects, so the config can be cached.
 - The schema MCP (`/mcp/schema`) never serves custom tools. Both drivers serve the same custom entries.
+
+## RPC Functions as Tools
+
+Your table and global RPC functions (`RecordFunctionType`) are not tools by default. Opt a function in, and agents can call it:
+
+```php
+new RecordFunctionType(
+    httpMethod: 'POST',
+    class: TemplateFunctions::class,
+    functionName: 'publish',
+    pmsName: 'publish_templates',
+    mcp: true,
+    mcpDescription: 'Publish a template draft.',          // falls back to `description`
+    payloadSchema: ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']], 'required' => ['id']],
+);
+// or on an attribute: #[RecordFunction(httpMethod: ['POST'], mcp: true)]
+```
+
+- The tool is named `rpc_{table}_{function}` (`rpc_global_{function}` for a global function). Its input schema is the function's `payloadSchema` (`querySchema` for a `GET`), so declare the properties an agent may send.
+- It runs through the **same service call as the HTTP route**: the function's own authentication and `pmsName` permission decide, the signed-in user and tenant are the request's, and the function sees them as it does over HTTP. A failed check answers `-32001` / `-32002`; a function that answers HTTP 4xx or 5xx is a tool error with its message.
+- The route **middleware map** and the `throttle:api-functions` limiter are HTTP-only and do not run. The MCP route's own middleware (`record.mcp.middleware`, the scopes and rate limit above) does.
+- A function that is not a `GET` (or `HEAD`) changes data: it is hidden and refused in read-only mode, and needs the write scope.
+- Not offered: functions that did not opt in, functions whose route has path parameters (`details/{id}`), functions of a table hidden with `mcp: false`, and names longer than 64 characters.
+
+For an AI SDK agent use `RecordTools::functions('table')->only(['publish'])` or `RecordTools::globalFunctions()`; see [AI SDK](/guide/module-ai-sdk).
 
 ## What the Schema Tools Tell an Agent
 

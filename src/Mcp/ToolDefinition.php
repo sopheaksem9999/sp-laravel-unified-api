@@ -24,6 +24,8 @@ final readonly class ToolDefinition
         public ?string $table = null,
         public ?string $title = null,
         public array $annotations = [],
+        /** For an RPC function tool: the function's key, as the app named it. */
+        public ?string $function = null,
     ) {}
 
     /**
