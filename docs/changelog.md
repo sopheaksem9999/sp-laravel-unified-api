@@ -19,6 +19,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 - **`RecordApiResponseService::success()` and `successWrapped()` accept `?string $message`**, returned as a top-level `message`. Without it the response is unchanged; an empty string is still returned.
 - **`sp-laravel-api:validate` reports tenant tables without RLS (PostgreSQL)**: when some tenant tables have row-level security and a `tenant_isolation` policy and others do not, each uncovered table is an error with the fix command. An install with no RLS at all gets one informational line, not an error. `sp-laravel-api:enable-pgsql-rls` and `validate` now share one tenant-table lookup (`Sopheak\Core\Utilities\TenantRlsInspector`).
 - **`Sopheak\Core\Testing\AssertsTenantScopedFunctions`**: a feature-test trait that calls every registered table and global RPC function with another tenant's ids and fails, naming the function, when one answers with data. A run that exercises no function fails. See the tenancy guide.
+- **`mcp` and `mcpActions` on `RecordTableType`, and `record.mcp.mode` (`all` | `allowlist`)**: hide a table, or some of its actions, from MCP agents without touching its HTTP API. Hidden tables have no tools or `schema://` resource, are left out of `sp_api_list_endpoints`, and answer `-32601` when called. The AI SDK record tools are not affected. Default behavior is unchanged.
 
 ### Changed
 

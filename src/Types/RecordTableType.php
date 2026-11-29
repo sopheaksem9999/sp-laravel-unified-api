@@ -10,6 +10,7 @@ use Sopheak\Core\Attributes\RecordTrigger;
 use Sopheak\Core\Enums\RecordCastEnum;
 use Sopheak\Core\Enums\RecordTriggerHookEnum;
 use Closure;
+use InvalidArgumentException;
 
 /**
  * Class RecordTableType.
@@ -38,6 +39,8 @@ use Closure;
  * @property null|array        $columnWriteDisabled    Columns that cannot be written via API payloads
  * @property null|array        $columnIndexes  Array of full-text index configurations for optimized search
  * @property null|array        $searchable      Explicit searchable fields for `?search=` (supports `relationship.column`)
+ * @property null|bool         $mcp              MCP exposure: false hides the table from agents, true opts it in under `record.mcp.mode = allowlist`, null follows the mode
+ * @property null|array        $mcpActions       MCP actions agents may use (list, read, create, update, delete); null = every action the can* flags allow
  * @property RecordTableTriggerType|string|array|null $customAuditLog Custom audit logger callback (RecordTableTriggerType, callable string, or [class, method])
  *
  * Example usage:
@@ -146,8 +149,19 @@ class RecordTableType
         /** @var array<string, RecordCastEnum|RecordCastType|Closure|array{0: class-string, 1: string}|string>|null */
         public ?array $casting = null,
         public RecordTablePermissionType|array|null $permissions = null,
+        /** Whether MCP agents may see this table: false hides it, true opts it in under `record.mcp.mode = allowlist`, null follows the mode. HTTP routes are not affected. */
+        public ?bool $mcp = null,
+        /** @var array<int, string>|null The MCP actions agents may use (list, read, create, update, delete); null allows every action the can* flags allow. */
+        public ?array $mcpActions = null,
     ) {
         $this->columns = $this->normalizeColumns($this->columns);
+
+        if (null !== $this->mcpActions) {
+            $unknown = array_diff($this->mcpActions, ['list', 'read', 'create', 'update', 'delete']);
+            if ([] !== $unknown) {
+                throw new InvalidArgumentException('mcpActions only accepts list, read, create, update and delete; got: ' . implode(', ', array_map(strval(...), $unknown)));
+            }
+        }
 
         if ($this->permissions instanceof RecordTablePermissionType) {
             $this->permissionsType = $this->permissions;
@@ -352,6 +366,8 @@ class RecordTableType
             attributes: $properties['attributes'] ?? null,
             casting: $properties['casting'] ?? null,
             permissions: $properties['permissions'] ?? null,
+            mcp: $properties['mcp'] ?? null,
+            mcpActions: $properties['mcpActions'] ?? null,
         );
     }
 

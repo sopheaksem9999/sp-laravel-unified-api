@@ -26,6 +26,7 @@ Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exp
 - [Features](#features)
 - [Configuration](#configuration)
 - [Available Resources & Tools](#available-resources--tools)
+- [Controlling What Agents See](#controlling-what-agents-see)
 - [What the Schema Tools Tell an Agent](#what-the-schema-tools-tell-an-agent)
 - [Connecting Clients](#connecting-clients)
 - [Use Cases](#use-cases)
@@ -103,6 +104,9 @@ Both drivers add a `title` and `annotations` (`readOnlyHint`, `destructiveHint`,
 
     // legacy | laravel — see "Choosing a Driver"
     'driver' => env('SP_MCP_DRIVER', 'legacy'),
+
+    // all | allowlist — see "Controlling What Agents See"
+    'mode' => env('SP_MCP_MODE', 'all'),
 
     // Opt-in OAuth 2.1 discovery for connector clients. Needs the `laravel`
     // driver and laravel/passport.
@@ -261,6 +265,26 @@ For an agent calling the HTTP API:
 4. Follow each action's `headers`, `request`, `response` and `guidance`. A body-less GET/DELETE has `payload: null`.
 
 Custom RPC functions include their `querySchema`, `payloadSchema` and `responseSchema`; the guidance says `multipart/form-data` when the payload has a `format: binary` field and otherwise a JSON body described by `request.payload`. An RPC without a schema is marked generic — agents must not invent a body.
+
+## Controlling What Agents See
+
+By default every registered table becomes data tools, including the built-in `sp_roles`, `sp_permissions`, webhook and audit tables. Hide what an agent should never touch, **without** changing the table's HTTP API:
+
+```php
+new RecordTableType(table: 'sp_roles', mcp: false);                   // never an MCP tool
+new RecordTableType(table: 'invoices', mcpActions: ['list', 'read']); // read-only for agents
+new RecordTableType(table: 'tasks', mcp: true);                       // opted in (see allowlist)
+```
+
+| Setting | Effect |
+|---|---|
+| `mcp: false` | No tools, no `schema://` resource, absent from `sp_api_list_endpoints`, `sp_api_get_endpoint` answers "not found". A call answers `-32601`. |
+| `mcpActions: [...]` | Only those actions (`list`, `read`, `create`, `update`, `delete`) become tools. The others answer `-32601`. Unknown names throw when the config loads. |
+| `record.mcp.mode = 'allowlist'` | Only tables with `mcp: true` are exposed. A table with `mcp: null` is hidden. |
+
+- It applies to both drivers and to the schema MCP. It does **not** apply to the AI SDK record tools (`RecordTools`): their developer picks the actions in code.
+- The `can*` flags still decide what the table allows at all. `mcpActions` can only narrow them.
+- `sp_api_list_permissions` still lists the app's whole permission catalog; it describes permissions, not tables.
 
 ## What the Schema Tools Tell an Agent
 

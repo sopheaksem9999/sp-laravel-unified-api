@@ -94,7 +94,7 @@ final class ToolCatalog
      *
      * @return array<int, ToolDefinition>
      */
-    public function data(?bool $readOnly = null): array
+    public function data(?bool $readOnly = null, bool $honourMcpExposure = true): array
     {
         $tools = [];
 
@@ -108,9 +108,12 @@ final class ToolCatalog
                 continue;
             }
 
+            // `mcp` / `mcpActions` hide a table, or some of its actions, from agents only.
+            $expose = static fn(string $action): bool => !$honourMcpExposure || McpExposure::allows($config, $action);
+
             // A table's can* flags switch its HTTP routes off; a tool for an action the
             // table does not allow would bypass that, so it is neither offered nor run.
-            if ($config->canRead) {
+            if ($config->canRead && $expose('list')) {
                 $tools[] = $this->define([
                     'name' => 'list_' . $table,
                     'description' => 'List records from ' . $table,
@@ -130,7 +133,9 @@ final class ToolCatalog
                     ],
                     'outputSchema' => $this->dataToolOutputSchema(),
                 ], 'list', $table);
+            }
 
+            if ($config->canRead && $expose('read')) {
                 $tools[] = $this->define([
                     'name' => 'read_' . $table,
                     'description' => 'Read a single record from ' . $table,
@@ -159,7 +164,7 @@ final class ToolCatalog
                 $unknownFieldHint = ' Every payload key must be a real column or relationship alias from sp_api_get_endpoint '
                     . '(fields[]/includes[]) — an invented or misspelled key is rejected with an error naming it, not silently dropped.';
 
-                if ($config->canCreate) {
+                if ($config->canCreate && $expose('create')) {
                     $tools[] = $this->define([
                         'name' => 'create_' . $table,
                         'description' => 'Create a new record in ' . $table . '.' . $relationshipHint . $unknownFieldHint,
@@ -175,7 +180,7 @@ final class ToolCatalog
                     ], 'create', $table);
                 }
 
-                if ($config->canUpdate) {
+                if ($config->canUpdate && $expose('update')) {
                     $tools[] = $this->define([
                         'name' => 'update_' . $table,
                         'description' => 'Update an existing record in ' . $table . '.' . $relationshipHint . $unknownFieldHint,
@@ -192,7 +197,7 @@ final class ToolCatalog
                     ], 'update', $table);
                 }
 
-                if ($config->canDelete) {
+                if ($config->canDelete && $expose('delete')) {
                     $tools[] = $this->define([
                         'name' => 'delete_' . $table,
                         'description' => 'Delete a record from ' . $table,
@@ -216,13 +221,17 @@ final class ToolCatalog
     /**
      * @return array<int, array<string, string>>
      */
-    public function resources(): array
+    public function resources(bool $honourMcpExposure = true): array
     {
         SchemaRegistryUtils::refresh();
         $resources = [];
 
         foreach (SchemaRegistryUtils::get() as $table => $config) {
             if (!($config instanceof RecordTableType)) {
+                continue;
+            }
+
+            if ($honourMcpExposure && !McpExposure::visible($config)) {
                 continue;
             }
 

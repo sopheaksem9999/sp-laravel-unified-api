@@ -99,7 +99,7 @@ final class RecordTools
             }
         }
 
-        $catalog = (new ToolCatalog())->data(readOnly: false);
+        $catalog = (new ToolCatalog())->data(readOnly: false, honourMcpExposure: false);
         $definitions = [];
         foreach ($tables as $table) {
             foreach ($catalog as $definition) {

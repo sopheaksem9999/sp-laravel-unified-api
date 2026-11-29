@@ -518,6 +518,9 @@ return [
         'route_prefix' => env('SP_MCP_ROUTE_PREFIX', 'mcp'),
         'middleware' => ['api', 'auth:sanctum'],
         'driver' => env('SP_MCP_DRIVER', 'legacy'),
+        // Which tables agents see. `all`: every table unless it sets `mcp: false`.
+        // `allowlist`: only tables that set `mcp: true`. HTTP routes are not affected.
+        'mode' => env('SP_MCP_MODE', 'all'),
         'oauth' => env('SP_MCP_OAUTH', false),
         // Run record hooks (before*/after*, and the webhooks delivered through
         // them), table validators, default validation and RecordMutated broadcasts

@@ -97,6 +97,8 @@ new RecordTableType(
 
 - `disableCache` (bool, default: `true`): Disables query caching for this table (even if `record.cache.enabled` is true). Caching is **opt-in per table** — set `disableCache: false` to enable it.
 - `disableAuditLog` (bool, default: `false`): Disables audit log inserts for create/update/delete on this table.
+- `mcp` (?bool, default: `null`): MCP exposure. `false` hides the table from agents (HTTP routes unchanged); `true` opts it in under `record.mcp.mode = allowlist`; `null` follows the mode. See [MCP](/guide/module-mcp).
+- `mcpActions` (?array, default: `null`): the MCP actions agents may use (`list`, `read`, `create`, `update`, `delete`); `null` allows every action the `can*` flags allow.
 - `disableBroadcast` (bool, default: `false`): Suppresses `RecordMutated` broadcast events for this table even when `record.broadcast_events` is globally enabled. Useful for high-volume tables where real-time broadcasting is not needed.
 - `customAuditLog` (`RecordTableTriggerType|string|array|null`, default: `null`): Optional custom audit logger invoked on write operations. Accepts a `RecordTableTriggerType` instance, a `[ClassName::class, 'method']` array, or a `'Class@method'` string.
 - `auditLogFn` (?string, default: `null`): Reserved for custom audit log behavior; not used by the current runtime.

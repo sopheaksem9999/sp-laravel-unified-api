@@ -42,7 +42,9 @@ final readonly class ToolExecutor
      */
     public function __construct(private bool $schemaOnly = false, private bool $honourReadOnly = true)
     {
-        $this->schemaTools = new SchemaTools();
+        // The schema tools describe tables to an agent, so they honour `mcp` / `mcpActions`;
+        // an in-process caller (honourReadOnly = false) is not an MCP transport.
+        $this->schemaTools = new SchemaTools(hideFromAgents: $honourReadOnly);
     }
 
     /**
@@ -122,6 +124,11 @@ final readonly class ToolExecutor
             'update' => $tableConfig->canUpdate,
             'delete' => $tableConfig->canDelete,
         }) {
+            throw new ToolError('Tool not found: ' . $name, -32601);
+        }
+
+        // `mcp` / `mcpActions` hide the table, or this action of it, from agents only.
+        if ($this->honourReadOnly && $tableConfig instanceof RecordTableType && !McpExposure::allows($tableConfig, $action)) {
             throw new ToolError('Tool not found: ' . $name, -32601);
         }
 
@@ -234,7 +241,7 @@ final readonly class ToolExecutor
         SchemaRegistryUtils::refresh();
         $config = SchemaRegistryUtils::get()[$table] ?? null;
 
-        if (!$config || !($config instanceof RecordTableType)) {
+        if (!$config || !($config instanceof RecordTableType) || ($this->honourReadOnly && !McpExposure::visible($config))) {
             throw new ToolError('Resource not found: ' . $uri);
         }
 

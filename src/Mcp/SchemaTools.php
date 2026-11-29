@@ -31,8 +31,15 @@ use Throwable;
  * permissions and API guidance. Moved verbatim from McpServerService so both
  * MCP drivers serve identical content; they never return database rows.
  */
-final class SchemaTools
+final readonly class SchemaTools
 {
+    /**
+     * @param bool $hideFromAgents Leave out tables that `mcp` / `mcpActions` hide from agents. The MCP
+     *                             tools set it; anything that needs the full picture (the tenant-scope
+     *                             test trait) leaves it off.
+     */
+    public function __construct(private bool $hideFromAgents = false) {}
+
     /**
      * @param array<string, mixed> $args
      */
@@ -47,6 +54,10 @@ final class SchemaTools
 
         foreach (SchemaRegistryUtils::get() as $table => $config) {
             if (!($config instanceof RecordTableType)) {
+                continue;
+            }
+
+            if ($this->hideFromAgents && !McpExposure::visible($config)) {
                 continue;
             }
 
@@ -285,7 +296,7 @@ final class SchemaTools
 
         SchemaRegistryUtils::refresh();
         $config = SchemaRegistryUtils::getTable($endpoint);
-        if (!$config instanceof RecordTableType || !($config instanceof RecordTableType)) {
+        if (!$config instanceof RecordTableType || ($this->hideFromAgents && !McpExposure::visible($config))) {
             throw new Exception('Endpoint not found: ' . $endpoint);
         }
 
