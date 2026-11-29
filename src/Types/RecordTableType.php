@@ -40,6 +40,7 @@ use InvalidArgumentException;
  * @property null|array        $columnIndexes  Array of full-text index configurations for optimized search
  * @property null|array        $searchable      Explicit searchable fields for `?search=` (supports `relationship.column`)
  * @property null|bool         $mcp              MCP exposure: false hides the table from agents, true opts it in under `record.mcp.mode = allowlist`, null follows the mode
+ * @property null|string       $versionColumn    Optimistic concurrency: the integer column bumped on every update; `expected_version` on an update is checked against it (409 when stale)
  * @property null|array        $mcpActions       MCP actions agents may use (list, read, create, update, delete); null = every action the can* flags allow
  * @property RecordTableTriggerType|string|array|null $customAuditLog Custom audit logger callback (RecordTableTriggerType, callable string, or [class, method])
  *
@@ -153,6 +154,8 @@ class RecordTableType
         public ?bool $mcp = null,
         /** @var array<int, string>|null The MCP actions agents may use (list, read, create, update, delete); null allows every action the can* flags allow. */
         public ?array $mcpActions = null,
+        /** Optimistic concurrency: an integer column this table bumps on every update. A client that sends `expected_version` is refused with 409 when it is stale. */
+        public ?string $versionColumn = null,
     ) {
         $this->columns = $this->normalizeColumns($this->columns);
 
@@ -368,6 +371,7 @@ class RecordTableType
             permissions: $properties['permissions'] ?? null,
             mcp: $properties['mcp'] ?? null,
             mcpActions: $properties['mcpActions'] ?? null,
+            versionColumn: $properties['versionColumn'] ?? null,
         );
     }
 

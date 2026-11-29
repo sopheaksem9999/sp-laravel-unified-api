@@ -1009,6 +1009,9 @@ class RecordApiResponseService
         ], $httpStatus, $headers);
     }
 
+    /**
+     * @param array<string, array<string, mixed>> $errors
+     */
     public static function errorWrapped(string $message, int|string $status = RecordApiJsonResponseEnum::ERROR->value, array $errors = [], ?int $error_code = null, ?array $debug = null): JsonResponse
     {
         $status = self::normalizeStatusString($status, RecordApiJsonResponseEnum::ERROR->value);
@@ -1053,6 +1056,22 @@ class RecordApiResponseService
             'errors' => [] === $errors ? new stdClass() : $errors,
             'meta' => $meta,
         ], $httpStatus);
+    }
+
+    /**
+     * 409: the client's `expected_version` is stale. The stored record rides in
+     * `errors.current_record`, so the client can merge or reload without a second request.
+     *
+     * @param array<string, mixed> $currentRecord
+     */
+    public static function conflict(string $message, array $currentRecord): JsonResponse
+    {
+        return self::errorWrapped(
+            message: $message,
+            status: RecordApiJsonResponseEnum::CONFLICT->value,
+            errors: ['current_record' => $currentRecord],
+            error_code: HttpErrorCodeConstant::VERSION_CONFLICT,
+        );
     }
 
     public static function errorFromException(Throwable $exception, string $message = 'An error occurred', int|string $status = RecordApiJsonResponseEnum::SERVER_ERROR->value, array $errors = [], ?int $error_code = null): JsonResponse

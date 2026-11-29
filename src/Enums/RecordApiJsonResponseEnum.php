@@ -14,6 +14,7 @@ enum RecordApiJsonResponseEnum: string
     case FORBIDDEN = '403';    // Forbidden access
     case NOT_FOUND = '404';    // Resource not found
     case METHOD_NOT_ALLOWED = '405'; // Method not allowed
+    case CONFLICT = '409';    // The record changed since the client read it (optimistic concurrency)
     case VALIDATION_ERROR = '422'; // Validation error
     case SERVER_ERROR = '500'; // Internal server error
 }

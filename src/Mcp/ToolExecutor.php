@@ -304,7 +304,11 @@ final readonly class ToolExecutor
         $body = json_decode((string) $response->getContent(), true);
         $message = is_array($body) && is_string($body['message'] ?? null) ? $body['message'] : 'The request was refused.';
 
-        return sprintf('%s (HTTP %d)', $message, $response->getStatusCode());
+        // A stale `expected_version` (409) carries the stored record, so the agent can merge without another call.
+        $current = is_array($body) && is_array($body['errors']['current_record'] ?? null) ? $body['errors']['current_record'] : null;
+        $suffix = null === $current ? '' : ' Current record: ' . json_encode($current, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return sprintf('%s (HTTP %d)%s', $message, $response->getStatusCode(), $suffix);
     }
 
     /**

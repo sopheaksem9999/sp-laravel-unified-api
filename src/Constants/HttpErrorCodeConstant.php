@@ -40,6 +40,8 @@ class HttpErrorCodeConstant
 
     public const TOKEN_EXPIRED = 10015;
 
+    public const VERSION_CONFLICT = 10016;
+
     public const DESCRIPTIONS = [
         self::SUCCESS => 'Success',
         self::GENERAL_ERROR => 'General error',
@@ -58,6 +60,7 @@ class HttpErrorCodeConstant
         self::TENANT_DISABLED => 'Tenant is disabled',
         self::NO_TENANT_PMS_ACCESS => 'No PMS access for tenant',
         self::TOKEN_EXPIRED => 'Authentication token expired',
+        self::VERSION_CONFLICT => 'The record was changed by someone else',
     ];
 
     public static function describe(int $errorCode): string

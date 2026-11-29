@@ -122,12 +122,22 @@ class RecordService
      * Update an existing record with all related processing.
      *
      * @return array Returns ['id' => mixed, 'payload' => array, 'tenant_id' => mixed, 'updated' => int]
+     * @param array<string, mixed> $payload
      */
     public function updateRecord(string $table, mixed $id, array $payload, mixed $tenantId): array
     {
-        RelationshipResolverUtils::validatePayloadFields($table, $payload);
-
         $tableSchema = SchemaRegistryUtils::getTable($table);
+
+        // Optimistic concurrency: `expected_version` is the client's claim, not a column, and the
+        // version column is the server's to bump; neither may reach the payload checks.
+        $versionColumn = $tableSchema instanceof RecordTableType ? $tableSchema->versionColumn : null;
+        $expectedVersion = null;
+        if (null !== $versionColumn) {
+            $expectedVersion = $payload['expected_version'] ?? null;
+            unset($payload['expected_version'], $payload[$versionColumn]);
+        }
+
+        RelationshipResolverUtils::validatePayloadFields($table, $payload);
 
         $payloadMain = $this->buildCrudPayload($payload, $tableSchema, $tenantId, true);
 
@@ -144,7 +154,24 @@ class RecordService
 
         $updated = 0;
         if ($exists && [] !== $payloadMain) {
-            $updated = $query->update($payloadMain);
+            if (null === $versionColumn) {
+                $updated = $query->update($payloadMain);
+            } else {
+                // The check and the bump are one statement, so two writers from the same version cannot both win.
+                $payloadMain[$versionColumn] = DB::raw(sprintf('COALESCE(%s, 0) + 1', $query->getGrammar()->wrap($versionColumn)));
+                $guarded = null === $expectedVersion ? $query : (clone $query)->where($versionColumn, $expectedVersion);
+                $updated = $guarded->update($payloadMain);
+
+                if (0 === $updated && null !== $expectedVersion) {
+                    throw $this->versionConflict($table, $tableSchema, $query);
+                }
+
+                // The payload goes on to hooks and the broadcast: show the number, not the expression.
+                $payloadMain[$versionColumn] = (clone $query)->value($versionColumn);
+            }
+        } elseif ($exists && null !== $versionColumn && null !== $expectedVersion && (string) (clone $query)->value($versionColumn) !== (string) $expectedVersion) {
+            // Nothing to change, but the client still asked whether its copy is current.
+            throw $this->versionConflict($table, $tableSchema, $query);
         }
 
         // Process nested relationships
@@ -515,6 +542,20 @@ class RecordService
             $this->runAfterWriteTriggers($request, $table, $operation, $recordContext);
             $this->fireBroadcastEvent($table, $operation, $recordContext, SchemaRegistryUtils::getTable($table));
         });
+    }
+
+    /**
+     * The 409 for a stale `expected_version`, carrying the stored record (hidden columns stripped).
+     */
+    private function versionConflict(string $table, RecordTableType $tableSchema, Builder $query): HttpResponseException
+    {
+        $current = (clone $query)->first();
+        $record = null === $current ? [] : self::stripHiddenColumns((array) $current, $tableSchema);
+
+        return new HttpResponseException(RecordApiResponseService::conflict(
+            sprintf("The %s record was changed by someone else. Reload it and try again.", $table),
+            $record
+        ));
     }
 
     /**

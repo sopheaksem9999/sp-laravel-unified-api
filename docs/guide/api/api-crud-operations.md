@@ -436,8 +436,36 @@ Same unknown-field/relationship validation as the "Create Record" section above 
 - `401` - Unauthorized
 - `403` - Forbidden
 - `404` - Not found (table not configured/disabled or record not found)
+- `409` - The record changed since the client read it (only on a table with `versionColumn`, see below)
 - `422` - Validation error (table validator or request validation)
 - `500` - Server error
+
+#### Optimistic Concurrency (`versionColumn`)
+
+Two people edit the same record; the second save must not silently overwrite the first. Give the table an integer column (default `1`) and name it:
+
+```php
+new RecordTableType(table: 'tasks', versionColumn: 'version');
+```
+
+- **Every update bumps the version** in the same statement that checks it, so two writers cannot both win.
+- Send the version you read as **`expected_version`** in the update body (it is not a column; it is removed before the payload is validated). When it no longer matches, nothing is written and the answer is `409`:
+
+```json
+{
+  "success": false,
+  "error_code": 10016,
+  "message": "The tasks record was changed by someone else. Reload it and try again.",
+  "errors": { "current_record": { "id": 1, "title": "mine", "version": 2 } },
+  "meta": { "request_id": "req_abc123" }
+}
+```
+
+- `errors.current_record` is the stored row (hidden columns stripped), so the client can merge or reload without a second request.
+- `expected_version` is **optional**: an update without it still bumps the version but is never refused. Make the client send it where lost updates matter.
+- The client cannot set the version column itself: a value for it in the body is dropped.
+- It applies to single and bulk updates (a stale item answers `409` and rolls back the whole bulk request) and to the MCP/AI `update_*` tools (a tool error that includes the stored record). It does not apply to delete, restore or upsert, nor to a write you make with `DB::table()`.
+- A table without `versionColumn` still rejects `expected_version` as an unknown field (`422`).
 
 #### Delete Record
 

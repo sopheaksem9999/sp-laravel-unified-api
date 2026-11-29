@@ -97,6 +97,7 @@ new RecordTableType(
 
 - `disableCache` (bool, default: `true`): Disables query caching for this table (even if `record.cache.enabled` is true). Caching is **opt-in per table** — set `disableCache: false` to enable it.
 - `disableAuditLog` (bool, default: `false`): Disables audit log inserts for create/update/delete on this table.
+- `versionColumn` (?string, default: `null`): Optimistic concurrency. The integer column bumped on every update; an update carrying `expected_version` is refused with `409` and the stored record when it is stale. See [CRUD operations](/guide/api-crud-operations).
 - `mcp` (?bool, default: `null`): MCP exposure. `false` hides the table from agents (HTTP routes unchanged); `true` opts it in under `record.mcp.mode = allowlist`; `null` follows the mode. See [MCP](/guide/module-mcp).
 - `mcpActions` (?array, default: `null`): the MCP actions agents may use (`list`, `read`, `create`, `update`, `delete`); `null` allows every action the `can*` flags allow.
 - `disableBroadcast` (bool, default: `false`): Suppresses `RecordMutated` broadcast events for this table even when `record.broadcast_events` is globally enabled. Useful for high-volume tables where real-time broadcasting is not needed.
