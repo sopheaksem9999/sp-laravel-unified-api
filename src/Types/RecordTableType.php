@@ -204,6 +204,9 @@ class RecordTableType
         foreach ($columns as $name => $definition) {
             if ($definition instanceof RecordColumnType) {
                 $columns[$name] = $definition->toArray();
+            } elseif (is_array($definition) && isset($definition['writeMode'])) {
+                // The array form is checked like the typed one: a typo must not silently replace.
+                RecordColumnType::fromArray($definition);
             }
         }
 

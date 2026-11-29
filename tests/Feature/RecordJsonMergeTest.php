@@ -116,6 +116,35 @@ class RecordJsonMergeTest extends TestCase
         $this->assertSame(json_decode((string) $before, true), $this->stored('settings'));
     }
 
+    public function test_an_empty_list_over_a_list_stays_a_list(): void
+    {
+        $this->putJson('/api/jm_docs/1', ['settings' => ['tags' => []]])->assertOk();
+
+        $this->assertStringContainsString('"tags":[]', (string) DB::table('jm_docs')->value('settings'), 'clearing a list must not turn it into an object');
+        $this->assertSame('en', $this->stored('settings')['lang']);
+    }
+
+    public function test_a_string_that_is_not_json_is_refused_for_a_merge_column(): void
+    {
+        $before = DB::table('jm_docs')->value('settings');
+
+        $this->putJson('/api/jm_docs/1', ['settings' => 'not json at all'])->assertStatus(422);
+
+        $this->assertSame($before, DB::table('jm_docs')->value('settings'), 'the document was not wiped');
+    }
+
+    public function test_the_array_form_of_a_column_is_validated_too(): void
+    {
+        foreach ([['type' => 'text', 'writeMode' => 'merge'], ['type' => 'jsonb', 'writeMode' => 'merg']] as $column) {
+            try {
+                new RecordTableType(table: 'x', columns: ['c' => $column]);
+                $this->fail('An invalid writeMode was accepted: ' . json_encode($column));
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('writeMode', $e->getMessage());
+            }
+        }
+    }
+
     public function test_an_empty_stored_value_takes_the_patch(): void
     {
         $this->putJson('/api/jm_docs/1', ['prefs' => ['font' => 'mono', 'size' => null]])->assertOk();

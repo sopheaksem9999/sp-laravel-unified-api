@@ -85,9 +85,16 @@ trait AssertsTenantScopedFunctions
 
             ++$exercised;
 
+            $uri = $this->resolveFunctionUri($endpoint, $payload);
+            if (null === $uri) {
+                $failures[] = sprintf('%s has a path parameter (%s) the payload does not fill. Add it to the payload, or return null to skip the function.', $endpoint['name'], $endpoint['uri']);
+
+                continue;
+            }
+
             $response = 'GET' === $endpoint['method']
-                ? $this->getJson($endpoint['uri'] . ([] === $payload ? '' : '?' . http_build_query($payload)), $headers)
-                : $this->json($endpoint['method'], $endpoint['uri'], $payload, $headers);
+                ? $this->getJson($uri . ([] === $payload ? '' : '?' . http_build_query($payload)), $headers)
+                : $this->json($endpoint['method'], $uri, $payload, $headers);
 
             if (!$this->functionRefusedOrAnsweredNothing($response)) {
                 $failures[] = sprintf(
@@ -103,6 +110,30 @@ trait AssertsTenantScopedFunctions
 
         Assert::assertGreaterThan(0, $exercised, 'The check passed vacuously: no function was exercised. Return a payload for at least one function.');
         Assert::assertSame([], $failures, "These functions answered another tenant's data:\n- " . implode("\n- ", $failures));
+    }
+
+    /**
+     * The URI of a function with its `{param}` placeholders filled from the payload
+     * (URL-encoded), or null when the payload has no value for one of them.
+     *
+     * @param array{name: string, method: string, uri: string, table: string|null} $endpoint
+     * @param array<string, mixed> $payload
+     */
+    protected function resolveFunctionUri(array $endpoint, array $payload): ?string
+    {
+        $missing = false;
+
+        $uri = (string) preg_replace_callback('/\{(\w+)\??\}/', static function (array $match) use ($payload, &$missing): string {
+            if (!isset($payload[$match[1]]) || !is_scalar($payload[$match[1]])) {
+                $missing = true;
+
+                return $match[0];
+            }
+
+            return rawurlencode((string) $payload[$match[1]]);
+        }, $endpoint['uri']);
+
+        return $missing ? null : $uri;
     }
 
     private function functionRefusedOrAnsweredNothing(TestResponse $response): bool

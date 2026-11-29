@@ -65,7 +65,7 @@ abstract class CatalogServer extends Server
         );
         $this->resources = array_map(
             static fn(array $resource): CatalogResource => new CatalogResource($resource['uri'], $resource['name'], $resource['description'], $resource['mimeType'] ?? 'application/json'),
-            $catalog->resources()
+            $catalog->resources(schemaOnly: $this->schemaOnly)
         );
 
         if ($this->schemaOnly) {

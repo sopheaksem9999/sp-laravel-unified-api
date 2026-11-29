@@ -135,6 +135,10 @@ class RecordService
         if (null !== $versionColumn) {
             $expectedVersion = $payload['expected_version'] ?? null;
             unset($payload['expected_version'], $payload[$versionColumn]);
+
+            if (null !== $expectedVersion && (!is_int($expectedVersion) && !(is_string($expectedVersion) && ctype_digit($expectedVersion)))) {
+                throw new InvalidArgumentException('expected_version must be a whole number.');
+            }
         }
 
         RelationshipResolverUtils::validatePayloadFields($table, $payload);
@@ -570,6 +574,16 @@ class RecordService
 
         if ([] === $columns) {
             return $payloadMain;
+        }
+
+        // A string for a merge column must be JSON; anything else would be stored as a JSON string and wipe the document.
+        foreach ($columns as $column) {
+            if (is_string($payloadMain[$column])) {
+                json_decode($payloadMain[$column]);
+                if (JSON_ERROR_NONE !== json_last_error()) {
+                    throw ValidationException::withMessages([$column => [sprintf('The %s field must be valid JSON.', $column)]]);
+                }
+            }
         }
 
         $row = (clone $query)->lockForUpdate()->first($columns);
@@ -1730,6 +1744,12 @@ class RecordService
         }
 
         unset($payload['id']);
+
+        // The server owns the version column; a client must not set it (an upsert could wind it back).
+        if ($meta instanceof RecordTableType && null !== $meta->versionColumn) {
+            unset($payload[$meta->versionColumn]);
+        }
+
         $overrideTimestamps = filter_var($meta->overrideTimestamps ?? false, FILTER_VALIDATE_BOOLEAN);
         if (!$overrideTimestamps) {
             unset($payload['deleted_at'], $payload['created_at'], $payload['updated_at']);

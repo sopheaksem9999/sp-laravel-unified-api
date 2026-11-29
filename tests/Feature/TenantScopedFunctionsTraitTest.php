@@ -114,6 +114,15 @@ class TenantScopedFunctionsTraitTest extends TestCase
         $this->fail('The leaking function was not caught.');
     }
 
+    public function test_a_path_parameter_is_filled_from_the_payload_and_a_missing_one_is_a_failure(): void
+    {
+        $endpoint = ['name' => 'scope_notes.details', 'method' => 'GET', 'uri' => '/api/scope_notes/rpc/details/{id}', 'table' => 'scope_notes'];
+
+        $this->assertSame('/api/scope_notes/rpc/details/2', $this->resolveFunctionUri($endpoint, ['id' => 2]));
+        $this->assertSame('/api/scope_notes/rpc/details/a%2Fb', $this->resolveFunctionUri($endpoint, ['id' => 'a/b']), 'the value is encoded');
+        $this->assertNull($this->resolveFunctionUri($endpoint, ['other' => 2]), 'no value for {id}');
+    }
+
     public function test_skipping_every_function_is_a_failure_not_a_pass(): void
     {
         try {

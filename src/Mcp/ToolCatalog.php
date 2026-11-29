@@ -299,10 +299,16 @@ final class ToolCatalog
     /**
      * @return array<int, array<string, string>>
      */
-    public function resources(bool $honourMcpExposure = true): array
+    public function resources(bool $honourMcpExposure = true, bool $schemaOnly = false): array
     {
         SchemaRegistryUtils::refresh();
         $resources = [];
+
+        // A key without the read (or write) scope sees no resource at all.
+        $principal = McpPrincipal::current();
+        if ($principal instanceof McpPrincipal && !$principal->canRead()) {
+            return [];
+        }
 
         foreach (SchemaRegistryUtils::get() as $table => $config) {
             if (!($config instanceof RecordTableType)) {
@@ -321,17 +327,19 @@ final class ToolCatalog
             ];
         }
 
-        // The app's own resources. A key without the read scope sees none.
-        $principal = McpPrincipal::current();
-        if (!$principal instanceof McpPrincipal || $principal->canRead()) {
-            foreach (McpExtensions::resources() as $resource) {
-                $resources[] = [
-                    'uri' => $resource->uri(),
-                    'name' => $resource->name(),
-                    'description' => $resource->description(),
-                    'mimeType' => $resource->mimeType(),
-                ];
-            }
+        // The app's own resources are written for the authenticated data MCP, not the schema-only
+        // endpoint (which is guarded by a shared token and has no user).
+        if ($schemaOnly) {
+            return $resources;
+        }
+
+        foreach (McpExtensions::resources() as $resource) {
+            $resources[] = [
+                'uri' => $resource->uri(),
+                'name' => $resource->name(),
+                'description' => $resource->description(),
+                'mimeType' => $resource->mimeType(),
+            ];
         }
 
         return $resources;

@@ -91,8 +91,9 @@ class McpServerService
             ],
         ];
 
-        // Only an app that registered prompts, or set instructions, changes the handshake.
-        if ([] !== McpExtensions::prompts()) {
+        // Only an app that registered prompts, or set instructions, changes the handshake,
+        // and never on the schema-only endpoint, which has no user and serves no custom content.
+        if (!$this->schemaOnly && [] !== McpExtensions::prompts()) {
             $capabilities['prompts'] = ['listChanged' => false];
         }
 
@@ -105,7 +106,7 @@ class McpServerService
             ],
         ];
 
-        $instructions = McpExtensions::instructions();
+        $instructions = $this->schemaOnly ? null : McpExtensions::instructions();
         if (null !== $instructions) {
             $result['instructions'] = $instructions;
         }
@@ -121,7 +122,7 @@ class McpServerService
     protected function handlePromptsList(): array
     {
         $principal = McpPrincipal::current();
-        if ($principal instanceof McpPrincipal && !$principal->canRead()) {
+        if ($this->schemaOnly || ($principal instanceof McpPrincipal && !$principal->canRead())) {
             return ['prompts' => []];
         }
 
@@ -147,7 +148,7 @@ class McpServerService
         }
 
         $name = (string) ($params['name'] ?? '');
-        $prompt = McpExtensions::prompts()[$name] ?? null;
+        $prompt = $this->schemaOnly ? null : (McpExtensions::prompts()[$name] ?? null);
         if (!$prompt instanceof McpPrompt) {
             throw new Exception(message: 'Prompt not found: ' . $name, code: -32602);
         }
@@ -173,7 +174,7 @@ class McpServerService
      */
     protected function handleResourcesList(array $params): array
     {
-        return ['resources' => (new ToolCatalog())->resources()];
+        return ['resources' => (new ToolCatalog())->resources(schemaOnly: $this->schemaOnly)];
     }
 
     /**

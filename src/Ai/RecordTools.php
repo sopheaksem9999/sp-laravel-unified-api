@@ -75,7 +75,8 @@ final class RecordTools
 
         SchemaRegistryUtils::refresh();
         $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn(mixed $config): bool => $config instanceof RecordTableType));
-        $entries = FunctionTools::entries();
+        // The developer picks the functions in code, so `mcp: false` on a table (an MCP switch) does not apply.
+        $entries = FunctionTools::entries(honourExposure: false);
 
         $definitions = [];
         foreach ($tables as $table) {
@@ -106,7 +107,7 @@ final class RecordTools
         self::assertInstalled();
 
         $definitions = [];
-        foreach (FunctionTools::entries() as $entry) {
+        foreach (FunctionTools::entries(honourExposure: false) as $entry) {
             if (null === $entry['table']) {
                 $definition = FunctionTools::definition($entry);
                 self::assertName($definition);

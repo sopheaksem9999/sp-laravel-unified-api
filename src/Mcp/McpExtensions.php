@@ -151,6 +151,10 @@ final class McpExtensions
             return true;
         }
 
+        if (str_starts_with($name, 'rpc_') && isset(FunctionTools::entries()[$name])) {
+            return true;
+        }
+
         if (1 !== preg_match('/^(list|read|create|update|delete)_(.+)$/', $name, $parts)) {
             return false;
         }

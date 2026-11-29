@@ -177,4 +177,5 @@ class FunctionTenantScopeTest extends TestCase
 
 - The callback receives `name`, `method`, `uri` and `table` for each function and returns the body (the query string for `GET`) holding the other tenant's ids. Return `null` to skip a function, for example one that takes no id.
 - A run that skips every function **fails** ("no function was exercised"), so an empty callback cannot pass by accident.
+- A function with a path parameter (`details/{id}`) gets it from the payload (`['id' => $idOfTenantB]`, URL-encoded). A payload without a value for it fails the run, naming the function, instead of calling a URI with a literal `{id}`.
 - `registeredFunctionEndpoints()` lists what the trait will walk, if you want to build the payloads from it.

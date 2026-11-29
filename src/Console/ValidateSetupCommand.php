@@ -14,6 +14,7 @@ use Sopheak\Core\Config\ConfigNamespaceBridge;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\AuditLogFilterService;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
+use Sopheak\Core\Mcp\FunctionTools;
 use Sopheak\Core\Mcp\McpDriver;
 use Sopheak\Core\Utilities\TenantRlsInspector;
 
@@ -63,6 +64,7 @@ class ValidateSetupCommand extends Command
         $this->validateRateLimiters();
         $this->validateWebhooks();
         $this->validateMcpConfiguration();
+        $this->validateFunctionTools();
         $this->validateTenantRls();
         $filterError = AuditLogFilterService::configurationError(config('audit.filter'));
         if ($filterError !== null) {
@@ -776,6 +778,31 @@ class ValidateSetupCommand extends Command
     /**
      * Add validation result.
      */
+    /**
+     * RPC functions that opted in with `mcp: true`. A function's own `middleware`
+     * (authorization like `can:` or `role:`, tenant membership, `verified`) is
+     * HTTP-only and does not run over MCP or the AI SDK, so opting such a function
+     * in is worth a second look. Two functions with the same tool name are an error.
+     */
+    private function validateFunctionTools(): void
+    {
+        try {
+            $entries = FunctionTools::entries(honourExposure: false);
+        } catch (Exception $exception) {
+            $this->addResult('❌', $exception->getMessage(), 'error');
+
+            return;
+        }
+
+        foreach ($entries as $entry) {
+            $middleware = array_values(array_filter((array) ($entry['config']['middleware'] ?? []), is_string(...)));
+
+            if ([] !== $middleware) {
+                $this->addResult('⚠️', sprintf('%s declares middleware (%s). It does not run over MCP or the AI SDK; check the function still guards itself.', $entry['name'], implode(', ', $middleware)), 'warning');
+            }
+        }
+    }
+
     /**
      * On PostgreSQL, report tenant tables left without row-level security.
      *

@@ -101,12 +101,15 @@ final readonly class ToolExecutor
             throw new ToolError('Tool not found: ' . $name, -32601);
         }
 
-        $custom = McpExtensions::tools()[$name] ?? null;
+        // The app's own tools are an MCP surface: an in-process caller (the AI SDK record tools)
+        // never names one, so a mistake in `record.mcp.tools` must not reach it.
+        $custom = $this->honourReadOnly ? (McpExtensions::tools()[$name] ?? null) : null;
         if ($custom instanceof McpTool) {
             return $this->callCustomTool($custom, $args);
         }
 
-        $function = FunctionTools::entries()[$name] ?? null;
+        // Only a tool named rpc_* can be a function tool; no need to walk the registry for the rest.
+        $function = str_starts_with($name, 'rpc_') ? (FunctionTools::entries($this->honourReadOnly)[$name] ?? null) : null;
         if (null !== $function) {
             return $this->callFunctionTool($function, $args);
         }
@@ -321,7 +324,7 @@ final readonly class ToolExecutor
      */
     public function readResource(string $uri): array
     {
-        $custom = McpExtensions::resources()[$uri] ?? null;
+        $custom = $this->schemaOnly ? null : (McpExtensions::resources()[$uri] ?? null);
         if ($custom instanceof McpResource) {
             $this->requireScope(write: false);
 
@@ -331,6 +334,8 @@ final readonly class ToolExecutor
         if (!str_starts_with($uri, 'schema://')) {
             throw new ToolError('Invalid resource URI: ' . $uri);
         }
+
+        $this->requireScope(write: false);
 
         $table = substr($uri, 9); // Remove 'schema://'
         SchemaRegistryUtils::refresh();

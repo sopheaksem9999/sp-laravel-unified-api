@@ -110,6 +110,23 @@ class RecordVersionConcurrencyTest extends TestCase
         $this->putJson('/api/vc_docs/1', ['title' => 'x', 'version' => 99])->assertOk()->assertJsonPath('data.version', 2);
     }
 
+    public function test_expected_version_must_be_a_whole_number(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'x', 'expected_version' => 'abc'])->assertStatus(422);
+        $this->putJson('/api/vc_docs/1', ['title' => 'x', 'expected_version' => ['1']])->assertStatus(422);
+
+        $this->assertSame('first', DB::table('vc_docs')->value('title'));
+    }
+
+    public function test_an_upsert_cannot_reset_the_version_column(): void
+    {
+        DB::table('vc_docs')->update(['version' => 5]);
+
+        $this->postJson('/api/vc_docs/upsert?match_on=id', ['id' => 1, 'title' => 'again', 'version' => 1]);
+
+        $this->assertSame(5, (int) DB::table('vc_docs')->value('version'), 'a client must not be able to wind the version back');
+    }
+
     public function test_a_table_without_a_version_column_still_rejects_expected_version(): void
     {
         $this->putJson('/api/vc_plain/1', ['title' => 'x', 'expected_version' => 1])->assertStatus(422);

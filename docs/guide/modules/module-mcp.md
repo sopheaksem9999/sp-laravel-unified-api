@@ -318,7 +318,7 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 | none (default) | everything | as before |
 | `mcp:read` | read tools and the schema tools | write tool answers `-32002 Forbidden` |
 | `mcp:write` | everything (write implies read) | allowed |
-| neither scope | nothing | every tool answers `-32002` |
+| neither scope | nothing, resources and prompts included | every tool and every resource read answers `-32002` |
 
 - Scope names are `record.mcp.scopes` (`read`, `write`), so `crm:view` / `crm:edit` work too.
 - **Fail closed:** a principal without the scopes gets nothing. An app that never sets a principal keeps today's behavior.
@@ -377,7 +377,7 @@ A custom tool goes through the same gates as a generated one, in this order:
 - **Prompts** (`McpPrompt`): `name()`, `description()`, `arguments()` (list of `name`, `description`, `required`), `messages($arguments)` (list of `role` + `text`). A missing required argument is refused with `-32602`. The legacy driver gains `prompts/list` and `prompts/get`, and advertises the `prompts` capability only when you register prompts.
 - **Instructions**: `record.mcp.instructions` replaces the built-in server instructions; leave it `null` to keep them.
 - A class that does not implement its contract, a tool name that is already taken (including `list_{table}` for a registered table or `sp_api_*`), a duplicate, or `schema://` on a resource throws an `InvalidArgumentException` naming the class the first time MCP is used. List class names, not objects, so the config can be cached.
-- The schema MCP (`/mcp/schema`) never serves custom tools. Both drivers serve the same custom entries.
+- The schema MCP (`/mcp/schema`) never serves custom tools, resources, prompts or instructions: it is guarded by a shared token and has no user. Both drivers serve the same custom entries on the data MCP.
 
 ## RPC Functions as Tools
 
@@ -400,7 +400,11 @@ new RecordFunctionType(
 - It runs through the **same service call as the HTTP route**: the function's own authentication and `pmsName` permission decide, the signed-in user and tenant are the request's, and the function sees them as it does over HTTP. A failed check answers `-32001` / `-32002`; a function that answers HTTP 4xx or 5xx is a tool error with its message.
 - The route **middleware map** and the `throttle:api-functions` limiter are HTTP-only and do not run. The MCP route's own middleware (`record.mcp.middleware`, the scopes and rate limit above) does.
 - A function that is not a `GET` (or `HEAD`) changes data: it is hidden and refused in read-only mode, and needs the write scope.
-- Not offered: functions that did not opt in, functions whose route has path parameters (`details/{id}`), functions of a table hidden with `mcp: false`, and names longer than 64 characters.
+- **Tenant:** on a tenant-scoped table the call is refused with `-32001` when no tenant resolves from the request, exactly as the HTTP route answers `422`. A function never runs with a null tenant.
+- **Exposure:** the table's `mcp` / `mcpActions` / `record.mcp.mode` apply. A read (`GET`) function needs `list` or `read` allowed on its table; a function that changes data needs `create`, `update` or `delete`. So `mcpActions: ['list', 'read']` offers a table's `GET` functions and none of its `POST` ones, and under `allowlist` mode the functions of a table that did not opt in are not offered.
+- **A function's own `middleware` does not run** (nor does the route middleware map). If a function relies on `can:`, `role:` or a tenant-membership middleware for authorization, give it a `pmsName` or check inside the function. `sp-laravel-api:validate` warns about every opted-in function that declares `middleware`.
+- A function with no `httpMethod` is a `GET`, as the schema tools describe it. Two functions that would get the same tool name (`a_b` + `c` and `a` + `b_c`) throw when MCP is first used, naming both.
+- Not offered: functions that did not opt in, functions whose route has path parameters (`details/{id}`), and names longer than 64 characters.
 
 For an AI SDK agent use `RecordTools::functions('table')->only(['publish'])` or `RecordTools::globalFunctions()`; see [AI SDK](/guide/module-ai-sdk).
 

@@ -457,14 +457,18 @@ An update normally **replaces** a column's value. For a settings or preferences 
 | `{"ui": {"b": 3}}` | `ui` is `{"a":1,"b":3}` (objects merge recursively) |
 | `{"ui": {"a": null}}` | the key `a` is removed |
 | `{"tags": ["y"]}` | `tags` is `["y"]` (a list replaces, it is not appended to) |
-| `{}` or `[]` | nothing changes |
+| `{}` | nothing changes |
+| `[]` for a key that holds an object | nothing changes (a JSON body's `{}` arrives as `[]`) |
+| `[]` for a key that holds a list | the list is emptied |
 | `null` for the whole column | the column is cleared, as for any column |
 
 - The value can be an object or a JSON string. A value that is not an object (a list, a scalar) replaces the stored one.
 - The read, merge and write happen in **one transaction under a row lock** (`FOR UPDATE` on databases that support it), so two clients patching different keys at once both land.
 - It applies to every update path (single, bulk, MCP/AI `update_*`). It does not apply to create, which has nothing to merge into, nor to a write you make with `DB::table()`.
 - `writeMode: 'merge'` on a column that is not `json` or `jsonb` throws when the config loads.
-- An empty object and an empty list cannot be told apart in a JSON body, so `[]` is read as "no change". To empty a list, send `null` for its key and set it again later.
+- An empty object and an empty list cannot be told apart in a JSON body, so `[]` means "no change" over a stored object and "empty list" over anything else. Send `null` to remove a key.
+- A string for a merge column must be valid JSON, else `422`: anything else would otherwise overwrite the whole document.
+- A stored integer larger than 64 bits comes back as a float after a merge, and a stored value that is not valid JSON is replaced by the patch.
 
 #### Optimistic Concurrency (`versionColumn`)
 
@@ -475,7 +479,7 @@ new RecordTableType(table: 'tasks', versionColumn: 'version');
 ```
 
 - **Every update bumps the version** in the same statement that checks it, so two writers cannot both win.
-- Send the version you read as **`expected_version`** in the update body (it is not a column; it is removed before the payload is validated). When it no longer matches, nothing is written and the answer is `409`:
+- Send the version you read as **`expected_version`** in the update body. It is not a column: it is taken out before the payload's field check (it must be a whole number, else `422`), though a table validator or default validation still sees it in the request. When it no longer matches, nothing is written and the answer is `409`:
 
 ```json
 {
@@ -487,9 +491,9 @@ new RecordTableType(table: 'tasks', versionColumn: 'version');
 }
 ```
 
-- `errors.current_record` is the stored row (hidden columns stripped), so the client can merge or reload without a second request.
+- `errors.current_record` is the stored row (hidden columns stripped), so the client can merge or reload without a second request. It is the raw database row: JSON columns arrive as strings and casts or computed attributes are not applied, so read it as "the numbers and text that are stored", not as a `GET` response.
 - `expected_version` is **optional**: an update without it still bumps the version but is never refused. Make the client send it where lost updates matter.
-- The client cannot set the version column itself: a value for it in the body is dropped.
+- The client cannot set the version column itself: a value for it in a create, update or upsert body is dropped.
 - It applies to single and bulk updates (a stale item answers `409` and rolls back the whole bulk request) and to the MCP/AI `update_*` tools (a tool error that includes the stored record). It does not apply to delete, restore or upsert, nor to a write you make with `DB::table()`.
 - A table without `versionColumn` still rejects `expected_version` as an unknown field (`422`).
 

@@ -67,6 +67,12 @@ class RecordUtils
      */
     public static function jsonMergePatch(mixed $stored, mixed $patch): mixed
     {
+        // `[]` is how a JSON body's `{}` arrives, and also an empty list: over a stored object it
+        // means no change; over anything else it is the empty list.
+        if ([] === $patch) {
+            return $stored instanceof stdClass ? $stored : [];
+        }
+
         if (!$patch instanceof stdClass) {
             return $patch;
         }
@@ -88,8 +94,8 @@ class RecordUtils
 
     /**
      * A client value as a JSON tree that keeps objects apart from lists: a JSON
-     * string is decoded, and a PHP array is an object when it has string keys
-     * or is empty (a JSON body's `{}` arrives as `[]`), a list otherwise.
+     * string is decoded, and a PHP array is an object when it has string keys, a
+     * list otherwise (an empty array stays `[]`, see jsonMergePatch()).
      */
     public static function toJsonTree(mixed $value): mixed
     {
@@ -104,7 +110,7 @@ class RecordUtils
         }
 
         if (is_array($value)) {
-            if ([] === $value || !array_is_list($value)) {
+            if ([] !== $value && !array_is_list($value)) {
                 $object = new stdClass();
                 foreach ($value as $key => $item) {
                     $object->{$key} = self::toJsonTree($item);

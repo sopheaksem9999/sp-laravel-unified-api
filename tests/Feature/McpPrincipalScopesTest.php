@@ -117,6 +117,19 @@ class McpPrincipalScopesTest extends TestCase
         $this->assertNotContains('create_scope_items', $names);
     }
 
+    public function test_the_schema_resources_follow_the_read_scope(): void
+    {
+        $this->actAs(new McpPrincipal(scopes: ['something:else']));
+
+        $this->assertSame([], array_column((new ToolCatalog())->resources(), 'uri'), 'no scope, no resources');
+        $this->assertForbidden(fn(): array => (new ToolExecutor())->readResource('schema://scope_items'));
+
+        $this->actAs(new McpPrincipal(scopes: ['mcp:read']));
+
+        $this->assertContains('schema://scope_items', array_column((new ToolCatalog())->resources(), 'uri'));
+        $this->assertArrayHasKey('contents', (new ToolExecutor())->readResource('schema://scope_items'));
+    }
+
     public function test_the_legacy_server_filters_tools_list_the_same_way(): void
     {
         $this->actAs(new McpPrincipal(scopes: ['mcp:read']));

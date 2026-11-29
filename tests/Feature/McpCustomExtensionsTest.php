@@ -16,6 +16,7 @@ use Sopheak\Core\Mcp\Contracts\McpResource;
 use Sopheak\Core\Mcp\Contracts\McpTool;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\Servers\DataServer;
+use Sopheak\Core\Mcp\Servers\SchemaServer;
 use Sopheak\Core\Mcp\ToolCatalog;
 use Sopheak\Core\Services\McpServerService;
 use Sopheak\Core\Tests\Support\ArrayMcpTransport;
@@ -357,6 +358,35 @@ class McpCustomExtensionsTest extends TestCase
 
         config(['record.mcp.instructions' => 'Plain text briefing.']);
         $this->assertSame('Plain text briefing.', $this->initialize(withPrompts: true)['instructions']);
+    }
+
+    public function test_the_schema_only_server_serves_no_custom_resources_prompts_or_instructions(): void
+    {
+        config(['record.mcp.instructions' => CustomBriefing::class]);
+        $server = new McpServerService(true);
+
+        $listed = $server->handleRequest(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'])['result']['resources'];
+        $this->assertNotContains('app://hello', array_column($listed, 'uri'));
+        $this->assertContains('schema://secret_things', array_column($listed, 'uri'), 'the schema resources stay');
+
+        $read = $server->handleRequest(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'resources/read', 'params' => ['uri' => 'app://hello']]);
+        $this->assertArrayHasKey('error', $read);
+
+        $this->assertSame([], $server->handleRequest(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'prompts/list'])['result']['prompts']);
+
+        $init = $server->handleRequest(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'initialize'])['result'];
+        $this->assertArrayNotHasKey('prompts', $init['capabilities']);
+        $this->assertArrayNotHasKey('instructions', $init);
+    }
+
+    public function test_the_laravel_schema_server_serves_no_custom_resources(): void
+    {
+        $transport = new ArrayMcpTransport();
+        (new SchemaServer($transport))->start();
+
+        $resources = $transport->feed(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list']);
+
+        $this->assertNotContains('app://hello', array_column($resources['result']['resources'], 'uri'));
     }
 
     public function test_the_laravel_server_publishes_the_same_tools_resources_prompts_and_instructions(): void
