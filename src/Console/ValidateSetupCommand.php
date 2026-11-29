@@ -14,6 +14,7 @@ use Sopheak\Core\Config\ConfigNamespaceBridge;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\AuditLogFilterService;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
+use Sopheak\Core\Mcp\McpDriver;
 use Sopheak\Core\Utilities\TenantRlsInspector;
 
 class ValidateSetupCommand extends Command
@@ -655,6 +656,10 @@ class ValidateSetupCommand extends Command
 
             if ($mcpConfig['enabled'] ?? false) {
                 $this->addResult('ℹ️', 'MCP module is enabled', 'info');
+
+                if (McpDriver::LEGACY === McpDriver::current()) {
+                    $this->addResult('⚠️', 'The legacy MCP driver is deprecated and will be removed in 2.0.0. Set SP_MCP_DRIVER=laravel (needs: composer require laravel/mcp).', 'warning');
+                }
             } else {
                 $this->addResult('ℹ️', 'MCP module is disabled (SP_MCP_ENABLED=false)', 'info');
             }

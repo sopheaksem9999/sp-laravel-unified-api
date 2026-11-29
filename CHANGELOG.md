@@ -13,6 +13,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 ### Changed
 
 - **`RecordApiResponseService::unauthorized()`, `forbidden()` and `notFound()` now return the standard envelope** (`{success: false, error_code, message, errors, meta: {request_id}}`) with the codes `10002`, `10008` and `10009`. They used to return a bare `{errors: "<message>"}`. If your code reads `errors` as a string from these helpers, read `message` instead.
+- **The `legacy` MCP driver is now scheduled for removal in 2.0.0** (earlier notes said 0.6.0, which has passed while `legacy` is still the default). It stays the default for all of 1.x. `sp-laravel-api:validate` warns when MCP is enabled on it, and the MCP guide says to add `laravel/mcp` to your own `require` before switching a production install.
 
 ### Fixed
 
