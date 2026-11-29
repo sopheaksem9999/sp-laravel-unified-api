@@ -17,6 +17,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 - **`applyRequestFilters` `ignore` parameter**: pass request keys that are not column filters (a routing value, a filter for another table) as `ignore: ['workspace_code']` on the Builder macro and `RecordService::applyRequestFilters()`, and they never become filters. The call works on a copy of the request, so yours is unchanged.
 - **`RecordApiResponseService::success()` and `successWrapped()` accept `?string $message`**, returned as a top-level `message`. Without it the response is unchanged; an empty string is still returned.
+- **`sp-laravel-api:validate` reports tenant tables without RLS (PostgreSQL)**: when some tenant tables have row-level security and a `tenant_isolation` policy and others do not, each uncovered table is an error with the fix command. An install with no RLS at all gets one informational line, not an error. `sp-laravel-api:enable-pgsql-rls` and `validate` now share one tenant-table lookup (`Sopheak\Core\Utilities\TenantRlsInspector`).
 
 ### Changed
 

@@ -14,6 +14,7 @@ use Sopheak\Core\Config\ConfigNamespaceBridge;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\AuditLogFilterService;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
+use Sopheak\Core\Utilities\TenantRlsInspector;
 
 class ValidateSetupCommand extends Command
 {
@@ -61,6 +62,7 @@ class ValidateSetupCommand extends Command
         $this->validateRateLimiters();
         $this->validateWebhooks();
         $this->validateMcpConfiguration();
+        $this->validateTenantRls();
         $filterError = AuditLogFilterService::configurationError(config('audit.filter'));
         if ($filterError !== null) {
             $this->addResult('❌', 'Invalid audit.filter: ' . $filterError, 'error');
@@ -769,6 +771,48 @@ class ValidateSetupCommand extends Command
     /**
      * Add validation result.
      */
+    /**
+     * On PostgreSQL, report tenant tables left without row-level security.
+     *
+     * RLS is opt-in, so an install that never ran `sp-laravel-api:enable-pgsql-rls`
+     * is not an error. Only a partial setup is: some tenant tables covered and
+     * others not, typically a table added after the command was last run.
+     */
+    private function validateTenantRls(): void
+    {
+        $inspector = app(TenantRlsInspector::class);
+
+        if (!$inspector->isPostgres()) {
+            return;
+        }
+
+        $tenantTables = $inspector->resolve()['tables'];
+
+        if ([] === $tenantTables) {
+            return;
+        }
+
+        $this->info('🔒 Checking Row-Level Security...');
+
+        $covered = $inspector->coveredTables($tenantTables);
+
+        if ([] === $covered) {
+            $this->addResult('ℹ️', 'RLS is not enabled on any tenant table; tenant isolation relies on the application filter.', 'success');
+
+            return;
+        }
+
+        $uncovered = TenantRlsInspector::uncovered($tenantTables, $covered);
+
+        foreach ($uncovered as $table) {
+            $this->addResult('❌', sprintf("Tenant table '%s' has no row-level security policy. Run: php artisan sp-laravel-api:enable-pgsql-rls --table=%s", $table, $table), 'error');
+        }
+
+        if ([] === $uncovered) {
+            $this->addResult('✅', sprintf('Row-level security covers all %d tenant tables', count($tenantTables)), 'success');
+        }
+    }
+
     private function addResult(string $icon, string $message, string $type): void
     {
         $this->results[] = [

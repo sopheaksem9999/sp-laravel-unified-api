@@ -6,8 +6,8 @@ namespace Sopheak\Core\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Sopheak\Core\Services\RecordConfigService;
+use Sopheak\Core\Utilities\TenantRlsInspector;
 
 class EnablePgsqlRlsCommand extends Command
 {
@@ -67,43 +67,14 @@ class EnablePgsqlRlsCommand extends Command
 
     protected function resolveTables(): array
     {
-        $tables = [];
         $tenantColumn = RecordConfigService::tenantColumn();
-        $specific = (array) $this->option('table');
+        $resolved = app(TenantRlsInspector::class)->resolve((array) $this->option('table'));
 
-        $allConfigs = RecordConfigService::getTableConfig();
-
-        foreach ($allConfigs as $table => $config) {
-            if (is_array($config)) {
-                continue;
-            }
-
-            if (!is_object($config)) {
-                continue;
-            }
-
-            $hasTenantId = (bool) ($config->hasTenantId ?? false);
-
-            if (!$hasTenantId) {
-                continue;
-            }
-
-            if (!empty($specific) && !in_array($table, $specific, true)) {
-                continue;
-            }
-
-            if (!Schema::hasColumn($table, $tenantColumn)) {
-                $this->warn(sprintf('Skipping <comment>%s</comment>: column <comment>%s</comment> does not exist.', $table, $tenantColumn));
-
-                continue;
-            }
-
-            $tables[] = $table;
+        foreach ($resolved['skipped'] as $table) {
+            $this->warn(sprintf('Skipping <comment>%s</comment>: column <comment>%s</comment> does not exist.', $table, $tenantColumn));
         }
 
-        sort($tables);
-
-        return $tables;
+        return $resolved['tables'];
     }
 
     /**

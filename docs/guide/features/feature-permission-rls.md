@@ -181,6 +181,18 @@ The cast type is derived from `config('record.tenant_column_type')`:
 | `'bigint'` | `::bigint` |
 | `'uuid'` | `::uuid` |
 
+### Checking coverage with `sp-laravel-api:validate`
+
+On PostgreSQL, `php artisan sp-laravel-api:validate` checks that every tenant-scoped table is covered. A table counts as covered when RLS is switched on **and** the `tenant_isolation` policy exists, so a table with only one of the two is reported.
+
+| Situation | Result |
+|-----------|--------|
+| Some tenant tables covered, some not | One error per uncovered table, with the `enable-pgsql-rls --table=...` command to fix it. `validate` exits with code 1 |
+| No tenant table covered | One informational line. RLS is opt-in, so this is not an error |
+| All tenant tables covered | One passed check |
+
+The partial case is the one worth catching: a table added after you last ran `enable-pgsql-rls`. The check does not run on MySQL, MariaDB or SQLite.
+
 ---
 
 ## Safe for Octane / Persistent Connections
