@@ -204,6 +204,8 @@ final class ToolCatalog
                                     . '(see filters[] on sp_api_get_endpoint for the operators each field supports). '
                                     . "Supports 'limit' (RECOMMENDED for AI queries: fast top/recent record retrieval without COUNT overhead), 'select', 'sortby', 'order'. "
                                     . "Use 'per_page' and 'page' only when actively paginating across multiple pages. "
+                                    . "To read many rows in order, page with 'cursor' (send '' for the first page, then the previous answer's meta.next_cursor) and 'per_page'; "
+                                    . 'rows that share a sort value are each returned exactly once. '
                                     . "Do not nest a filter under a 'filter' key or use bracket syntax like column[operator]=value — pass the column name directly as the queryParams key.",
                                 'additionalProperties' => true,
                             ],
