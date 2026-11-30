@@ -16,6 +16,7 @@ use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\DefaultValidationUtils;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 use Sopheak\Core\Utilities\NestedWriteAuthorizer;
 use Sopheak\Core\Utilities\RecordUtils;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
@@ -101,7 +102,7 @@ final readonly class RecordHookPipeline
 
         $this->validate($schema->createValidator, $request, null);
         if (RecordConfigService::defaultValidationEnabled() && (!RecordConfigService::defaultValidationOnlyWhenMissing() || null === $schema->createValidator)) {
-            $this->validateRules(DefaultValidationUtils::buildCreateRules($schema), $request);
+            $this->validateRules(DefaultValidationUtils::buildCreateRules($schema), $request, $schema);
         }
 
         [$payload, $query] = $this->payloadAndQuery($request);
@@ -135,7 +136,7 @@ final readonly class RecordHookPipeline
 
         $this->validate($schema->updateValidator, $request, (string) $id);
         if (RecordConfigService::defaultValidationEnabled() && (!RecordConfigService::defaultValidationOnlyWhenMissing() || null === $schema->updateValidator)) {
-            $this->validateRules(DefaultValidationUtils::buildUpdateRules($schema, $id), $request);
+            $this->validateRules(DefaultValidationUtils::buildUpdateRules($schema, $id), $request, $schema);
         }
 
         [$payload, $query] = $this->payloadAndQuery($request);
@@ -305,10 +306,10 @@ final readonly class RecordHookPipeline
     /**
      * @param array<string, mixed> $rules
      */
-    private function validateRules(array $rules, Request $request): void
+    private function validateRules(array $rules, Request $request, object $schema): void
     {
         if ([] !== $rules) {
-            Validator::make($request->all(), $rules)->validate();
+            Validator::make(JsonColumnPayload::decodeForValidation($schema, $request->all()), $rules)->validate();
         }
     }
 

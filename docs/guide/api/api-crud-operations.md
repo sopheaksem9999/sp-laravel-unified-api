@@ -440,6 +440,20 @@ Same unknown-field/relationship validation as the "Create Record" section above 
 - `422` - Validation error (table validator or request validation)
 - `500` - Server error
 
+#### Writing A JSON Column: Array Or JSON String
+
+A column typed `json` or `jsonb` takes its document as an array **or** as a JSON-encoded string, on create, update, bulk create and update, and the MCP and AI create and update tools. Both are written as the same JSON text:
+
+```json
+{ "settings": { "theme": "dark" } }
+{ "settings": "{\"theme\":\"dark\"}" }
+```
+
+- A string must decode to a JSON object or list. Plain text, broken JSON, a number or a JSON string (`"text"`) answers `422` with the error on that column. It works with default validation on or off.
+- An empty object string `"{}"` is stored as `{}` and `"[]"` as `[]`. An empty *array* sent as JSON (`[]` or `{}` both reach PHP as an empty array) is stored as `[]`; send the string form `"{}"` to store an empty object.
+- Not covered: `bulk/upsert` and `POST /upsert`, which write through the database upsert directly.
+- `record.json_columns.accept_strings` (env `SP_JSON_COLUMNS_ACCEPT_STRINGS`, default `true`) turns the string form off, so a string answers `422` again. Arrays are encoded either way.
+
 #### Merging Into A JSON Column (`writeMode: 'merge'`)
 
 An update normally **replaces** a column's value. For a settings or preferences document that means the client must read, edit and write the whole thing back, and two clients editing different keys overwrite each other. Mark the column and the update becomes a merge:

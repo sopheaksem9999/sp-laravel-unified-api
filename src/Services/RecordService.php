@@ -40,6 +40,7 @@ use Sopheak\Core\Types\RecordTableTriggerType;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\RecordPayloadExtractor;
 use Sopheak\Core\Types\RecordBelongsToType;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 use Sopheak\Core\Utilities\OwnRecordsScope;
 use Sopheak\Core\Utilities\NestedWriteAuthorizer;
 use InvalidArgumentException;
@@ -1762,6 +1763,9 @@ class RecordService
      */
     private function buildCrudPayload(array $payload, object $tableSchema, mixed $tenantId, bool $isUpdate): array
     {
+        // A JSON column arrives as an array or a JSON-encoded string; either is written as the same JSON text.
+        $payload = JsonColumnPayload::normalize($tableSchema, $payload);
+
         $tenantColumn = RecordConfigService::tenantColumn();
         $baseData = [];
         $primaryKey = (string) ($tableSchema->primaryKey ?? 'id');

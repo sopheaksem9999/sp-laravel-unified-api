@@ -19,6 +19,7 @@ use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\DefaultValidationUtils;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
@@ -243,7 +244,7 @@ trait HasCrudOperations
                 $rules = DefaultValidationUtils::buildCreateRules($tableSchema);
 
                 if ($rules !== []) {
-                    $validator = Validator::make($request->all(), $rules);
+                    $validator = Validator::make(JsonColumnPayload::decodeForValidation($tableSchema, $request->all()), $rules);
                     if ($validator->fails()) {
                         return RecordApiResponseService::errorWrapped('Validation failed', RecordApiJsonResponseEnum::VALIDATION_ERROR->value, $validator->errors()->toArray());
                     }
@@ -340,7 +341,7 @@ trait HasCrudOperations
                 $rules = DefaultValidationUtils::buildUpdateRules($tableSchema, $id);
 
                 if ($rules !== []) {
-                    $validator = Validator::make($request->all(), $rules);
+                    $validator = Validator::make(JsonColumnPayload::decodeForValidation($tableSchema, $request->all()), $rules);
                     if ($validator->fails()) {
                         return RecordApiResponseService::errorWrapped('Validation failed', RecordApiJsonResponseEnum::VALIDATION_ERROR->value, $validator->errors()->toArray());
                     }

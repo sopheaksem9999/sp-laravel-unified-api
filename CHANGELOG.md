@@ -2,6 +2,16 @@
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **A JSON or JSONB column takes its document as an array or as a JSON-encoded string** (create, update, bulk create and update, and the MCP and AI create and update tools). Both are written as the same JSON text, so an app no longer needs its own hook to decode strings. A string that is not a JSON object or list answers `422` naming the column, with default validation on or off. `"{}"` is stored as `{}`. Turn the string form off with `record.json_columns.accept_strings` (`SP_JSON_COLUMNS_ACCEPT_STRINGS=false`).
+
+### Fixed
+
+- **An array for a JSON column no longer fails the insert** with "Array to string conversion" when the column has no cast (seen on SQLite; PostgreSQL was not re-checked here): it is encoded to JSON text on write.
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed

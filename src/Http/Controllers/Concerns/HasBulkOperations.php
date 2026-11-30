@@ -18,6 +18,7 @@ use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\DefaultValidationUtils;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 use Sopheak\Core\Utilities\NestedWriteAuthorizer;
 
 /**
@@ -250,7 +251,7 @@ trait HasBulkOperations
                     ) {
                         $rules = DefaultValidationUtils::buildCreateRules($tableSchema);
                         if ($rules !== []) {
-                            $validator = Validator::make($item, $rules);
+                            $validator = Validator::make(JsonColumnPayload::decodeForValidation($tableSchema, $item), $rules);
                             if ($validator->fails()) {
                                 throw ValidationException::withMessages($validator->errors()->toArray());
                             }
@@ -381,7 +382,7 @@ trait HasBulkOperations
                     ) {
                         $rules = DefaultValidationUtils::buildUpdateRules($tableSchema, $id);
                         if ($rules !== []) {
-                            $validator = Validator::make($item, $rules);
+                            $validator = Validator::make(JsonColumnPayload::decodeForValidation($tableSchema, $item), $rules);
                             if ($validator->fails()) {
                                 throw ValidationException::withMessages($validator->errors()->toArray());
                             }

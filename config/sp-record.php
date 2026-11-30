@@ -495,6 +495,12 @@ return [
         'foreign_keys' => true,
     ],
 
+    // JSON / JSONB columns take the document as an array or as a JSON-encoded string (web clients and older
+    // SDKs send strings). false refuses the string form again; arrays are encoded either way.
+    'json_columns' => [
+        'accept_strings' => env('SP_JSON_COLUMNS_ACCEPT_STRINGS', true),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Model Context Protocol (MCP) Support
