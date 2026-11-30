@@ -11,7 +11,7 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
-## [Unreleased]
+## [1.2.1] - 2026-11-30
 
 ### Fixed
 
@@ -19,6 +19,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ### Added
 
+- **The MCP `list_{table}` tool description now says how to page with `cursor`** (send `''` first, then `meta.next_cursor`; rows sharing a sort value are each returned once). The cursor itself is unchanged: it has always carried the primary key as a tie-break. A test covers it over MCP, forward and with `direction=prev`. The tool list changes in its description text only.
 - **Docs: a copy-paste middleware that turns a verified `sopheak/sp-jwt-auth` API key into an `McpPrincipal`** (key scopes, one rate-limit counter per key), in the MCP guide. No code in the package, and neither package requires the other.
 
 ### Changed
