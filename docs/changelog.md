@@ -11,7 +11,7 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
-## [Unreleased]
+## [1.2.2] - 2026-11-30
 
 ### Added
 
