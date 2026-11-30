@@ -718,22 +718,35 @@ trait HasCrudOperations
     }
 
     /**
-     * `If-Match: "3"` is the header spelling of `expected_version: 3`. A body
-     * `expected_version` wins; a weak (`W/"3"`) or non-numeric value is ignored
-     * rather than guessed at, and `*` means "any version", so it adds nothing.
+     * `If-Match: "3"` is the header spelling of `expected_version: 3` (a body `expected_version` wins
+     * when both are well-formed). `*` and a missing or empty header add no check. Anything else
+     * (a weak `W/"3"`, `"abc"`, an unquoted `3`, a list) is a precondition the server cannot honour,
+     * so it refuses the write with `412` instead of dropping the check and updating blind.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
+     * @throws HttpResponseException 412 when the header cannot be used
      */
     protected function payloadWithIfMatch(Request $request, mixed $tableSchema, array $payload): array
     {
         $column = $tableSchema->versionColumn ?? null;
-        if (!is_string($column) || '' === $column || array_key_exists('expected_version', $payload)) {
+        if (!is_string($column) || '' === $column) {
             return $payload;
         }
 
         $header = trim((string) $request->header('If-Match', ''));
-        if (1 === preg_match('/^"(\d+)"$/', $header, $matches)) {
+        if ('' === $header || '*' === $header) {
+            return $payload;
+        }
+
+        if (1 !== preg_match('/^"(\d+)"$/', $header, $matches)) {
+            throw new HttpResponseException(RecordApiResponseService::errorWrapped(
+                'If-Match must be one strong ETag of the form "3" (the version you read), or *.',
+                RecordApiJsonResponseEnum::PRECONDITION_FAILED->value
+            ));
+        }
+
+        if (!array_key_exists('expected_version', $payload)) {
             $payload['expected_version'] = (int) $matches[1];
         }
 

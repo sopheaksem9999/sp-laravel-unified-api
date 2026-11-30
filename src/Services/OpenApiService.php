@@ -1930,6 +1930,21 @@ Accepts an array of IDs or an array of objects with the primary key.
                             ],
                         ],
                     ];
+                    $paths[$idPath]['put']['responses']['412'] = [
+                        'description' => 'The `If-Match` header cannot be used: it must be one strong ETag of the form `"3"` (the version read) or `*`. Nothing is written.',
+                        'content' => [
+                            'application/json' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'success' => ['type' => 'boolean', 'example' => false],
+                                        'message' => ['type' => 'string'],
+                                        'meta' => ['type' => 'object', 'properties' => ['request_id' => ['type' => 'string']]],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ];
                 }
 
                 // The route accepts PATCH too (routes/api.php); both verbs run the same update.

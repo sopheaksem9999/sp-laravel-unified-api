@@ -53,6 +53,7 @@ class OpenApiVersionConflictTest extends TestCase
                 $conflict['content']['application/json']['schema']['properties']['error_code']['example'],
             );
             $this->assertArrayHasKey('current_record', $conflict['content']['application/json']['schema']['properties']['errors']['properties']);
+            $this->assertArrayHasKey('412', $paths['/api/tasks/{id}'][$verb]['responses'], sprintf('%s must document 412', $verb));
         }
     }
 
@@ -62,5 +63,6 @@ class OpenApiVersionConflictTest extends TestCase
         $paths = $this->spec(null)['paths'];
 
         $this->assertArrayNotHasKey('409', $paths['/api/tasks/{id}']['put']['responses']);
+        $this->assertArrayNotHasKey('412', $paths['/api/tasks/{id}']['put']['responses']);
     }
 }

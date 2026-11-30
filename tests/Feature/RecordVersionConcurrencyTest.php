@@ -7,6 +7,7 @@ namespace Sopheak\Core\Tests\Feature;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Sopheak\Core\Constants\HttpErrorCodeConstant;
 use Sopheak\Core\Services\McpServerService;
 use Sopheak\Core\Tests\TestCase;
@@ -91,10 +92,51 @@ class RecordVersionConcurrencyTest extends TestCase
             ->assertOk();
     }
 
-    public function test_a_weak_or_star_if_match_is_ignored_not_guessed(): void
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function unusableIfMatch(): array
     {
-        $this->putJson('/api/vc_docs/1', ['title' => 'a'], ['If-Match' => 'W/"99"'])->assertOk();
-        $this->putJson('/api/vc_docs/1', ['title' => 'b'], ['If-Match' => '*'])->assertOk();
+        return [
+            'weak etag' => ['W/"1"'],
+            'not a number' => ['"abc"'],
+            'unquoted' => ['1'],
+            'a list' => ['"1", "2"'],
+            'empty quotes' => ['""'],
+            'negative' => ['"-1"'],
+            'trailing junk' => ['"1"x'],
+        ];
+    }
+
+    #[DataProvider('unusableIfMatch')]
+    public function test_an_if_match_the_server_cannot_use_refuses_the_write_and_changes_nothing(string $header): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'second'], ['If-Match' => $header])
+            ->assertStatus(412)
+            ->assertJsonPath('success', false);
+
+        $this->assertSame('first', DB::table('vc_docs')->value('title'), 'the refused write changed nothing');
+        $this->assertSame(1, (int) DB::table('vc_docs')->value('version'));
+    }
+
+    public function test_an_unusable_if_match_is_refused_even_when_the_body_has_expected_version(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'second', 'expected_version' => 1], ['If-Match' => 'W/"1"'])
+            ->assertStatus(412);
+
+        $this->assertSame('first', DB::table('vc_docs')->value('title'));
+    }
+
+    public function test_star_and_a_missing_or_empty_if_match_add_no_check(): void
+    {
+        $this->putJson('/api/vc_docs/1', ['title' => 'a'], ['If-Match' => '*'])->assertOk();
+        $this->putJson('/api/vc_docs/1', ['title' => 'b'])->assertOk();
+        $this->putJson('/api/vc_docs/1', ['title' => 'c'], ['If-Match' => ''])->assertOk();
+    }
+
+    public function test_if_match_means_nothing_on_a_table_without_a_version_column(): void
+    {
+        $this->putJson('/api/vc_plain/1', ['title' => 'a'], ['If-Match' => 'W/"1"'])->assertOk();
     }
 
     public function test_a_matching_expected_version_updates_and_bumps(): void

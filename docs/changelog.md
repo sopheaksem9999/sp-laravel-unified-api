@@ -13,6 +13,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An `If-Match` the server cannot use now refuses the update (`412`)** instead of being ignored. On a table with `versionColumn`, `If-Match: W/"3"`, `"abc"`, an unquoted `3` or a list of tags used to be dropped silently, so the update went through with no version check. `*` and a missing or empty header still add no check. The OpenAPI export documents the `412` next to the `409`.
+
 ### Added
 
 - **Docs: a copy-paste middleware that turns a verified `sopheak/sp-jwt-auth` API key into an `McpPrincipal`** (key scopes, one rate-limit counter per key), in the MCP guide. No code in the package, and neither package requires the other.
