@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Sopheak\Core\Enums\RecordApiJsonResponseEnum;
 use Sopheak\Core\Enums\RecordCastEnum;
 use Sopheak\Core\Constants\HttpErrorCodeConstant;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 use Sopheak\Core\Types\RecordCastType;
 use Sopheak\Core\Types\RecordComputedAttributeType;
@@ -399,7 +400,7 @@ class RecordApiResponseService
                 $cast === 'decimal'                                          => (float) $value,
                 $cast === 'string'                                           => (string) $value,
                 $cast === 'bool' || $cast === 'boolean'                     => self::castToBoolean($value),
-                $cast === 'array' || $cast === 'json'                       => is_string($value) ? (json_decode($value, true) ?? $value) : (array) $value,
+                $cast === 'array' || $cast === 'json'                       => is_string($value) ? (JsonColumnPayload::decodeKeepingEmptyObjects($value) ?? $value) : (array) $value,
                 $cast === 'object'                                           => is_string($value) ? (json_decode($value) ?? $value) : (object) $value,
                 $cast === 'date'                                             => Carbon::parse($value)->toDateString(),
                 $cast === 'datetime'                                         => Carbon::parse($value)->toISOString(),

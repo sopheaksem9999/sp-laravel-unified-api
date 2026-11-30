@@ -19,6 +19,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ### Fixed
 
+- **An empty JSON object is read back as `{}`, not `[]`**: PHP's assoc decode turned both `{}` and `[]` into `[]`, so a client could not tell an empty settings object from an empty list. A JSON or JSONB column (or one cast `array` or `json`) that holds `{}` now reads as `{}`, through a single read, a list, the cache and the MCP read tool; `[]` stays `[]`. Nothing else about the decoded values changes.
 - **An array for a JSON column no longer fails the insert** with "Array to string conversion" when the column has no cast (seen on SQLite; PostgreSQL was not re-checked here): it is encoded to JSON text on write.
 
 ## [1.2.1] - 2026-11-30

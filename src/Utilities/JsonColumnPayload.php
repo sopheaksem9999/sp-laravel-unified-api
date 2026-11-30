@@ -30,6 +30,36 @@ final class JsonColumnPayload
     }
 
     /**
+     * Decode JSON text to arrays, except that an empty object stays an object (`stdClass`).
+     * `json_decode($json, true)` turns both `{}` and `[]` into `[]`, so a client could no longer
+     * tell an empty settings object from an empty list. Returns null for invalid JSON, like json_decode().
+     */
+    public static function decodeKeepingEmptyObjects(string $json): mixed
+    {
+        $decoded = json_decode($json, false);
+
+        return JSON_ERROR_NONE === json_last_error() ? self::objectsToArrays($decoded) : null;
+    }
+
+    private static function objectsToArrays(mixed $value): mixed
+    {
+        if ($value instanceof stdClass) {
+            if ([] === (array) $value) {
+                return $value;
+            }
+
+            $array = [];
+            foreach ((array) $value as $key => $item) {
+                $array[$key] = self::objectsToArrays($item);
+            }
+
+            return $array;
+        }
+
+        return is_array($value) ? array_map(self::objectsToArrays(...), $value) : $value;
+    }
+
+    /**
      * The JSON columns of a table (by declared type).
      *
      * @return list<string>

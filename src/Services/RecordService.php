@@ -1688,9 +1688,8 @@ class RecordService
     private static function cacheSafePayload(mixed $value): mixed
     {
         $encoded = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        $decoded = json_decode($encoded, true);
-
-        return json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
+        // Empty JSON objects stay objects (stdClass serialises safely); everything else becomes arrays.
+        return JsonColumnPayload::decodeKeepingEmptyObjects($encoded) ?? $value;
     }
 
     public function generateOptimizedCacheKey(string $table, array $filters, array $includes, int $page, int $limit, bool $tenantEnabled, string $queryFingerprint = ''): string

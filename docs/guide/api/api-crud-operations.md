@@ -451,6 +451,7 @@ A column typed `json` or `jsonb` takes its document as an array **or** as a JSON
 
 - A string must decode to a JSON object or list. Plain text, broken JSON, a number or a JSON string (`"text"`) answers `422` with the error on that column. It works with default validation on or off.
 - An empty object string `"{}"` is stored as `{}` and `"[]"` as `[]`. An empty *array* sent as JSON (`[]` or `{}` both reach PHP as an empty array) is stored as `[]`; send the string form `"{}"` to store an empty object.
+- **Reading**: a JSON column that holds `{}` is read back as `{}` and one that holds `[]` as `[]` (single read, list, cache and MCP read), so a client can tell an empty object from an empty list. Only an empty object is kept as an object; every other value is decoded as before. This applies to a column typed `json` or `jsonb` and to a column with an explicit `array` or `json` cast.
 - Not covered: `bulk/upsert` and `POST /upsert`, which write through the database upsert directly.
 - `record.json_columns.accept_strings` (env `SP_JSON_COLUMNS_ACCEPT_STRINGS`, default `true`) turns the string form off, so a string answers `422` again. Arrays are encoded either way.
 
