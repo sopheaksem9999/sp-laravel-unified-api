@@ -12,7 +12,7 @@ keywords:
 
 The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH).
 
-- **Current version:** `1.1.0` (2026-11-29)
+- **Current version:** `1.2.0` (2026-11-30)
 - **Installation:** `composer require sopheak/sp-laravel-api`
 - **Full details:** see the [Changelog](/changelog)
 
@@ -20,6 +20,7 @@ The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| [1.2.0](/changelog#120---2026-11-30) | 2026-11-30 | `ETag` / `If-Match` for `versionColumn` tables, RPC functions with path parameters as MCP and AI SDK tools, `make-mcp-tool` / `make-mcp-resource` / `make-mcp-prompt` commands, OpenAPI 409, bundled agent guidance for 1.1.0 and 1.2.0, re-runnable `enable-pgsql-rls` |
 | [1.1.0](/changelog#110---2026-11-29) | 2026-11-29 | MCP controls (per-table `mcp` / `mcpActions` / `record.mcp.mode`, `McpPrincipal` key scopes and a per-key rate limit, custom tools, resources and prompts, RPC functions as MCP and AI SDK tools), optimistic concurrency (`versionColumn` / `expected_version`, 409), JSON Merge Patch writes (`writeMode: 'merge'`), `RecordService::announce()`, `applyRequestFilters(ignore:)`, the tenant-scope test trait `AssertsTenantScopedFunctions`, RLS coverage check in `validate`, legacy MCP driver removal moved to 2.0.0. Behavior change: `unauthorized()`, `forbidden()` and `notFound()` now return the standard envelope |
 | [1.0.0](/changelog#100---2026-11-09) | 2026-11-09 | Typed config definitions (`RecordColumnType`, `RecordSchemaType`, `RecordTablePermissionType`, `RecordComputedAttributeType`, `RecordCastType`, `RecordCastEnum`, `RecordTriggerHookEnum`, `RecordValidatorHookEnum`), `sync-record-columns` enum generation & constructor argument order preservation, restored Laravel Boost auto-discovery |
 | [0.5.10](/changelog#0510---2026-11-08) | 2026-11-08 | Pinned Semgrep container image (`semgrep/semgrep:1.184.0`), pinned Gitleaks Action commit SHA, static checkout branch targets in release automation |

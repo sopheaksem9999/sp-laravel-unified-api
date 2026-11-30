@@ -2,6 +2,25 @@
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- **`ETag` and `If-Match` for tables with `versionColumn`**: a single-record read (`GET /{table}/{id}`) sends the version as a strong `ETag` (`"3"`), and `If-Match: "3"` on an update is the header spelling of `expected_version` (a body `expected_version` wins when both are sent; a weak or non-numeric value is ignored). Bulk updates keep `expected_version` per item.
+- **RPC functions with path parameters as MCP and AI SDK tools**: a function key such as `details/{id}` with `mcp: true` becomes a tool (`rpc_{table}_details_id`) with one required string argument per `{name}`. The value is checked (not empty, `.` or `..`; no `/`, `\` or control character, else `-32602`) before it goes into the route. A function with an optional or oddly named parameter is still not offered.
+- **`sp-laravel-api:make-mcp-tool`, `make-mcp-resource` and `make-mcp-prompt`**: generate a working class under `app/Mcp` (`--write` and `--resource=` for tools) and print the `record.mcp.*` line to add. They never overwrite without `--force`.
+- **OpenAPI documents the `409` version conflict** on `PUT` and `PATCH` of a table with `versionColumn`.
+- **The bundled agent guidance covers the 1.1.0 and 1.2.0 features** (`resources/boost` and `resources/agent` guidelines and skill, kept identical): MCP exposure and scopes, custom tools, function tools, `versionColumn`, JSON merge, `announce()`, `applyRequestFilters(ignore:)` and the tenant-scope test trait.
+
+### Changed
+
+- **`sp-laravel-api:enable-pgsql-rls` can be re-run**: it drops `tenant_isolation` before creating it, so a table that already has the policy (for example with RLS switched off) no longer makes it fail. A policy edited by hand is replaced by the standard one.
+- **`sp-laravel-api:validate` wording**: a tenant table without active RLS now reads "has no active row-level security (the tenant_isolation policy is missing or RLS is switched off)".
+
+### Fixed
+
+- **`applyRequestFilters(ignore:)` with a key containing a dot or a space** (`a.b`) now also removes the spelling PHP parses it to (`a_b`).
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
