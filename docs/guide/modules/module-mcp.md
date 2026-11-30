@@ -325,6 +325,68 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 - The AI SDK record tools run in-process and are not restricted by a principal.
 - `record.mcp.rate_limit.per_minute` (env `SP_MCP_RATE_LIMIT_PER_MINUTE`, off by default) limits requests per `rateLimitKey`. The package adds the limiter to the Data MCP routes **after** your middleware, so the principal is already set. An excess request answers HTTP `429` with `Retry-After`, and another key is unaffected. A request without a principal is not limited; use a normal `throttle:` middleware for that.
 
+### Using `sopheak/sp-jwt-auth` API keys
+
+If your keys come from [`sopheak/sp-jwt-auth`](https://sp-jwt-auth-docs.vercel.app) (its `sp.api_key` middleware), a small middleware of your own turns the verified key into the principal. Neither package requires the other: this is a copy-paste class in your app, not shipped code.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Sopheak\Core\Mcp\McpPrincipal;
+use Sopheak\JwtAuth\DTO\ApiKeyPrincipal;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Runs after `sp.api_key`: turns the verified API key into the MCP principal.
+ */
+final class McpPrincipalFromApiKey
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $key = $request->attributes->get('sp_api_key_principal');
+
+        if (! $key instanceof ApiKeyPrincipal) {
+            abort(401);
+        }
+
+        $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
+            // The key's own scopes (`mcp:read`, `mcp:write`); a `*` key gets both.
+            scopes: in_array('*', $key->scopes, true)
+                ? [McpPrincipal::readScope(), McpPrincipal::writeScope()]
+                : $key->scopes,
+            rateLimitKey: $key->apiKeyId, // one rate-limit counter per key
+        ));
+
+        return $next($request);
+    }
+}
+```
+
+Put it after `sp.api_key` in the MCP route middleware, and give the key the MCP scopes when you create it:
+
+```php
+// config/sp-record.php
+'mcp' => [
+    'middleware' => ['api', 'sp.api_key', \App\Http\Middleware\McpPrincipalFromApiKey::class],
+],
+```
+
+```php
+// when the key is created (sp-jwt-auth)
+ApiKeyContext::forCompany($company->id, 'Reporting agent', scopes: ['mcp:read']);
+```
+
+- A key with `mcp:read` sees the read tools and cannot call a write tool; `mcp:write` also reads; a key with neither scope sees nothing, so an ordinary API key does not open the MCP surface by accident. A `*` key is given both.
+- `rateLimitKey` is the key's id, so `SP_MCP_RATE_LIMIT_PER_MINUTE` limits each key on its own.
+- The scope names are `record.mcp.scopes`; if you renamed them, give the keys those names (the example reads them through `McpPrincipal::readScope()` and `writeScope()` for the `*` case).
+- The example reads `sp_api_key_principal`, the attribute `sp.api_key` sets, and fails closed (401) without it. It was run against the real `McpPrincipal` and `ApiKeyPrincipal` classes, not against a running app.
+
 ## Custom Tools, Resources and Prompts
 
 A useful agent surface is curated: verbs like `find` or `save_template_draft`, not 200 CRUD tools. Register your own next to (or, with [`mcp: false`](#controlling-what-agents-see), instead of) the generated ones. List class names in config; they are resolved through the container.

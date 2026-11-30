@@ -4,6 +4,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Docs: a copy-paste middleware that turns a verified `sopheak/sp-jwt-auth` API key into an `McpPrincipal`** (key scopes, one rate-limit counter per key), in the MCP guide. No code in the package, and neither package requires the other.
+
 ### Changed
 
 - **A version conflict on a single-record update shows the record the way `GET` does**: `errors.current_record` of the `409` for `PUT` or `PATCH /{table}/{id}` now has the read-path shape (JSON columns decoded, casts and computed attributes applied) instead of the raw row. Bulk updates and the MCP and AI SDK update tools still return the stored row.
