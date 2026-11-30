@@ -27,6 +27,9 @@ use Sopheak\Core\Console\CleanAuditLogsCommand;
 use Sopheak\Core\Console\ExportOpenApiCommand;
 use Sopheak\Core\Console\GenerateRecordTablesFromDatabaseCommand;
 use Sopheak\Core\Console\ListTablesCommand;
+use Sopheak\Core\Console\MakeMcpPromptCommand;
+use Sopheak\Core\Console\MakeMcpResourceCommand;
+use Sopheak\Core\Console\MakeMcpToolCommand;
 use Sopheak\Core\Console\MakeRecordTableCommand;
 use Sopheak\Core\Console\SetupPackageCommand;
 use Sopheak\Core\Console\SyncRecordColumnsCommand;
@@ -205,6 +208,9 @@ class CoreSpLaravelApiProvider extends ServiceProvider
                 SyncRecordColumnsCommand::class,
                 CleanAuditLogsCommand::class,
                 MakeRecordTableCommand::class,
+                MakeMcpToolCommand::class,
+                MakeMcpResourceCommand::class,
+                MakeMcpPromptCommand::class,
                 GenerateRecordTablesFromDatabaseCommand::class,
                 ExportOpenApiCommand::class,
                 ExportBrunoCommand::class,

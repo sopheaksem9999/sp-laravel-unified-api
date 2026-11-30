@@ -26,13 +26,13 @@ class OpenApiVersionConflictTest extends TestCase
             table: 'tasks',
             pmsName: 'task',
             hasTenantId: false,
-            versionColumn: $versionColumn,
             public: new RecordTablePublic(read: true, write: true),
             columns: [
                 'id' => ['type' => 'integer', 'nullable' => false],
                 'title' => ['type' => 'string', 'nullable' => false],
                 'version' => ['type' => 'integer', 'nullable' => false],
             ],
+            versionColumn: $versionColumn,
         )]);
         SchemaRegistryUtils::refresh();
 

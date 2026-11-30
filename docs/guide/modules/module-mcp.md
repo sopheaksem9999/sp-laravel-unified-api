@@ -379,6 +379,17 @@ A custom tool goes through the same gates as a generated one, in this order:
 - A class that does not implement its contract, a tool name that is already taken (including `list_{table}` for a registered table or `sp_api_*`), a duplicate, or `schema://` on a resource throws an `InvalidArgumentException` naming the class the first time MCP is used. List class names, not objects, so the config can be cached.
 - The schema MCP (`/mcp/schema`) never serves custom tools, resources, prompts or instructions: it is guarded by a shared token and has no user. Both drivers serve the same custom entries on the data MCP.
 
+### Generate the class
+
+```bash
+php artisan sp-laravel-api:make-mcp-tool find_invoices --resource=invoices   # read tool
+php artisan sp-laravel-api:make-mcp-tool save_draft --write --resource=invoices
+php artisan sp-laravel-api:make-mcp-resource workspace_guide
+php artisan sp-laravel-api:make-mcp-prompt summarize_invoice
+```
+
+Each writes a class under `app/Mcp` (`FindInvoicesTool`, ...) that works as generated and prints the `record.mcp.tools` / `resources` / `prompts` line to add. A tool comes with the request's tenant looked up for you and `permission()` filled from `--resource` (`read`, or `update` with `--write`); fill in the description, schema and `handle()`. It never overwrites a class without `--force`.
+
 ## RPC Functions as Tools
 
 Your table and global RPC functions (`RecordFunctionType`) are not tools by default. Opt a function in, and agents can call it:

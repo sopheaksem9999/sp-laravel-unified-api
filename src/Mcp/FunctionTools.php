@@ -204,7 +204,7 @@ final class FunctionTools
             return;
         }
 
-        $name = (string) preg_replace('/[^A-Za-z0-9_]/', '_', 'rpc_' . ($table ?? 'global') . '_' . (string) preg_replace('/\{(\w+)\}/', '$1', $function));
+        $name = (string) preg_replace('/[^A-Za-z0-9_]/', '_', 'rpc_' . ($table ?? 'global') . '_' . preg_replace('/\{(\w+)\}/', '$1', $function));
 
         if (strlen($name) > self::MAX_NAME_LENGTH) {
             return;
