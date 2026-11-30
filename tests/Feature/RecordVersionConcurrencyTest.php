@@ -200,6 +200,45 @@ class RecordVersionConcurrencyTest extends TestCase
     /**
      * @param list<string> $hidden
      */
+    public function test_the_current_record_of_a_conflict_has_the_same_shape_as_a_get(): void
+    {
+        Schema::create('vc_json', function (Blueprint $table): void {
+            $table->id();
+            $table->string('title')->nullable();
+            $table->json('meta')->nullable();
+            $table->unsignedInteger('version')->default(1);
+            $table->timestamps();
+        });
+        DB::table('vc_json')->insert(['id' => 1, 'title' => 'first', 'meta' => '{"a":1,"tags":["x"]}', 'version' => 1]);
+
+        config(['record.tables.vc_json' => new RecordTableType(
+            table: 'vc_json',
+            pmsName: 'vc_json',
+            hasTenantId: false,
+            public: new RecordTablePublic(read: true, write: true),
+            columns: [
+                'id' => ['type' => 'bigint', 'nullable' => false],
+                'title' => ['type' => 'string', 'nullable' => true],
+                'meta' => ['type' => 'json', 'nullable' => true],
+                'version' => ['type' => 'integer', 'nullable' => false],
+                'created_at' => ['type' => 'datetime', 'nullable' => true],
+                'updated_at' => ['type' => 'datetime', 'nullable' => true],
+            ],
+            versionColumn: 'version',
+        )]);
+        SchemaRegistryUtils::refresh();
+
+        $this->putJson('/api/vc_json/1', ['title' => 'mine'])->assertOk();
+
+        $get = $this->getJson('/api/vc_json/1')->assertOk()->json('data');
+        $conflict = $this->putJson('/api/vc_json/1', ['title' => 'theirs', 'expected_version' => 1])->assertStatus(409);
+
+        $this->assertSame($get, $conflict->json('errors.current_record'), 'a conflict shows the record the way GET does');
+    }
+
+    /**
+     * @param string[] $hidden
+     */
     private function table(string $name, ?string $versionColumn = null, array $hidden = []): RecordTableType
     {
         return new RecordTableType(

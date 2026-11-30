@@ -491,7 +491,7 @@ new RecordTableType(table: 'tasks', versionColumn: 'version');
 }
 ```
 
-- `errors.current_record` is the stored row (hidden columns stripped), so the client can merge or reload without a second request. It is the raw database row: JSON columns arrive as strings and casts or computed attributes are not applied, so read it as "the numbers and text that are stored", not as a `GET` response.
+- `errors.current_record` is the stored record (hidden columns stripped), so the client can merge or reload without a second request. On a single-record update (`PUT` or `PATCH /{table}/{id}`) it has the same shape as `GET /{table}/{id}`: JSON columns decoded, casts and computed attributes applied. On a bulk update and over MCP and the AI SDK it is still the row as stored (JSON columns as strings, no casts), because those paths have no read context; if the record cannot be read it falls back to that row too.
 - **`ETag` / `If-Match`**: a single-record read (`GET /{table}/{id}`) on a versioned table sends the version as a strong `ETag` (`"3"`). Send it back as `If-Match: "3"` on the update instead of `expected_version`; the two mean the same and a body `expected_version` wins when both are sent. A weak (`W/"3"`) or non-numeric value is ignored, and `*` adds nothing. Single update only; bulk updates keep `expected_version` per item.
 - `expected_version` is **optional**: an update without it still bumps the version but is never refused. Make the client send it where lost updates matter.
 - The client cannot set the version column itself: a value for it in a create, update or upsert body is dropped.

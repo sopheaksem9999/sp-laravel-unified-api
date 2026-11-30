@@ -21,6 +21,7 @@ use BackedEnum;
 use UnitEnum;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Sopheak\Core\Exceptions\VersionConflictException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -604,15 +605,13 @@ class RecordService
     /**
      * The 409 for a stale `expected_version`, carrying the stored record (hidden columns stripped).
      */
-    private function versionConflict(string $table, RecordTableType $tableSchema, Builder $query): HttpResponseException
+    private function versionConflict(string $table, RecordTableType $tableSchema, Builder $query): VersionConflictException
     {
         $current = (clone $query)->first();
         $record = null === $current ? [] : self::stripHiddenColumns((array) $current, $tableSchema);
+        $message = sprintf("The %s record was changed by someone else. Reload it and try again.", $table);
 
-        return new HttpResponseException(RecordApiResponseService::conflict(
-            sprintf("The %s record was changed by someone else. Reload it and try again.", $table),
-            $record
-        ));
+        return new VersionConflictException(RecordApiResponseService::conflict($message, $record), $message);
     }
 
     /**

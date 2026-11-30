@@ -11,6 +11,12 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **A version conflict on a single-record update shows the record the way `GET` does**: `errors.current_record` of the `409` for `PUT` or `PATCH /{table}/{id}` now has the read-path shape (JSON columns decoded, casts and computed attributes applied) instead of the raw row. Bulk updates and the MCP and AI SDK update tools still return the stored row.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

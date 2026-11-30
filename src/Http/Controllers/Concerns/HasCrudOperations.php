@@ -7,6 +7,7 @@ namespace Sopheak\Core\Http\Controllers\Concerns;
 use Exception;
 use InvalidArgumentException;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Sopheak\Core\Exceptions\VersionConflictException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -383,6 +384,13 @@ trait HasCrudOperations
             return RecordApiResponseService::errorWrapped($e->getMessage(), RecordApiJsonResponseEnum::VALIDATION_ERROR->value);
         } catch (ValidationException $e) {
             return RecordApiResponseService::errorWrapped('Validation failed', RecordApiJsonResponseEnum::VALIDATION_ERROR->value, $e->errors());
+        } catch (VersionConflictException $e) {
+            // Show the stored record the way a GET does (casts, JSON columns, computed fields);
+            // fall back to the row as stored when it cannot be read.
+            $record = $this->fetchRecordData(request: $request, table: $table, id: $id, tenantId: $tenantId);
+            $shaped = is_array($record) || is_object($record) ? json_decode((string) json_encode($record), true) : null;
+
+            return is_array($shaped) ? RecordApiResponseService::conflict($e->conflictMessage, $shaped) : $e->getResponse();
         } catch (HttpResponseException $e) {
             return $e->getResponse();
         } catch (Exception $e) {
