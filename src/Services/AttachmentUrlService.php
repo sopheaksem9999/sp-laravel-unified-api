@@ -6,8 +6,10 @@ namespace Sopheak\Core\Services;
 
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AttachmentUrlService
 {
@@ -47,18 +49,34 @@ class AttachmentUrlService
             return $baseApiUrl . '/view';
         }
 
-        $diskName = (string) ($attachment['disk'] ?? 'local');
+        // A client `select` can leave `path` and `disk` out of the row. Guessing them would build a made-up
+        // storage URL (or throw for a disk that serves files through a route), so use the view URL, which
+        // needs only the id.
+        $diskName = (string) ($attachment['disk'] ?? '');
         $path = $this->normalizePath((string) ($attachment['path'] ?? ''));
-
-        /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk($diskName);
-
-        if ('temporary' === $strategy) {
-            return $this->temporaryUrl($disk, $path) ?? $baseApiUrl . '/view';
+        if ('' === $diskName || '' === $path) {
+            return $baseApiUrl . '/view';
         }
 
-        if ('direct' === $strategy || 'auto' === $strategy) {
-            return $this->directUrl($disk, $diskName, $path);
+        try {
+            /** @var FilesystemAdapter $disk */
+            $disk = Storage::disk($diskName);
+
+            if ('temporary' === $strategy) {
+                return $this->temporaryUrl($disk, $path) ?? $baseApiUrl . '/view';
+            }
+
+            if ('direct' === $strategy || 'auto' === $strategy) {
+                return $this->directUrl($disk, $diskName, $path);
+            }
+        } catch (Throwable $throwable) {
+            // One row whose disk cannot build a direct URL must not fail the whole read.
+            Log::warning('Attachment direct URL failed; using the view URL.', [
+                'attachment_id' => $attachment['id'] ?? null,
+                'disk' => $diskName,
+                'strategy' => $strategy,
+                'error' => $throwable->getMessage(),
+            ]);
         }
 
         return $baseApiUrl . '/view';

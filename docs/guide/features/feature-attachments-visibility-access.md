@@ -120,6 +120,10 @@ Use `attachments.url_strategy` to choose how the `url` field is generated:
 - `temporary`: uses the disk driver's `temporaryUrl()` when available, otherwise falls back to API `/view`.
 - `direct`: returns direct public disk URLs.
 
+The direct and temporary URLs are built from the row's `path` and `disk`. When a client `select` leaves either
+out, or the disk cannot build a direct URL (it throws), the `url` field is the API `/view` URL instead, and the read
+still answers 200. To keep the direct URL of a `public` row, include `path` and `disk` in the `select`.
+
 ## Protection Option for temp_public
 
 Use `attachments.protect_temp_public_via_download`:

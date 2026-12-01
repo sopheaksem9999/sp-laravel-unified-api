@@ -11,6 +11,12 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **An attachment list no longer fails with a 500 when the `select` leaves out `path` or `disk`** (SPAPI-22). The URL fields were built from a made-up storage path: with `attachments.url_strategy` set to `temporary` on a disk that serves files through a route (`serve => true`), a `public` or `temp_public` row threw "Missing required parameter for [Route: storage.local]" and the whole list answered 500; with `auto` or `direct` the row got a wrong URL such as `/storage`. A row without `path` or `disk` now gets the API `/view` URL (it needs only the id), and a disk that cannot build a direct URL falls back to the `/view` URL and logs a warning instead of failing the read. A `public` row loses its direct URL when the select omits `path`; select `path` and `disk` to keep it.
+
 ## [1.2.2] - 2026-11-30
 
 ### Added
