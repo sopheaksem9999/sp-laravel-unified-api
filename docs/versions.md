@@ -12,7 +12,7 @@ keywords:
 
 The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH).
 
-- **Current version:** `1.2.2` (2026-11-30)
+- **Current version:** `1.2.3` (2026-12-01)
 - **Installation:** `composer require sopheak/sp-laravel-api`
 - **Full details:** see the [Changelog](/changelog)
 
@@ -20,6 +20,7 @@ The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| [1.2.3](/changelog#123---2026-12-01) | 2026-12-01 | An attachment list no longer fails with a 500 when the `select` leaves out `path` or `disk`: the row gets the API `/view` URL, and a disk that cannot build a direct URL falls back to it |
 | [1.2.2](/changelog#122---2026-11-30) | 2026-11-30 | A JSON or JSONB column takes its document as an array or a JSON-encoded string (arrays no longer fail the insert), `record.json_columns.accept_strings`, and an empty JSON object is read back as `{}` instead of `[]` |
 | [1.2.1](/changelog#121---2026-11-30) | 2026-11-30 | A version conflict on a single update shows `current_record` the way `GET` does, an unusable `If-Match` now refuses the update (`412`) instead of being ignored, the MCP list tool describes cursor paging, docs for turning an `sp-jwt-auth` API key into an `McpPrincipal` |
 | [1.2.0](/changelog#120---2026-11-30) | 2026-11-30 | `ETag` / `If-Match` for `versionColumn` tables, RPC functions with path parameters as MCP and AI SDK tools, `make-mcp-tool` / `make-mcp-resource` / `make-mcp-prompt` commands, OpenAPI 409, bundled agent guidance for 1.1.0 and 1.2.0, re-runnable `enable-pgsql-rls` |
