@@ -2,7 +2,7 @@
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
-## [Unreleased]
+## [1.2.6] - 2026-12-04
 
 ### Fixed
 
