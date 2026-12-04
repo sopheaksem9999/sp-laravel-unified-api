@@ -76,9 +76,6 @@ jobs:
     name: PHPUnit suite (PHP 8.4, SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Not blocking yet: on the newest dependencies part of the suite fails for reasons unrelated to
-    # the code under test (SPAPI-96). Remove this line once it is green.
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332

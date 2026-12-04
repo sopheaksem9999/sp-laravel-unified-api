@@ -15,6 +15,8 @@ class ValidateMcpDriverTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain('The legacy MCP driver is deprecated and will be removed in 2.0.0')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     public function test_the_laravel_driver_is_not_reported(): void
@@ -24,6 +26,8 @@ class ValidateMcpDriverTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->doesntExpectOutputToContain('legacy MCP driver is deprecated')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     public function test_a_disabled_mcp_module_is_not_reported(): void
@@ -33,5 +37,7 @@ class ValidateMcpDriverTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->doesntExpectOutputToContain('legacy MCP driver is deprecated')
             ->run();
+
+        $this->countOutputExpectations();
     }
 }

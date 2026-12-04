@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature\Ai;
 
+use ReflectionParameter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Ai\Gateway\Anthropic\AnthropicGateway;
 use Laravel\Ai\Gateway\Gemini\GeminiGateway;
 use Laravel\Ai\Gateway\OpenAi\OpenAiGateway;
+use Mockery;
+use ReflectionMethod;
 use Sopheak\Core\Ai\RecordTool;
 use Sopheak\Core\Ai\RecordTools;
 use Sopheak\Core\Tests\Concerns\BuildsGuidanceFixture;
@@ -39,7 +42,13 @@ class ProviderWireSchemaTest extends TestCase
      */
     private function wire(object $gateway, RecordTool $tool): array
     {
-        $mapped = (fn(RecordTool $t): array => $this->mapTool($t))->call($gateway, $tool);
+        // Newer laravel/ai releases make the Anthropic gateway's mapTool() take the provider as well; the
+        // mapping does not use it for a non-strict tool, so a stub is enough. Other gateways take the tool only.
+        $parameters = (new ReflectionMethod($gateway, 'mapTool'))->getParameters();
+        $extra = count(array_filter($parameters, static fn(ReflectionParameter $p): bool => !$p->isOptional())) > 1
+            ? [Mockery::mock((string) $parameters[1]->getType())->shouldIgnoreMissing()]
+            : [];
+        $mapped = (fn(RecordTool $t, array $extra): array => $this->mapTool($t, ...$extra))->call($gateway, $tool, $extra);
 
         return $mapped['parameters'] ?? $mapped['input_schema'] ?? $mapped;
     }

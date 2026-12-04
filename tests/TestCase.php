@@ -64,6 +64,17 @@ class TestCase extends BaseTestCase
         $app['config']->set('audit.queue_enabled', false);
     }
 
+    /**
+     * `expectsOutputToContain()` and `doesntExpectOutputToContain()` fail the test themselves when an
+     * expectation is not met. Newer Laravel releases (seen on 13.45, not on 13.34) no longer count them as
+     * PHPUnit assertions, so a test that has only those is reported as risky ("did not perform any
+     * assertions"). Call this after `->run()` to count them once they held.
+     */
+    protected function countOutputExpectations(): void
+    {
+        $this->addToAssertionCount(1);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

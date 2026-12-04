@@ -117,6 +117,8 @@ class ValidateSetupCommandTest extends TestCase
             ->expectsOutputToContain('Config file exists: sp-permissions.php')
             ->doesntExpectOutputToContain('Missing config file')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /**
@@ -135,6 +137,8 @@ class ValidateSetupCommandTest extends TestCase
             ->expectsOutputToContain('rename it to config/sp-record.php')
             ->doesntExpectOutputToContain('Missing config file')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /**
@@ -187,6 +191,8 @@ class ValidateSetupCommandTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain("Table 'validate_drift_notes' has columns not declared in its config: status")
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /** The same table validates clean once the config declares every column. */
@@ -197,6 +203,8 @@ class ValidateSetupCommandTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->doesntExpectOutputToContain("Table 'validate_drift_notes' has columns not declared")
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /**

@@ -174,6 +174,8 @@ class McpFunctionToolsHardeningTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain("rpc_fh_plain_guarded declares middleware (can:see-secrets)")
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /**

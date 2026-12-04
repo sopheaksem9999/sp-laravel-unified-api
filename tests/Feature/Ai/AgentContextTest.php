@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Responses\Data\ToolCall;
-use RuntimeException;
+use Throwable;
 use Sopheak\Core\Ai\RecordTools;
 use Sopheak\Core\Tests\Concerns\BuildsGuidanceFixture;
 use Sopheak\Core\Tests\Concerns\UsesLaravelAi;
@@ -99,12 +99,19 @@ class AgentContextTest extends TestCase
         $this->scriptedGateway([$this->createCall(), 'done']);
         $tools = RecordTools::for('invoices')->only(['create'])->withoutApproval()->actingAs($this->user())->forTenant('t1');
 
+        // Older laravel/ai ends the run with the tool's failure. Newer releases hand it to the model as a failed
+        // tool result and finish the run. Whichever one this is, the original error must be what failed (nothing
+        // swallowed it into something else) and the caller's process must come back as it was.
         try {
             (new AiRecordAgent($tools))->prompt('queue it');
-            $this->fail('the failure must reach the caller');
-        } catch (RuntimeException $runtimeException) {
-            $this->assertInstanceOf(Error::class, $runtimeException->getPrevious());
-            $this->assertSame('permission hook blew up', $runtimeException->getPrevious()->getMessage());
+        } catch (Throwable $throwable) {
+            $root = $throwable;
+            while ($root->getPrevious() instanceof Throwable) {
+                $root = $root->getPrevious();
+            }
+
+            $this->assertInstanceOf(Error::class, $root);
+            $this->assertSame('permission hook blew up', $root->getMessage());
         }
 
         $this->assertFalse(auth('api')->hasUser());

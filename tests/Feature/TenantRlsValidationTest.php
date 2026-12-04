@@ -47,6 +47,8 @@ class TenantRlsValidationTest extends TestCase
             ->expectsOutputToContain('RLS is not enabled on any tenant table')
             ->doesntExpectOutputToContain('enable-pgsql-rls')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     public function test_each_uncovered_table_adds_exactly_one_error_to_the_summary(): void
@@ -105,6 +107,8 @@ class TenantRlsValidationTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain('Could not check row-level security: connection refused')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     public function test_check_is_skipped_off_postgres(): void
@@ -114,6 +118,8 @@ class TenantRlsValidationTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->doesntExpectOutputToContain('RLS')
             ->run();
+
+        $this->countOutputExpectations();
     }
 
     /** The "Errors: N" count from the summary `validate` prints. */
