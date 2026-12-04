@@ -1,0 +1,74 @@
+name: Tests
+
+# Runs the PHPUnit suite on every push and pull request to main or develop, with a real
+# PostgreSQL next to SQLite so the row-level security tests (pgsql.tenant middleware and the
+# tenant_isolation policy) run for real. Locally they are skipped unless SP_TEST_PGSQL_HOST is set.
+#
+# This workflow does not gate the Release workflow, which waits only for Security.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpunit:
+    name: PHPUnit (PHP 8.4, SQLite and PostgreSQL 18)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Throwaway database of this job only; it is not reachable from outside the runner.
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      SP_TEST_PGSQL_HOST: 127.0.0.1
+      SP_TEST_PGSQL_PORT: "5432"
+      SP_TEST_PGSQL_DATABASE: postgres
+      SP_TEST_PGSQL_ADMIN_USER: postgres
+      SP_TEST_PGSQL_ADMIN_PASSWORD: postgres
+
+    steps:
+      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_pgsql, pdo_sqlite, sodium, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PostgreSQL tenant tests must run, not skip
+        # A skipped group would look green while testing nothing, so fail if any of them skips.
+        run: vendor/bin/phpunit --filter PostgresTenantContextIntegrationTest --fail-on-skipped
+
+      - name: PHPUnit
+        run: composer test

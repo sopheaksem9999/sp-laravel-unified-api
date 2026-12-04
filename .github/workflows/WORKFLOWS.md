@@ -2,6 +2,7 @@
 
 Two workflows guard every push to `main` and `develop`.
 **Security must pass before Release is allowed to run.**
+A third workflow, `tests.yml`, runs the PHPUnit suite on push and pull request; it does not gate Release.
 
 ```
 push to main / develop
@@ -91,6 +92,22 @@ Inspects committed files for patterns associated with PHP webshells and maliciou
 | Pipe-to-shell in scripts | `curl ... \| bash` or `wget ... \| sh` inside `.sh` files |
 
 **Tool:** built-in `git grep` and `git ls-files` — no external dependency.
+
+---
+
+## tests.yml
+
+**Trigger:** `push` and `pull_request` to `main` or `develop`
+**Permission:** `contents: read`
+**Gating:** none. `release.yml` waits only for Security, so a red Tests run does not stop a release by itself.
+
+One job, PHP 8.4, with a `postgres:18` service container next to the default SQLite database:
+
+1. `composer install` (no `composer.lock` is committed, so dependencies resolve fresh on every run).
+2. `PostgresTenantContextIntegrationTest` with `--fail-on-skipped`. That group tests the `pgsql.tenant` middleware and the `tenant_isolation` policy on a real PostgreSQL, as a role that owns nothing. Without a database it skips itself, so this step fails if it skips: a skipped group would look green while testing nothing.
+3. `composer test`, the whole suite.
+
+The database settings are the `SP_TEST_PGSQL_*` variables in the job's `env` (see `tests/Integration/PostgresTenantContextIntegrationTest.php`). The password is for the throwaway container of that job only.
 
 ---
 
