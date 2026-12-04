@@ -4,8 +4,8 @@ name: Tests
 #
 # - postgres-tenant: the row-level security tests (pgsql.tenant middleware and the tenant_isolation
 #   policy) against a real PostgreSQL. Locally they are skipped unless SP_TEST_PGSQL_HOST is set.
-# - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed).
-# - phpunit-lowest: the same suite on the lowest versions composer.json allows.
+# - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed), PHP 8.4 and 8.5.
+# - phpunit-lowest: the same suite on the lowest versions composer.json allows, on PHP 8.3 (the lowest installable).
 #
 # This workflow does not gate the Release workflow, which waits only for Security.
 
@@ -74,9 +74,14 @@ jobs:
         run: vendor/bin/phpunit --filter PostgresTenantContextIntegrationTest --fail-on-skipped
 
   phpunit:
-    name: PHPUnit suite (PHP 8.4, SQLite)
+    name: PHPUnit suite (PHP ${{ matrix.php }}, SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.4", "8.5"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -86,7 +91,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
           coverage: none
           tools: composer:v2
@@ -109,9 +114,15 @@ jobs:
           exit "$code"
 
   phpunit-lowest:
-    name: PHPUnit suite on the lowest allowed versions (PHP 8.4, SQLite)
+    name: PHPUnit suite on the lowest allowed versions (PHP ${{ matrix.php }}, SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8.3, not 8.2: intervention/image ^4 needs PHP 8.3, so nothing installs on 8.2 (SPAPI-98).
+        php: ["8.3"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -121,7 +132,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
           coverage: none
           tools: composer:v2
