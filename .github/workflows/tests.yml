@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Not blocking yet: on the newest dependencies part of the suite fails for reasons unrelated to
-    # the code under test (SPAPI-93). Remove this line once it is green.
+    # the code under test (SPAPI-96). Remove this line once it is green.
     continue-on-error: true
 
     steps:
