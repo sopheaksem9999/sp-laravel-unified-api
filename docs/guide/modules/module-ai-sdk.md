@@ -38,7 +38,7 @@ The package does **not** depend on `laravel/ai`: the tools load only when it is 
 
 ## Requirements
 
-- `composer require laravel/ai` (needs **PHP 8.3+**; the package itself still supports PHP 8.2).
+- PHP 8.3 or later and `composer require laravel/ai`.
 - The tables you expose must be registered as usual (`RecordTableType`).
 
 ## Try it in five minutes
@@ -267,6 +267,5 @@ Make the test agent return the paused response's `messages` as its history befor
 | Who | Effect |
 |---|---|
 | Apps without `laravel/ai` | None — nothing loads |
-| Apps on PHP 8.2 | Cannot install `laravel/ai`, so the feature is unavailable. Contributors on 8.2 run `composer remove --dev laravel/ai`; the AI tests skip themselves when it is missing (static analysis of `src/Ai` reports the missing `Laravel\Ai` classes until it is installed) |
 | Apps with `laravel/ai` | New, opt-in API; no existing behaviour changes |
 | The MCP drivers | Unchanged: `ToolExecutor::call()` gained an optional context argument that they leave `null` |

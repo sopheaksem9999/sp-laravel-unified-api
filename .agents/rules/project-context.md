@@ -12,7 +12,7 @@ keywords:
 ## TL;DR
 - Package: `sopheak/sp-laravel-api` — namespace `Sopheak\Core` (PSR-4: `src/`)
 - Product: Laravel API core utilities — config-driven dynamic CRUD, standardized responses, request IDs, audit logging
-- Stack: PHP 8.2+ (8.5), Laravel 12/13, MySQL/PostgreSQL/SQLite
+- Stack: PHP 8.3+ (tested through 8.5), Laravel 12/13, MySQL/PostgreSQL/SQLite
 - Repo type: Composer package (library), registered as a Laravel provider
 - Goal: Config-driven dynamic CRUD with standardized API contract, multi-tenancy, auth, filters, triggers
 - Non-goals: Full application framework, UI components, frontend
@@ -48,7 +48,7 @@ keywords:
 
 ## Local Setup
 ### Requirements
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - Laravel 12+ application for testing (Orchestra Testbench used in tests)
 

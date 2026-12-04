@@ -8,7 +8,7 @@ Thank you for contributing to **SP Laravel Unified API** (`sopheak/sp-laravel-ap
 
 ### Prerequisites
 
-- **PHP**: `^8.2`, `^8.3`, `^8.4`, or `^8.5` (PHP 8.3+ is required for the AI SDK record tools)
+- **PHP**: 8.3 or later
 - **Laravel Framework**: `^12.0` or `^13.0`
 - **Composer**: `2.2` or higher
 - **Databases**: MySQL 8.0+, PostgreSQL 13+, or SQLite (in-memory SQLite `:memory:` is used for PHPUnit test suites)
@@ -117,16 +117,24 @@ composer analyse
 vendor/bin/phpstan analyse src tests --memory-limit=1G
 ```
 
-### Code Formatting & Refactoring (Rector)
+### Formatting, Linting, and Refactoring
 
-We use Rector 2.0 to enforce automated refactoring, type declarations, and code cleanliness:
+Install Pun 0.4.7 for the same PSR-12 formatting and lint checks as CI.
 
 ```bash
-# Check code style (dry-run without modifying files)
-composer format-check
+pun_installer=$(mktemp)
+curl -fsSL https://punphp.com/install -o "$pun_installer" && sh "$pun_installer" v0.4.7
+rm -f "$pun_installer"
+export PATH="$HOME/.pun/bin:$PATH"
+```
 
-# Automatically fix code style and apply refactors
-composer format
+```bash
+composer format-check   # Check PSR-12 formatting
+composer format         # Apply PSR-12 formatting
+composer lint           # Check for findings beyond the Pun lint baseline
+composer rector:check   # Preview Rector refactors
+composer rector:fix     # Apply Rector refactors
+composer quality        # Run the format, lint, Rector, PHPStan, and PHPUnit checks
 ```
 
 ### Documentation Validation
@@ -168,7 +176,7 @@ src/
 ├── Config/           # Package configuration loaders
 ├── Console/          # 16 Artisan CLI commands (setup, agent, record, export, etc.)
 ├── Constants/        # Package-wide constants
-├── Enums/            # PHP 8.2+ enumerations
+├── Enums/            # PHP enumerations
 ├── Events/           # Domain events
 ├── Exceptions/       # Package exceptions and API error handlers
 ├── Http/             # Controllers, middlewares, requests

@@ -5,14 +5,13 @@
   "license": "MIT",
   "version": "1.2.6",
   "require": {
-    "php": "^8.2|^8.3|^8.4|^8.5",
+    "php": "^8.3|^8.4|^8.5",
     "intervention/image": "^3.0|^4.0",
     "laravel/framework": "^12.0|^13.0",
     "nesbot/carbon": "^2.0|^3.0"
   },
   "require-dev": {
     "aws/aws-sdk-php": "^3.0",
-    "friendsofphp/php-cs-fixer": "^3.92",
     "larastan/larastan": "^3.0",
     "laravel/ai": "^1.0.1",
     "laravel/mcp": "^1.0.1",
@@ -30,20 +29,26 @@
   "autoload-dev": {
     "psr-4": {
       "Sopheak\\Core\\Tests\\": "tests/"
-    }
+    },
+    "exclude-from-classmap": [
+      "/tests/Support/PassportStub.php"
+    ]
   },
   "scripts": {
     "test": "vendor/bin/phpunit",
     "test-coverage": "vendor/bin/phpunit --coverage-html coverage",
     "analyse": "vendor/bin/phpstan analyse src tests",
     "docs:validate": "php bin/validate-docs.php",
-    "format": "@rector:fix",
-    "format-check": "@rector:check",
+    "format": "pun format",
+    "format-check": "pun format --test --no-cache",
+    "lint": "pun lint --no-cache",
     "rector": "vendor/bin/rector process --dry-run",
     "rector:fix": "vendor/bin/rector process",
     "rector:check": "vendor/bin/rector process --dry-run --no-progress-bar",
     "quality": [
       "@format-check",
+      "@lint",
+      "@rector:check",
       "@analyse",
       "@test"
     ]

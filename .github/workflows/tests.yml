@@ -4,8 +4,9 @@ name: Tests
 #
 # - postgres-tenant: the row-level security tests (pgsql.tenant middleware and the tenant_isolation
 #   policy) against a real PostgreSQL. Locally they are skipped unless SP_TEST_PGSQL_HOST is set.
-# - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed), PHP 8.2, 8.4 and 8.5.
-# - phpunit-lowest: the same suite on the lowest versions composer.json allows, on PHP 8.2 and 8.3.
+# - phpunit: the whole suite on SQLite, on the newest dependencies, PHP 8.3, 8.4 and 8.5.
+#   The PHP 8.3 job also runs Pun, Rector and PHPStan.
+# - phpunit-lowest: the same suite on the lowest versions composer.json allows, on PHP 8.3.
 #
 # This workflow does not gate the Release workflow, which waits only for Security.
 
@@ -81,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.2", "8.4", "8.5"]
+        php: ["8.3", "8.4", "8.5"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -93,16 +94,32 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
+          ini-values: memory_limit=1G
           coverage: none
           tools: composer:v2
 
-      - name: PHP 8.2 cannot install laravel/ai (it needs PHP 8.3)
-        # The AI SDK tools are PHP 8.3+. The AI tests skip themselves when laravel/ai is missing.
-        if: matrix.php == '8.2'
-        run: composer remove --dev laravel/ai --no-update --no-interaction
-
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Install Pun 0.4.7
+        if: matrix.php == '8.3'
+        env:
+          PUN_INSTALL: ${{ runner.temp }}/pun
+        run: |
+          installer="$RUNNER_TEMP/pun-install.sh"
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/shipfastlabs/pun/v0.4.7/docs/public/install -o "$installer"
+          printf '%s  %s\n' 3c829d6f0dfc348f0e037cafc792203876ea6c07d6dd0ab4ecba76b5dfc0714d "$installer" | sha256sum -c -
+          sh "$installer" v0.4.7
+          printf '%s\n' "$PUN_INSTALL/bin" >> "$GITHUB_PATH"
+
+      - name: Formatting, lint and static analysis
+        if: matrix.php == '8.3'
+        shell: bash
+        run: |
+          composer format-check
+          composer lint
+          composer rector:check
+          composer analyse
 
       - name: PHPUnit
         run: |
@@ -126,7 +143,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.2", "8.3"]
+        php: ["8.3"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -140,11 +157,6 @@ jobs:
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
           coverage: none
           tools: composer:v2
-
-      - name: PHP 8.2 cannot install laravel/ai (it needs PHP 8.3)
-        # The AI SDK tools are PHP 8.3+. The AI tests skip themselves when laravel/ai is missing.
-        if: matrix.php == '8.2'
-        run: composer remove --dev laravel/ai --no-update --no-interaction
 
       - name: Install the lowest versions composer.json allows
         # What a user on the oldest supported Laravel, testbench and laravel/ai gets. It found that two commands

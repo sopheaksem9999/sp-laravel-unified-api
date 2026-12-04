@@ -72,6 +72,6 @@ keywords:
 2. Open full source (`src/`) only when you need implementation detail — exact signatures, edge cases, or when the guide looks stale
 
 ## Tooling Quirks
-- Rector does the actual formatting (imports, dead code, type declarations, early returns). php-cs-fixer only runs `@auto` rules.
+- Pun checks PSR-12 formatting and lint rules, including strict types in source and tests. Rector checks refactoring rules such as imports, type declarations, and early returns.
 - PHPStan is strict (`larastan/larastan` v3) — use `--memory-limit=1G` for large runs
 - `config:cache` must handle `RecordTableType::__set_state()` (implemented — handles legacy `can_write`/`can_read` keys)

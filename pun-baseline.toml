@@ -1,0 +1,706 @@
+# Pun's lint baseline: problems `pun lint` doesn't report. Regenerate it with
+# `pun lint --generate-baseline`.
+
+variant = "loose"
+
+[[issues]]
+file = "bin/validate-docs.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "bin/validate-docs.php"
+code = "lint/types/add-return-phpdoc-scalar-array"
+message = "Add the `@return` array type of the scalars appended to the returned variable."
+count = 2
+
+[[issues]]
+file = "config/sp-api-mcp.php"
+code = "lint/dead-code/no-redundant-default-argument"
+message = "Remove the `null` argument: the parameter's default is already `null`."
+count = 1
+
+[[issues]]
+file = "config/sp-api-mcp.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "config/sp-attachments.php"
+code = "lint/complexity/require-named-argument-order"
+message = "Order the named arguments as the parameters are declared."
+count = 10
+
+[[issues]]
+file = "config/sp-attachments.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "config/sp-audit.php"
+code = "lint/complexity/require-named-argument-order"
+message = "Order the named arguments as the parameters are declared."
+count = 4
+
+[[issues]]
+file = "config/sp-audit.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "config/sp-laravel-api.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "config/sp-permissions.php"
+code = "lint/complexity/require-named-argument-order"
+message = "Order the named arguments as the parameters are declared."
+count = 2
+
+[[issues]]
+file = "config/sp-webhooks.php"
+code = "lint/complexity/require-named-argument-order"
+message = "Order the named arguments as the parameters are declared."
+count = 3
+
+[[issues]]
+file = "config/sp-webhooks.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "database/migrations/2024_01_01_000001_create_sp_webhooks_tables.php"
+code = "lint/types/add-closure-void-return"
+message = "Add the `void` return type."
+count = 3
+
+[[issues]]
+file = "database/migrations/2025_02_27_000000_rename_and_enhance_sp_audit_logs_table.php"
+code = "lint/types/add-closure-void-return"
+message = "Add the `void` return type."
+count = 2
+
+[[issues]]
+file = "database/migrations/2026_05_13_000000_create_sp_permissions_tables.php"
+code = "lint/style/require-assign-set-padding"
+message = "Add a blank line before the statement on a new variable."
+count = 2
+
+[[issues]]
+file = "database/migrations/2026_05_13_000000_create_sp_permissions_tables.php"
+code = "lint/types/add-closure-void-return"
+message = "Add the `void` return type."
+count = 5
+
+[[issues]]
+file = "database/migrations/2026_08_05_000000_convert_client_reference_columns_to_string.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "examples/config/record.php"
+code = "lint/complexity/require-named-argument-order"
+message = "Order the named arguments as the parameters are declared."
+count = 1
+
+[[issues]]
+file = "examples/config/record.php"
+code = "lint/statements/add-safe-strict-types"
+message = "This file never relies on scalar type coercion: declare strict types."
+count = 1
+
+[[issues]]
+file = "routes/api.php"
+code = "lint/dead-code/no-always-true-if"
+message = "This condition is always true."
+count = 1
+
+[[issues]]
+file = "routes/api.php"
+code = "lint/types/add-closure-void-return"
+message = "Add the `void` return type."
+count = 1
+
+[[issues]]
+file = "routes/api.php"
+code = "lint/types/add-param-type-array-function"
+message = "Add the array's item type to the callback's parameter."
+count = 2
+
+[[issues]]
+file = "src/Ai/RecordTool.php"
+code = "lint/complexity/no-negated-group"
+message = "Negate each condition and join them with `||` instead of negating the `&&`."
+count = 1
+
+[[issues]]
+file = "src/Ai/RecordToolSet.php"
+code = "lint/dead-code/no-redundant-default-argument"
+message = "Remove the `null` argument: the parameter's default is already `null`."
+count = 1
+
+[[issues]]
+file = "src/Ai/RecordToolSet.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Ai/RecordTools.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Ai/SchemaConverter.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Authorization/Models/Role.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Console/AbstractExportCommand.php"
+code = "lint/dead-code/no-always-false-condition"
+message = "The left side of this `||` is always false; only the right side decides."
+count = 1
+
+[[issues]]
+file = "src/Console/AgentSetupCommand.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Console/BoostInstallCommand.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Console/GenerateRecordTablesFromDatabaseCommand.php"
+code = "lint/types/add-param-phpdoc-from-local-calls"
+message = "Add the `@param` array types from the class's own calls."
+count = 1
+
+[[issues]]
+file = "src/Console/SyncRecordColumnsCommand.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Console/ValidateSetupCommand.php"
+code = "lint/types/add-var-phpdoc-from-dim-fetch"
+message = "Add the `@var` array type of the property from the values appended to it."
+count = 1
+
+[[issues]]
+file = "src/Enums/RecordRelationshipsEnum.php"
+code = "lint/functions/require-strict-in-array"
+message = "Pass `true` to `in_array()`: the needle and the haystack's values have the same type."
+count = 2
+
+[[issues]]
+file = "src/Http/Middleware/SetPostgresTenantContext.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/FunctionTools.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/ApiReference.php"
+code = "lint/style/no-escaped-quotes"
+message = "Use the other quotes so the string needs no escaped quotes."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/ColumnTypes.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/EndpointContext.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/IncludeGuide.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/ModuleRecipes.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/PayloadSchemaBuilder.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/Guidance/SchemaDeduper.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/McpDriver.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/McpExposure.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/McpExtensions.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/McpPrincipal.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/RecordHookPipeline.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/ToolCatalog.php"
+code = "lint/dead-code/no-redundant-default-argument"
+message = "Remove the `null` argument: the parameter's default is already `null`."
+count = 1
+
+[[issues]]
+file = "src/Mcp/ToolContext.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Mcp/ToolExecutor.php"
+code = "lint/functions/require-strict-in-array"
+message = "Pass `true` to `in_array()`: the needle and the haystack's values have the same type."
+count = 2
+
+[[issues]]
+file = "src/Services/ApiClient/PostmanEmitter.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/AttachmentPresignService.php"
+code = "lint/php-8.0/prefer-nullsafe-over-ternary"
+message = "Use the nullsafe operator instead of a ternary that checks for `null`."
+count = 3
+
+[[issues]]
+file = "src/Services/AttributeDiscoveryService.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 2
+
+[[issues]]
+file = "src/Services/AttributeDiscoveryService.php"
+code = "lint/phpdoc/no-useless-var"
+message = "Remove the `@var` tag, which says what the native type says."
+count = 3
+
+[[issues]]
+file = "src/Services/AuditLogService.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/AuditLogService.php"
+code = "lint/types/add-param-phpdoc-from-dim-fetch"
+message = "Add the `@param` array key type from the parameter's reads."
+count = 1
+
+[[issues]]
+file = "src/Services/OpenApiDocumentBuilder.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/OpenApiService.php"
+code = "lint/functions/require-strict-in-array"
+message = "Pass `true` to `in_array()`: the needle and the haystack's values have the same type."
+count = 2
+
+[[issues]]
+file = "src/Services/OpenApiService.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Services/Queries/CursorPaginator.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/Queries/RecordQueryBuilder.php"
+code = "lint/types/add-return-phpdoc-direct-array"
+message = "Add the `@return` array type of the returned array."
+count = 1
+
+[[issues]]
+file = "src/Services/QueryCacheService.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/RecordConfigConstants.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/RecordConfigService.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/RecordService.php"
+code = "lint/complexity/no-negated-group"
+message = "Negate each condition and join them with `||` instead of negating the `&&`."
+count = 2
+
+[[issues]]
+file = "src/Services/RecordService.php"
+code = "lint/dead-code/no-overridden-assign-before-if"
+message = "Both branches of the `if` after this assignment assign the variable again; remove it."
+count = 1
+
+[[issues]]
+file = "src/Services/RecordService.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Services/RecordService.php"
+code = "lint/types/add-param-type-array-function"
+message = "Add the array's item type to the callback's parameter."
+count = 3
+
+[[issues]]
+file = "src/Traits/AuditableTrait.php"
+code = "lint/complexity/no-negated-group"
+message = "Negate each condition and join them with `||` instead of negating the `&&`."
+count = 1
+
+[[issues]]
+file = "src/Traits/QueryHelpersTrait.php"
+code = "lint/types/add-param-phpdoc-from-dim-fetch"
+message = "Add the `@param` array key type from the parameter's reads."
+count = 1
+
+[[issues]]
+file = "src/Triggers/WebhookTrigger.php"
+code = "lint/functions/require-strict-in-array"
+message = "Pass `true` to `in_array()`: the needle and the haystack's values have the same type."
+count = 1
+
+[[issues]]
+file = "src/Types/RecordColumnType.php"
+code = "lint/complexity/no-negated-group"
+message = "Negate each condition and join them with `||` instead of negating the `&&`."
+count = 1
+
+[[issues]]
+file = "src/Types/RecordFunctionType.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Types/RecordSchemaType.php"
+code = "lint/dead-code/no-always-false-condition"
+message = "The left side of this `||` is always false; only the right side decides."
+count = 1
+
+[[issues]]
+file = "src/Types/RecordSpatiePermissionType.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Types/RecordTableType.php"
+code = "lint/phpdoc/no-useless-var"
+message = "Remove the `@var` tag, which says what the native type says."
+count = 2
+
+[[issues]]
+file = "src/Utilities/FilterOperatorCatalog.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Utilities/OwnRecordsScope.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Utilities/QueryBuilderFiltersUtils.php"
+code = "lint/dead-code/no-always-false-condition"
+message = "The left side of this `||` is always false; only the right side decides."
+count = 3
+
+[[issues]]
+file = "src/Utilities/QueryBuilderFiltersUtils.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Utilities/QueryBuilderFiltersUtils.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "src/Utilities/QueryBuilderFiltersUtils.php"
+code = "lint/types/add-param-phpdoc-from-local-calls"
+message = "Add the `@param` array types from the class's own calls."
+count = 1
+
+[[issues]]
+file = "src/Utilities/RecordUtils.php"
+code = "lint/types/add-param-phpdoc-from-dim-fetch"
+message = "Add the `@param` array key type from the parameter's reads."
+count = 1
+
+[[issues]]
+file = "src/Utilities/RelationshipResolverUtils.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "src/Utilities/RelationshipResolverUtils.php"
+code = "lint/types/add-param-phpdoc-from-dim-fetch"
+message = "Add the `@param` array key type from the parameter's reads."
+count = 2
+
+[[issues]]
+file = "src/Utilities/SchemaRegistryUtils.php"
+code = "lint/types/add-param-type-array-function"
+message = "Add the array's item type to the callback's parameter."
+count = 1
+
+[[issues]]
+file = "src/Utilities/TableValidatorRunner.php"
+code = "lint/types/prefer-explicit-null-instanceof"
+message = "Check a nullable object with `instanceof`."
+count = 1
+
+[[issues]]
+file = "src/Utilities/UrlSecurityValidator.php"
+code = "lint/php-7.4/prefer-coalesce-assign-over-if"
+message = "Assign with `??=` instead of an `if` that assigns only when the value is null."
+count = 1
+
+[[issues]]
+file = "tests/Feature/Ai/AgentApprovalTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/Ai/RecordToolsTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/AuditLogFilterTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/AuditLogQueuedRequestContextTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/ConfigCacheCommandsTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/CursorPaginationNavigationTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/CursorPaginationOrderingTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/IntegerTenantAuditLoggingTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/MakeMcpClassCommandsTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/McpExtractionParityTest.php"
+code = "lint/complexity/no-dirname-dir-concat"
+message = "Use `__DIR__` with `..` in the path instead of `dirname(__DIR__)`."
+count = 1
+
+[[issues]]
+file = "tests/Feature/McpLaravelServerTest.php"
+code = "lint/types/add-return-phpdoc-direct-array"
+message = "Add the `@return` array type of the returned array."
+count = 1
+
+[[issues]]
+file = "tests/Feature/McpRecordHooksTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/McpResponseSizeTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/NestedRelationshipWriteScopingTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/OwnRecordsAuthorizationModesTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/OwnRecordsGuardTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/OwnRecordsRelationshipIncludesTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/PackageTableGovernedIdTypeTestCase.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/PermissionActionDecisionTest.php"
+code = "lint/dead-code/no-redundant-default-argument"
+message = "Remove the `null` argument: the parameter's default is already `null`."
+count = 2
+
+[[issues]]
+file = "tests/Feature/PermissionGateIntegrationTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/RecordEventAuditTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/RelationshipTenantBindingTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/SetupPackageLegacyConfigGuardTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Feature/UpdatePreservesRecordOwnerTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Integration/PostgresTenantContextIntegrationTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Unit/PermissionsIndexLengthTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1
+
+[[issues]]
+file = "tests/Unit/SchemaDeduperTest.php"
+code = "lint/php-8.3/add-const-type"
+message = "Type the class constants from their values."
+count = 1

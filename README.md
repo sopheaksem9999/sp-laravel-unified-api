@@ -60,7 +60,7 @@ The enabled-by-default core provides enterprise SaaS applications with a unified
 ## 🚀 Quick Start
 
 ### Requirements
-- **PHP:** `^8.2`, `^8.3`, `^8.4`, or `^8.5` (PHP 8.3+ required for AI SDK tools)
+- **PHP:** 8.3 or later. PHP 8.2 projects can use release 1.2.6.
 - **Laravel:** `^12.0` or `^13.0`
 - **Database:** MySQL 8.0+, PostgreSQL 13+, or SQLite
 

@@ -35,16 +35,21 @@ SP_TEST_PGSQL_HOST=/path/to/socket-or-host SP_TEST_PGSQL_ADMIN_USER=postgres \
 composer analyse                 # vendor/bin/phpstan analyse src tests
 ```
 
-## Format
+## Format and lint
+
+Install Pun 0.4.7 using [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
 ```bash
-composer format                  # rector process (fix)
-composer format-check            # rector process --dry-run --no-progress-bar
-vendor/bin/php-cs-fixer fix --dry-run --diff   # lint (used by /lint shortcut)
+composer format                  # Apply Pun PSR-12 formatting
+composer format-check            # pun format --test --no-cache
+composer lint                    # pun lint --no-cache
+composer rector:check            # Preview Rector refactors
+composer rector:fix              # Apply Rector refactors
 ```
 
 ## Quality (order matters)
 ```bash
-composer quality                 # format-check -> analyse -> test
+composer quality                 # format-check -> lint -> rector:check -> analyse -> test
 ```
 
 ## Docs

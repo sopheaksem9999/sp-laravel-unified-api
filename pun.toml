@@ -1,0 +1,24 @@
+[format]
+preset = "psr12"
+
+# Keep Rector and PHPStan checks for coverage beyond these Pun rules.
+[lint]
+sets = [
+    "rector/php-sets",
+    "rector/dead-code",
+    "rector/code-quality",
+    "rector/coding-style",
+    "rector/type-declaration",
+    "rector/privatization",
+    "rector/type-declaration-docblocks",
+]
+baseline = "pun-baseline.toml"
+
+[lint.rules]
+# Match the empty-array comparison and redundant-cast skips in rector.php.
+"complexity/prefer-empty-array-compare" = "off"
+"dead-code/no-useless-cast" = "off"
+
+[[lint.overrides]]
+files = ["src/**/*.php", "tests/**/*.php"]
+rules = { "statements/require-strict-types" = "error" }

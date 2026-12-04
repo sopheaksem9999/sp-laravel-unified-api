@@ -4,7 +4,6 @@ use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
 use Rector\Strict\Rector\Empty_\DisallowedEmptyRuleFixerRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
 
 return RectorConfig::configure()
     ->withSkip([
@@ -17,10 +16,7 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/tests',
     ])
-    ->withRules([
-        DeclareStrictTypesRector::class,
-    ])
-    ->withPhpSets(php84: true)
+    ->withPhpSets(php83: true)
     ->withImportNames(importNames: true, removeUnusedImports: true)
     ->withAttributesSets(doctrine: true)
     ->withPreparedSets(

@@ -205,7 +205,9 @@ $this->assertFunctionsAreTenantScoped(
 Before claiming a change works, run in order and add tests for any behavior change (tenant, auth, filters, permission, triggers, response wrapper):
 
 ```bash
-composer format-check   # rector:check (dry-run)
+composer format-check   # Pun PSR-12 format check
+composer lint           # Pun lint check
+composer rector:check   # Rector dry-run
 composer analyse        # phpstan
 composer test           # phpunit
 ```

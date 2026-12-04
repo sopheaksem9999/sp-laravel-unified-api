@@ -1592,8 +1592,7 @@ class AttachmentUploadController extends Controller
     }
 
     /**
-     * The package allows intervention/image ^3.0 and ^4.0 (4.x needs PHP 8.3, so PHP 8.2 gets 3.x). Version 4
-     * renamed the entry point: decodePath() and decode() replace read(). Everything else used here is the same.
+     * The package supports intervention/image ^3.0 and ^4.0. Version 4 replaces read() with decodePath() and decode().
      */
     private function decodeImageFile(ImageManager $manager, string $path): ImageInterface
     {
