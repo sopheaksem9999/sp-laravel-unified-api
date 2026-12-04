@@ -12,7 +12,7 @@ keywords:
 
 The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH).
 
-- **Current version:** `1.2.6` (2026-12-04)
+- **Current version:** `2.0.0` (2026-12-04)
 - **Installation:** `composer require sopheak/sp-laravel-api`
 - **Full details:** see the [Changelog](/changelog)
 
@@ -20,6 +20,7 @@ The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| [2.0.0](/changelog#200---2026-12-04) | 2026-12-04 | Requires PHP 8.3 or later, adds Pun format and lint checks, and keeps the deprecated `legacy` MCP driver as the default |
 | [1.2.6](/changelog#126---2026-12-04) | 2026-12-04 | The package can be installed on PHP 8.2 again: `intervention/image` is allowed as `^3.0\|^4.0` (4.x needs PHP 8.3), and the attachment image code works with both |
 | [1.2.5](/changelog#125---2026-12-04) | 2026-12-04 | `sp-laravel-api:make-record-table` and `sp-laravel-api:generate-record-tables-from-db` (and `record`, `generate-all-configs`) can be run on the oldest supported Laravel (12.x up to at least 12.74): aliases are declared with `$aliases` |
 | [1.2.4](/changelog#124---2026-12-04) | 2026-12-04 | The `pgsql.tenant` middleware no longer fails on PostgreSQL (all modes use `set_config`), and the `tenant_isolation` policy tolerates an empty `app.tenant_id` (`NULLIF`): re-run `sp-laravel-api:enable-pgsql-rls` to replace an existing policy |

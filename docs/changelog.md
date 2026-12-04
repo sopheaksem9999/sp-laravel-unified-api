@@ -11,12 +11,13 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-04
 
 ### Changed
 
 - **PHP 8.3 or later is required.** PHP 8.2 projects can use release 1.2.6.
 - Pun 0.4.7 replaces PHP-CS-Fixer for development and adds PSR-12 format and lint checks to CI. Rector, PHPStan, and Larastan remain available.
+- The deprecated `legacy` MCP driver remains the default in 2.0.0. Its removal is deferred to a future major release.
 
 ## [1.2.6] - 2026-12-04
 

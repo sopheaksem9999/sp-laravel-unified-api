@@ -58,7 +58,7 @@ You can attach triggers and validators using either:
 - Custom tools, resources and prompts: implement `Sopheak\Core\Mcp\Contracts\McpTool`, `McpResource` or `McpPrompt` and list the class in `record.mcp.tools`, `record.mcp.resources` or `record.mcp.prompts`. `record.mcp.instructions` takes text or an invokable class. You own tenant scoping inside a custom tool: use `RecordUtils::resolveTenantIdFromRequest(request())`. `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
 - Key scopes and rate limit: after the MCP auth middleware verifies a key, set `new McpPrincipal(scopes: [...], rateLimitKey: (string) $key->id)` on `$request->attributes` under `McpPrincipal::ATTRIBUTE`. Read tools need `mcp:read` (or write), write tools need `mcp:write`, and a principal with neither sees nothing. No principal means no restriction. The limit is `SP_MCP_RATE_LIMIT_PER_MINUTE`.
 - RPC functions as tools: `mcp: true` (and `mcpDescription`) on `RecordFunctionType`, or `#[RecordFunction(mcp: true)]`. The tool is `rpc_{table}_{function}` (`rpc_global_{function}` for global ones). Declare `payloadSchema` / `querySchema` so agents know what to send. The function's own `middleware` does not run for the tool. A path parameter (`details/{id}`) becomes a required string argument.
-- The `legacy` MCP driver is deprecated and is removed in 2.0.0. `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
+- The `legacy` MCP driver is deprecated and remains the default in 2.0.0. `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
 
 ### Writes: Concurrency, JSON Merge, Announce (1.1.0)
 

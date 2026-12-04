@@ -61,7 +61,7 @@ Set `record.mcp.driver` (`SP_MCP_DRIVER`):
 
 | Driver | What it is |
 |---|---|
-| `legacy` (default) | The package's own JSON-RPC server. No extra dependency. **Deprecated: removed in 2.0.0.** It stays the default until then, so a 1.x upgrade never changes it for you. `sp-laravel-api:validate` warns when MCP is enabled on it |
+| `legacy` (default) | The package's own JSON-RPC server. **Deprecated.** It remains the default in 2.0.0 and requires no extra dependency. `sp-laravel-api:validate` warns when MCP is enabled on this driver. |
 | `laravel` | Servers built on the official [`laravel/mcp`](https://github.com/laravel/mcp) package: Streamable HTTP, `mcp:inspector`, stdio, OAuth 2.1 discovery. Needs `composer require laravel/mcp` |
 
 The switch is explicit, not detected. `laravel/boost` pulls `laravel/mcp` into development installs only, so auto-detection would make development and production behave differently.
@@ -760,7 +760,7 @@ SP_API_MCP_ENABLED=false                   # → the route is not registered (40
 - **Nothing to do to keep working.** The default driver is still `legacy`, URLs, headers, tokens, error codes and tool names are unchanged.
 - **`GET …/mcp/sse` now answers `405`** (it never worked). Use `POST`.
 - **`record.mcp.route_prefix` is deprecated and has no effect** (it never moved a route). Advertised URLs are generated from the real route names.
-- **The `legacy` driver is deprecated** and will be removed in 2.0.0 (earlier notes said 0.6.0; the package is past that version and `legacy` is still the default). Plan the switch to `laravel` (differences above). `laravel/mcp` is only a development dependency of `laravel/boost`, so add it to your own `require` before you switch a production install.
+- **The `legacy` driver is deprecated.** Removal is deferred to a future major release. Before switching a production app to the `laravel` driver, add `laravel/mcp` to the app's Composer dependencies.
 - **Schema tool content changed** (all additive or corrections): integer columns are `integer`, create/update payload schemas list relationship aliases and `required` and no longer offer `id`, timestamps, tenant or userstamp columns, belongsToMany includes report the related table as `table` (the pivot is `pivotTable`), `payloadHint` shows shapes that write, `filters[].operators` lists the real operator set for the column type and driver, `queryParameters` starts with `{column}={operator}.{value}` instead of `filters`, and repeated schemas are `$ref`s. Clients should follow `$ref` (JSON pointer) when they read `response.dataSchema`, `request.payload` or `filters[].operators`.
 - **`content[0].text` is compact JSON** (was pretty-printed). `structuredContent` is unchanged.
 - **MCP data tools honour the table's `canRead` / `canCreate` / `canUpdate` / `canDelete` flags** (security fix): a tool for an action the table disallows is no longer listed and answers `-32601`. The built-in audit, permission and attachment tables lose the write tools their config never allowed.

@@ -660,7 +660,7 @@ class ValidateSetupCommand extends Command
                 $this->addResult('ℹ️', 'MCP module is enabled', 'info');
 
                 if (McpDriver::LEGACY === McpDriver::current()) {
-                    $this->addResult('⚠️', 'The legacy MCP driver is deprecated and will be removed in 2.0.0. Set SP_MCP_DRIVER=laravel (needs: composer require laravel/mcp).', 'warning');
+                    $this->addResult('⚠️', 'The legacy MCP driver is deprecated. Removal is deferred to a future major release. Set SP_MCP_DRIVER=laravel (needs: composer require laravel/mcp).', 'warning');
                 }
             } else {
                 $this->addResult('ℹ️', 'MCP module is disabled (SP_MCP_ENABLED=false)', 'info');

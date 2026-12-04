@@ -13,7 +13,7 @@ class ValidateMcpDriverTest extends TestCase
         config(['record.mcp.enabled' => true, 'record.mcp.driver' => 'legacy']);
 
         $this->artisan('sp-laravel-api:validate')
-            ->expectsOutputToContain('The legacy MCP driver is deprecated and will be removed in 2.0.0')
+            ->expectsOutputToContain('The legacy MCP driver is deprecated. Removal is deferred to a future major release.')
             ->run();
 
         $this->countOutputExpectations();
