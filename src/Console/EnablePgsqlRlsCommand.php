@@ -87,10 +87,13 @@ class EnablePgsqlRlsCommand extends Command
             // CREATE POLICY has no IF NOT EXISTS: drop first so the command can be re-run
             // on a table that already has the policy (for example with RLS switched off).
             sprintf('DROP POLICY IF EXISTS tenant_isolation ON %s;', $table),
+            // current_setting(.., true) is NULL only until the setting is first set on a connection; after
+            // any SET, set_config or RESET it reads back as ''. NULLIF treats both as "no tenant" and the
+            // cast only ever sees a real value (casting '' to bigint or uuid raises 22P02).
             sprintf(
                 "CREATE POLICY tenant_isolation ON %s"
-                . " USING (%s = current_setting('app.tenant_id', true)::%s"
-                . " OR current_setting('app.tenant_id', true) IS NULL);",
+                . " USING (NULLIF(current_setting('app.tenant_id', true), '') IS NULL"
+                . " OR %s = NULLIF(current_setting('app.tenant_id', true), '')::%s);",
                 $table,
                 $tenantColumn,
                 $castType

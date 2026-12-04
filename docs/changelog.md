@@ -11,6 +11,21 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **The `pgsql.tenant` middleware no longer fails on PostgreSQL** (SPAPI-91). It ran `SET SESSION app.tenant_id = ?` with a bound value, a syntax error under real prepared statements (Laravel's default), and `SET SESSION app.tenant_id = NULL` for a request with no tenant, a syntax error in every PDO mode, so every request that reached the middleware answered 500. All modes now run `SELECT set_config(?, ?, is_local)`, and "no tenant" is stored as an empty string.
+- **The `tenant_isolation` policy no longer breaks on a reused connection.** After the setting has been set or reset once, `current_setting('app.tenant_id', true)` reads back as `''`, not NULL, so the `IS NULL` fallback was false and casting `''` raised `invalid input syntax for type bigint` (or `uuid`); on a `text` tenant column the policy returned no rows. The policy now uses `NULLIF(current_setting('app.tenant_id', true), '')`. **Re-run `php artisan sp-laravel-api:enable-pgsql-rls`** to replace an existing policy; the command drops and recreates it.
+
+### Changed
+
+- The RLS guide explains that policies do not apply to a superuser or the table owner (`ENABLE`, not `FORCE`), the empty-string behaviour, and the `set_config` form for checking the setup in psql.
+
+### Tests
+
+- A PostgreSQL-only test group (`tests/Integration/PostgresTenantContextIntegrationTest.php`) runs the middleware and the generated policy against a real database as a role that owns nothing. It is skipped unless `SP_TEST_PGSQL_HOST` is set (see the file header for the variables); the SQLite suite cannot see these failures. The mocked middleware tests now assert the `set_config` call.
+
 ## [1.2.3] - 2026-12-01
 
 ### Fixed

@@ -23,6 +23,13 @@ composer test                    # vendor/bin/phpunit
 composer test-coverage           # vendor/bin/phpunit --coverage-html coverage
 ```
 
+PostgreSQL-only tests (row-level security, `pgsql.tenant`) are skipped unless a scratch database is configured. Use a throwaway cluster, never one with real data; the tests create and drop their own tables and a role:
+```bash
+SP_TEST_PGSQL_HOST=/path/to/socket-or-host SP_TEST_PGSQL_ADMIN_USER=postgres \
+  vendor/bin/phpunit --filter PostgresTenantContextIntegrationTest
+# optional: SP_TEST_PGSQL_PORT, SP_TEST_PGSQL_DATABASE, SP_TEST_PGSQL_ADMIN_PASSWORD
+```
+
 ## Static Analysis
 ```bash
 composer analyse                 # vendor/bin/phpstan analyse src tests

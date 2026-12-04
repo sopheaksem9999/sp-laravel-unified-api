@@ -47,21 +47,19 @@ class SetPostgresTenantContext
         return $next($request);
     }
 
+    /**
+     * `SET` takes no bind parameters (a prepared `SET ... = ?` is a syntax error) and `SET ... = NULL`
+     * is not valid at all, so every mode goes through `set_config`. An empty string means "no tenant":
+     * PostgreSQL reads a custom setting back as '' once it has been set or reset on a connection, and
+     * the policy treats '' and unset alike.
+     */
     private function applyTenantContext(string $mode, string $tenantId): void
     {
-        if ('transaction_local' === $mode) {
-            DB::select('SELECT set_config(?, ?, true)', ['app.tenant_id', '' !== $tenantId ? $tenantId : null]);
+        $sql = 'transaction_local' === $mode
+            ? 'SELECT set_config(?, ?, true)'
+            : 'SELECT set_config(?, ?, false)';
 
-            return;
-        }
-
-        if ('' !== $tenantId) {
-            DB::statement('SET SESSION app.tenant_id = ?', [$tenantId]);
-
-            return;
-        }
-
-        DB::statement('SET SESSION app.tenant_id = NULL');
+        DB::select($sql, ['app.tenant_id', $tenantId]);
     }
 
     private function shouldSkipDuplicate(Request $request, string $mode, string $tenantId): bool

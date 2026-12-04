@@ -8,7 +8,7 @@ keywords:
   - PGSQL
   - tenant isolation
   - defense in depth
-  - SET SESSION
+  - set_config
   - middleware_map
   - sp-laravel-api
   - current_setting
@@ -45,7 +45,7 @@ flowchart TB
     end
 
     Request -->|"middleware_map"| M
-    M -->|"SET SESSION app.tenant_id"| PGSQL["PostgreSQL Session"]
+    M -->|"set_config app.tenant_id"| PGSQL["PostgreSQL Session"]
 
     Request --> HCH
     HCH -->|"app-level check"| HR
@@ -115,7 +115,7 @@ Wire the `SetPostgresTenantContext` middleware in `config/sp-record.php`. Apply 
 The middleware:
 - Checks `DB::getDriverName() !== 'pgsql'` and exits immediately for non-PGSQL drivers
 - Resolves the tenant ID from the request using `RecordUtils::resolveTenantIdFromRequest()` (same priority as the app-level tenant filter)
-- Sets `SET SESSION app.tenant_id = '<tenant_id>'` — or `NULL` if no tenant is resolved
+- Sets `app.tenant_id` with `SELECT set_config('app.tenant_id', '<tenant_id>', is_local)` (`is_local` is `true` only in `transaction_local` mode). With no resolved tenant it stores an empty string. A prepared `SET app.tenant_id = ?` is a PostgreSQL syntax error and `SET ... = NULL` is not valid at all, so `set_config` is the only form that works with Laravel's default PDO options
 
 ### 3. Enable RLS on Tables
 
@@ -161,14 +161,20 @@ For each tenant-scoped table (configs with `hasTenantId: true`), the command:
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON invoices
-    USING (tenant_id = current_setting('app.tenant_id', true)::bigint
-           OR current_setting('app.tenant_id', true) IS NULL);
+    USING (NULLIF(current_setting('app.tenant_id', true), '') IS NULL
+           OR tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::bigint);
 ```
 
-The `current_setting('app.tenant_id', true)` returns `NULL` instead of throwing an error when the session variable is not set. Combined with `OR NULL`, this means:
-- **Middleware not installed** → no RLS filtering (all rows visible)
+`current_setting('app.tenant_id', true)` returns `NULL` instead of throwing an error only while the setting has never been defined on the connection. After any `SET`, `set_config` or `RESET` it returns an **empty string**, and casting `''` to `bigint` or `uuid` raises `invalid input syntax` (`22P02`); on a `text` column `tenant_id = ''` matches no row. `NULLIF(..., '')` makes the unset and the empty case the same "no tenant" case and keeps the cast away from `''`. This means:
+- **Middleware not installed, or never ran on this connection** → no RLS filtering (all rows visible)
 - **Middleware installed, tenant resolved** → RLS filters by tenant
-- **Middleware installed, no tenant** → no RLS filtering (all rows visible)
+- **Middleware installed, no tenant** → no RLS filtering (all rows visible), also on a connection that served a tenant earlier
+
+A policy created by an older release (without `NULLIF`) fails on a reused connection. Re-run `php artisan sp-laravel-api:enable-pgsql-rls` to replace it; the command drops and recreates the `tenant_isolation` policy.
+
+### RLS only protects a role that is not the table owner
+
+The command runs `ENABLE ROW LEVEL SECURITY`, not `FORCE`. PostgreSQL does not apply policies to superusers or to the owner of the table, so an application that connects as the role that owns the tables (or as a superuser) is never filtered, whatever the middleware sets. For RLS to protect anything, run migrations as one role and let the application connect as another role that owns nothing and has only the grants it needs.
 
 ### Column Type Casting
 
@@ -197,12 +203,12 @@ The partial case is the one worth catching: a table added after you last ran `en
 
 ## Safe for Octane / Persistent Connections
 
-The middleware uses `SET SESSION` which persists for the database connection's lifetime. In Laravel Octane or with persistent connections, multiple requests may share the same connection.
+In `session` and `session_once` mode the middleware sets the value for the whole session (`set_config(..., false)`), which persists for the database connection's lifetime. In Laravel Octane or with persistent connections, multiple requests may share the same connection.
 
 The `OR NULL` fallback in every policy ensures safety:
 
 ```sql
-OR current_setting('app.tenant_id', true) IS NULL
+NULLIF(current_setting('app.tenant_id', true), '') IS NULL
 ```
 
 If a previous request set `app.tenant_id = 'abc'` and the next request does not run the middleware (e.g., a public route), the session variable still holds `'abc'`. However, the policy would still filter correctly because:
@@ -248,25 +254,39 @@ Run a direct database query to confirm RLS enforces tenant isolation:
 # Connect as the application user
 psql -d yourdb
 
-# Without setting tenant_id — all rows visible (OR NULL fallback)
+# Without setting tenant_id — all rows visible (no-tenant fallback)
 SELECT COUNT(*) FROM invoices;
 
 # Simulate tenant A — only tenant A rows visible
-SET SESSION app.tenant_id = 'tenant_a';
+SELECT set_config('app.tenant_id', 'tenant_a', false);
 SELECT COUNT(*) FROM invoices;
 
 # Simulate tenant B — only tenant B rows visible
-SET SESSION app.tenant_id = 'tenant_b';
+SELECT set_config('app.tenant_id', 'tenant_b', false);
+SELECT COUNT(*) FROM invoices;
+
+# Clear the tenant — all rows visible again, no cast error
+SELECT set_config('app.tenant_id', '', false);
 SELECT COUNT(*) FROM invoices;
 ```
+
+Use `set_config` here as well: it is what the middleware sends, and unlike `SET` it accepts a bound value. Connect as the role the application uses, and check that it is not the table owner or a superuser (`SELECT rolsuper FROM pg_roles WHERE rolname = current_user;`), or every query above returns all rows.
 
 ---
 
 ## Troubleshooting
 
-### `current_setting('app.tenant_id', true)` Returns Null
+### `current_setting('app.tenant_id', true)` Returns Null or an Empty String
 
-Expected when the middleware hasn't run. The `OR NULL` fallback means no filtering is applied — all rows are visible. This is safe for requests that bypass the middleware.
+Null means the setting was never set on this connection; an empty string means it was set or reset at least once (the middleware stores an empty string for a request with no tenant). Both mean "no tenant": the policy applies no filtering and all rows are visible. This is safe for requests that bypass the middleware.
+
+### Every Query Returns All Rows
+
+The application connects as a superuser or as the table owner, which PostgreSQL exempts from row-level security. See "RLS only protects a role that is not the table owner".
+
+### `invalid input syntax for type bigint: ""`
+
+The tables still have the policy from before `NULLIF` was added, and the connection was reused after the setting had been set once. Re-run `php artisan sp-laravel-api:enable-pgsql-rls` to recreate the policy. A tenant value that is not a number on a `bigint` tenant column (for example `abc`) still fails with the same error: the request fails instead of reading another tenant's rows.
 
 ### Policy Not Applied
 
