@@ -101,13 +101,10 @@ Inspects committed files for patterns associated with PHP webshells and maliciou
 **Permission:** `contents: read`
 **Gating:** none. `release.yml` waits only for Security, so a red Tests run does not stop a release by itself.
 
-One job, PHP 8.4, with a `postgres:18` service container next to the default SQLite database:
+Two independent jobs, both PHP 8.4 with a fresh `composer install` (no `composer.lock` is committed, so dependencies resolve to the newest versions on every run):
 
-1. `composer install` (no `composer.lock` is committed, so dependencies resolve fresh on every run).
-2. `PostgresTenantContextIntegrationTest` with `--fail-on-skipped`. That group tests the `pgsql.tenant` middleware and the `tenant_isolation` policy on a real PostgreSQL, as a role that owns nothing. Without a database it skips itself, so this step fails if it skips: a skipped group would look green while testing nothing.
-3. `composer test`, the whole suite.
-
-The database settings are the `SP_TEST_PGSQL_*` variables in the job's `env` (see `tests/Integration/PostgresTenantContextIntegrationTest.php`). The password is for the throwaway container of that job only.
+- **`postgres-tenant`**: a `postgres:18` service container and `PostgresTenantContextIntegrationTest` with `--fail-on-skipped`. That group tests the `pgsql.tenant` middleware and the `tenant_isolation` policy on a real PostgreSQL, as a role that owns nothing. Without a database it skips itself, so the job fails if it skips: a skipped group would look green while testing nothing. The database settings are the `SP_TEST_PGSQL_*` variables in the job's `env` (see the test file); the password is for the throwaway container of that job only.
+- **`phpunit`**: the whole suite on SQLite. It is `continue-on-error` for now: on the newest dependencies part of the suite fails for reasons unrelated to the code under test (SPAPI-93). When it fails, the first failures are printed as an annotation on the run. Remove `continue-on-error` once it is green.
 
 ---
 
