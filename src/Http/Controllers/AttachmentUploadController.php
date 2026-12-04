@@ -834,7 +834,7 @@ class AttachmentUploadController extends Controller
         // 1. Handle Client-Dictated Resizing
         if (str_starts_with((string) $file->getMimeType(), 'image/') && ($width || $height)) {
             $manager = new ImageManager(new Driver());
-            $image = $manager->decodePath($file->getRealPath());
+            $image = $this->decodeImageFile($manager, (string) $file->getRealPath());
 
             if ($fit === 'crop' && $width && $height) {
                 $image->cover($width, $height);
@@ -1585,10 +1585,24 @@ class AttachmentUploadController extends Controller
     private function decodeAttachmentImage(ImageManager $manager, FilesystemAdapter $disk, string $path): ImageInterface
     {
         try {
-            return $manager->decodePath($disk->path($path));
+            return $this->decodeImageFile($manager, $disk->path($path));
         } catch (Exception) {
-            return $manager->decode((string) $disk->get($path));
+            return $this->decodeImageContents($manager, (string) $disk->get($path));
         }
+    }
+
+    /**
+     * The package allows intervention/image ^3.0 and ^4.0 (4.x needs PHP 8.3, so PHP 8.2 gets 3.x). Version 4
+     * renamed the entry point: decodePath() and decode() replace read(). Everything else used here is the same.
+     */
+    private function decodeImageFile(ImageManager $manager, string $path): ImageInterface
+    {
+        return method_exists($manager, 'decodePath') ? $manager->decodePath($path) : $manager->read($path);
+    }
+
+    private function decodeImageContents(ImageManager $manager, string $contents): ImageInterface
+    {
+        return method_exists($manager, 'decode') ? $manager->decode($contents) : $manager->read($contents);
     }
 
     private function normalizeFormat(string $format): string

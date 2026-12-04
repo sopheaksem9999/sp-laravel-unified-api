@@ -4,8 +4,8 @@ name: Tests
 #
 # - postgres-tenant: the row-level security tests (pgsql.tenant middleware and the tenant_isolation
 #   policy) against a real PostgreSQL. Locally they are skipped unless SP_TEST_PGSQL_HOST is set.
-# - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed), PHP 8.4 and 8.5.
-# - phpunit-lowest: the same suite on the lowest versions composer.json allows, on PHP 8.3 (the lowest installable).
+# - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed), PHP 8.2, 8.4 and 8.5.
+# - phpunit-lowest: the same suite on the lowest versions composer.json allows, on PHP 8.2 and 8.3.
 #
 # This workflow does not gate the Release workflow, which waits only for Security.
 
@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.4", "8.5"]
+        php: ["8.2", "8.4", "8.5"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -95,6 +95,11 @@ jobs:
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
           coverage: none
           tools: composer:v2
+
+      - name: PHP 8.2 cannot install laravel/ai (it needs PHP 8.3)
+        # The AI SDK tools are PHP 8.3+. The AI tests skip themselves when laravel/ai is missing.
+        if: matrix.php == '8.2'
+        run: composer remove --dev laravel/ai --no-update --no-interaction
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -121,8 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 8.3, not 8.2: intervention/image ^4 needs PHP 8.3, so nothing installs on 8.2 (SPAPI-98).
-        php: ["8.3"]
+        php: ["8.2", "8.3"]
 
     steps:
       - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
@@ -136,6 +140,11 @@ jobs:
           extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
           coverage: none
           tools: composer:v2
+
+      - name: PHP 8.2 cannot install laravel/ai (it needs PHP 8.3)
+        # The AI SDK tools are PHP 8.3+. The AI tests skip themselves when laravel/ai is missing.
+        if: matrix.php == '8.2'
+        run: composer remove --dev laravel/ai --no-update --no-interaction
 
       - name: Install the lowest versions composer.json allows
         # What a user on the oldest supported Laravel, testbench and laravel/ai gets. It found that two commands

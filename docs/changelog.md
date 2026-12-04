@@ -11,6 +11,16 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **The package can be installed on PHP 8.2 again** (SPAPI-98). `composer.json` declared PHP `^8.2`, but `intervention/image ^4.0` needs PHP 8.3, so Composer could not resolve the package on 8.2 and may have picked an older release instead of failing. The constraint is now `^3.0|^4.0`: PHP 8.2 gets `intervention/image` 3.x, PHP 8.3 and later keep 4.x. Version 4 renamed the decode entry point (`decodePath()` and `decode()` replace `read()`), so the attachment image code picks the right call for the installed version. Only the opt-in image resizing (read-time `w`/`h`/`fit`, and client-dictated resizing on upload) uses the library.
+
+### Tests
+
+- `tests.yml` runs the suite on PHP 8.2 as well (newest and lowest dependencies). On 8.2 the dev dependency `laravel/ai` (PHP 8.3+) is removed first and the AI tests skip themselves.
+
 ## [1.2.5] - 2026-12-04
 
 ### Fixed
