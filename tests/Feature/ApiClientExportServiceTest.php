@@ -131,7 +131,7 @@ class ApiClientExportServiceTest extends TestCase
 
         $result = $this->service->build($spec, null, null, $this->brunoEmitter());
 
-        $folderNames = array_map(static fn(ExportFolder $f): string => $f->name, $result->folders);
+        $folderNames = array_map(static fn (ExportFolder $f): string => $f->name, $result->folders);
         $this->assertSame(['Users', 'Orders', 'RPC'], $folderNames);
     }
 
@@ -155,7 +155,7 @@ class ApiClientExportServiceTest extends TestCase
 
         $result = $this->service->build($spec, null, null, $this->brunoEmitter());
 
-        $folderNames = array_map(static fn(ExportFolder $f): string => $f->name, $result->folders);
+        $folderNames = array_map(static fn (ExportFolder $f): string => $f->name, $result->folders);
         $this->assertSame(['Users', 'Orders', 'RPC - Auth', 'RPC - Media'], $folderNames);
     }
 
@@ -315,7 +315,7 @@ class ApiClientExportServiceTest extends TestCase
         $this->assertContains('page', $names);
         $this->assertContains('per_page', $names);
 
-        $page = array_values(array_filter($queryParams, static fn(array $p): bool => $p['name'] === 'page'))[0];
+        $page = array_values(array_filter($queryParams, static fn (array $p): bool => $p['name'] === 'page'))[0];
         $this->assertSame('1', (string) $page['value']);
         $this->assertTrue($page['enabled']);
     }
@@ -391,7 +391,7 @@ class ApiClientExportServiceTest extends TestCase
 
         $result = $this->service->build($spec, null, null, $this->brunoEmitter());
 
-        $rpcFolder = array_values(array_filter($result->folders, static fn(ExportFolder $f): bool => $f->name === 'RPC - Auth'))[0];
+        $rpcFolder = array_values(array_filter($result->folders, static fn (ExportFolder $f): bool => $f->name === 'RPC - Auth'))[0];
         $byName = [];
         foreach ($rpcFolder->requests as $request) {
             $byName[$request->name] = $request;
@@ -499,7 +499,7 @@ class ApiClientExportServiceTest extends TestCase
      */
     private function brunoEmitter(): ApiClientEmitterInterface
     {
-        return new class implements ApiClientEmitterInterface {
+        return new class () implements ApiClientEmitterInterface {
             /**
              * @return array{}
              */

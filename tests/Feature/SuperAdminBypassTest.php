@@ -25,7 +25,7 @@ class SuperAdminBypassTest extends TestCase
 
         $this->app['config']->set('permissions.enabled', true);
 
-        $this->user = (new class extends Authenticatable {
+        $this->user = (new class () extends Authenticatable {
             protected $table = 'users';
 
             public $timestamps = false;
@@ -50,7 +50,7 @@ class SuperAdminBypassTest extends TestCase
     /** @test */
     public function it_allows_super_admin_callback_to_bypass_permissions(): void
     {
-        $this->app['config']->set('permissions.super_admin_callback', fn($user): true => true);
+        $this->app['config']->set('permissions.super_admin_callback', fn ($user): true => true);
 
         $this->actingAs($this->user, 'api')
             ->getJson('/api/sp_roles')
@@ -61,7 +61,7 @@ class SuperAdminBypassTest extends TestCase
     /** @test */
     public function it_respects_super_admin_callback_returning_false(): void
     {
-        $this->app['config']->set('permissions.super_admin_callback', fn($user): false => false);
+        $this->app['config']->set('permissions.super_admin_callback', fn ($user): false => false);
 
         $this->actingAs($this->user, 'api')
             ->getJson('/api/sp_roles')

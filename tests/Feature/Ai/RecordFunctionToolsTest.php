@@ -94,7 +94,7 @@ class RecordFunctionToolsTest extends TestCase
         }
 
         SchemaRegistryUtils::refresh();
-        Gate::before(static fn(): ?bool => null);
+        Gate::before(static fn (): ?bool => null);
         $this->actingAs(new GenericUser(['id' => 5]), 'api');
     }
 

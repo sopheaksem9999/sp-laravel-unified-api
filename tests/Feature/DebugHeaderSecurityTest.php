@@ -17,7 +17,7 @@ class DebugHeaderSecurityTest extends TestCase
     /** @test */
     public function x_debug_header_is_ignored_in_production_environment(): void
     {
-        App::detectEnvironment(fn(): string => 'production');
+        App::detectEnvironment(fn (): string => 'production');
         Config::set('record.debug', false);
 
         $request = Request::create('/api/test', 'GET', [], [], [], [
@@ -36,7 +36,7 @@ class DebugHeaderSecurityTest extends TestCase
     /** @test */
     public function x_debug_header_is_allowed_in_local_environment(): void
     {
-        App::detectEnvironment(fn(): string => 'local');
+        App::detectEnvironment(fn (): string => 'local');
         Config::set('record.debug', false);
 
         $request = Request::create('/api/test', 'GET', [], [], [], [
@@ -55,7 +55,7 @@ class DebugHeaderSecurityTest extends TestCase
     /** @test */
     public function config_debug_enabled_takes_precedence_in_any_environment(): void
     {
-        App::detectEnvironment(fn(): string => 'production');
+        App::detectEnvironment(fn (): string => 'production');
         Config::set('record.debug', true);
 
         $request = Request::create('/api/test', 'GET');

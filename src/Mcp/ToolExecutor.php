@@ -63,7 +63,7 @@ final readonly class ToolExecutor
             return $this->dispatch($name, $args);
         }
 
-        return $context->run(fn(): ToolResult => $this->dispatch($name, $args));
+        return $context->run(fn (): ToolResult => $this->dispatch($name, $args));
     }
 
     /**
@@ -177,8 +177,8 @@ final readonly class ToolExecutor
                 : match ($action) {
                     'list' => RecordService::executeGetByFilter($table, $queryParams, $tenantId, true, 'id'),
                     'read' => RecordService::executeGetById($table, $id, $queryParams, $tenantId),
-                    'create' => NestedWriteAuthorizer::enforce(fn(): array => DB::transaction(fn(): array => RecordService::executeCreate($table, $payload, $queryParams, $tenantId))),
-                    'update' => NestedWriteAuthorizer::enforce(fn(): array => DB::transaction(fn(): array => RecordService::executeUpdate($table, $id, $payload, $queryParams, $tenantId))),
+                    'create' => NestedWriteAuthorizer::enforce(fn (): array => DB::transaction(fn (): array => RecordService::executeCreate($table, $payload, $queryParams, $tenantId))),
+                    'update' => NestedWriteAuthorizer::enforce(fn (): array => DB::transaction(fn (): array => RecordService::executeUpdate($table, $id, $payload, $queryParams, $tenantId))),
                     'delete' => RecordService::executeDelete($table, $id, $queryParams, $tenantId),
                 };
 

@@ -43,7 +43,8 @@ class RecordMorphHasManyType
         public bool $allowCreate = true,
         public bool $allowUpdate = true,
         public bool $allowDelete = true,
-    ) {}
+    ) {
+    }
 
     /**
      * Handle var_export() for configuration caching.

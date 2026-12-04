@@ -52,5 +52,6 @@ class RecordRelationship
         public readonly ?string $pivot = null,
         public readonly ?string $pivotForeignKey = null,
         public readonly ?string $pivotRelatedKey = null,
-    ) {}
+    ) {
+    }
 }

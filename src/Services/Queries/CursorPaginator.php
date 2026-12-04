@@ -95,7 +95,7 @@ final class CursorPaginator
                     ->select(self::qualified($builder, array_values(array_unique([$cursorColumn, $primaryKey]))))
                     ->reorder()
                     ->orderBy($cursorColumn, $reverseOrder)
-                    ->when($useComposite, fn(Builder $q): Builder => $q->orderBy($primaryKey, $reverseOrder))
+                    ->when($useComposite, fn (Builder $q): Builder => $q->orderBy($primaryKey, $reverseOrder))
                     ->limit($lastPageSize + 1)
                     ->get();
 
@@ -274,6 +274,6 @@ final class CursorPaginator
     {
         $table = is_string($builder->from) && !str_contains(trim($builder->from), ' ') ? $builder->from : null;
 
-        return array_map(static fn(string $column): string => null === $table || str_contains($column, '.') ? $column : $table . '.' . $column, $columns);
+        return array_map(static fn (string $column): string => null === $table || str_contains($column, '.') ? $column : $table . '.' . $column, $columns);
     }
 }

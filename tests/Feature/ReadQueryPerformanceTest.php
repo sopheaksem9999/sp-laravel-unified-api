@@ -101,7 +101,7 @@ class ReadQueryPerformanceTest extends TestCase
             null
         );
 
-        $countQueries = array_filter($queries, static fn(string $sql): bool => str_contains($sql, 'count('));
+        $countQueries = array_filter($queries, static fn (string $sql): bool => str_contains($sql, 'count('));
 
         $this->assertSame([], array_values($countQueries));
     }
@@ -136,7 +136,7 @@ class ReadQueryPerformanceTest extends TestCase
             null
         );
 
-        $countQueries = array_filter($queries, static fn(string $sql): bool => str_contains($sql, 'count('));
+        $countQueries = array_filter($queries, static fn (string $sql): bool => str_contains($sql, 'count('));
 
         $this->assertSame([], array_values($countQueries));
         $this->assertArrayNotHasKey('total', $offset['meta']);
@@ -249,7 +249,7 @@ class ReadQueryPerformanceTest extends TestCase
         $result = app(RecordService::class)->listRecords(Request::create('/api/tasks?per_page=1', 'GET'), 'tasks', null);
 
         $this->assertCount(1, $result['data']);
-        $this->assertFalse(collect($queries)->contains(static fn(string $sql): bool => str_contains($sql, 'force index')));
+        $this->assertFalse(collect($queries)->contains(static fn (string $sql): bool => str_contains($sql, 'force index')));
     }
 
     private function createTasksTable(): void

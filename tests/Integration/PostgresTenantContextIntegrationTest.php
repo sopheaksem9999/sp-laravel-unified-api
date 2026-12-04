@@ -230,7 +230,7 @@ class PostgresTenantContextIntegrationTest extends TestCase
         $server = null === $tenant ? [] : ['HTTP_X_TENANT_ID' => $tenant];
         $request = Request::create('/api/' . $uri, 'GET', [], [], [], $server);
 
-        app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
     }
 
     /**
@@ -238,7 +238,7 @@ class PostgresTenantContextIntegrationTest extends TestCase
      */
     private function rows(string $table): array
     {
-        return DB::table($table)->orderBy('id')->pluck('v')->map(fn($v): string => (string) $v)->all();
+        return DB::table($table)->orderBy('id')->pluck('v')->map(fn ($v): string => (string) $v)->all();
     }
 
     private function dropFixtures(): void

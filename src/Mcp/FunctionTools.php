@@ -92,7 +92,7 @@ final class FunctionTools
         // Forward what the function may read off the real request: the caller's
         // headers (auth, tenant), the signed-in user, the resolved tenant, the request id.
         $request->headers->add(Arr::except($current->headers->all(), ['content-type', 'content-length', 'accept']));
-        $request->setUserResolver(static fn(): mixed => auth(RecordConfigService::authGuard())->user());
+        $request->setUserResolver(static fn (): mixed => auth(RecordConfigService::authGuard())->user());
         $request->attributes->set('request_id', $current->attributes->get('request_id'));
 
         $tenantId = RecordUtils::resolveTenantIdFromRequest($current);

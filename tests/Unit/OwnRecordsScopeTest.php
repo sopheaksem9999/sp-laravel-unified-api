@@ -68,8 +68,8 @@ class OwnRecordsScopeTest extends TestCase
     /** @test */
     public function view_own_restricts_on_the_resolved_owner_column(): void
     {
-        Gate::define('viewOwn:widget', fn(): bool => true);
-        Gate::define('viewOwn:order', fn(): bool => true);
+        Gate::define('viewOwn:widget', fn (): bool => true);
+        Gate::define('viewOwn:order', fn (): bool => true);
 
         $this->assertSame('created_by_id', OwnRecordsScope::ownerColumn('widgets'));
         $this->assertSame('user_id', OwnRecordsScope::ownerColumn('orders'));
@@ -79,7 +79,7 @@ class OwnRecordsScopeTest extends TestCase
     /** @test */
     public function a_table_without_a_declared_owner_column_is_not_restricted(): void
     {
-        Gate::define('viewOwn:note', fn(): bool => true);
+        Gate::define('viewOwn:note', fn (): bool => true);
 
         $this->assertNull(OwnRecordsScope::ownerColumn('notes'));
         $this->assertSame('', OwnRecordsScope::cacheToken('notes'));
@@ -88,7 +88,7 @@ class OwnRecordsScopeTest extends TestCase
     /** @test */
     public function apply_qualifies_the_owner_column_with_the_given_table(): void
     {
-        Gate::define('viewOwn:widget', fn(): bool => true);
+        Gate::define('viewOwn:widget', fn (): bool => true);
 
         $query = DB::table('physical_widgets');
         OwnRecordsScope::apply($query, 'widgets', 'physical_widgets');
@@ -110,7 +110,7 @@ class OwnRecordsScopeTest extends TestCase
     public function a_guest_is_never_restricted(): void
     {
         Auth::forgetUser();
-        Gate::define('viewOwn:widget', fn(): bool => true);
+        Gate::define('viewOwn:widget', fn (): bool => true);
 
         $this->assertNull(OwnRecordsScope::ownerColumn('widgets'));
     }

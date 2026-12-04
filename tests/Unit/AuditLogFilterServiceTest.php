@@ -28,7 +28,7 @@ class AuditLogFilterServiceTest extends TestCase
 
     public function test_class_method_is_resolved_with_dependencies(): void
     {
-        $this->app->bind(FilterDependency::class, fn(): FilterDependency => new FilterDependency(false));
+        $this->app->bind(FilterDependency::class, fn (): FilterDependency => new FilterDependency(false));
         config(['audit.filter' => [DependentFilter::class, 'decide']]);
         $this->assertFalse((new AuditLogFilterService())->shouldLog(AuditLogEventEnum::CREATED, 'widgets', [], null));
     }
@@ -42,7 +42,7 @@ class AuditLogFilterServiceTest extends TestCase
         }
 
         Log::shouldHaveReceived('warning')->times(4)->withArgs(
-            fn($message, $context): bool
+            fn ($message, $context): bool
             => array_keys($context) === ['reason', 'filter'] && !str_contains(json_encode($context), 'private')
         );
     }
@@ -58,12 +58,16 @@ class AuditLogFilterServiceTest extends TestCase
 
 class FilterDependency
 {
-    public function __construct(public bool $allow) {}
+    public function __construct(public bool $allow)
+    {
+    }
 }
 
 class DependentFilter
 {
-    public function __construct(private readonly FilterDependency $dependency) {}
+    public function __construct(private readonly FilterDependency $dependency)
+    {
+    }
 
     public function decide(): bool
     {

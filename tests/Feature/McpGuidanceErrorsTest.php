@@ -49,7 +49,7 @@ class McpGuidanceErrorsTest extends TestCase
         Config::set('record.default_validation.enabled', true);
         SchemaRegistryUtils::refresh();
 
-        $this->user = new class extends Authenticatable {
+        $this->user = new class () extends Authenticatable {
             protected $table = 'users';
 
             public $timestamps = false;
@@ -74,7 +74,7 @@ class McpGuidanceErrorsTest extends TestCase
 
     private function superAdmin(): void
     {
-        Config::set('permissions.super_admin_callback', fn($user): true => true);
+        Config::set('permissions.super_admin_callback', fn ($user): true => true);
     }
 
     public function test_401_matches_the_table(): void
@@ -149,7 +149,7 @@ class McpGuidanceErrorsTest extends TestCase
     public function test_429_matches_the_table_and_sends_retry_after(): void
     {
         $this->superAdmin();
-        RateLimiter::for('api-reads', fn() => Limit::perMinute(1)->by('errors-test'));
+        RateLimiter::for('api-reads', fn () => Limit::perMinute(1)->by('errors-test'));
         $row = $this->row(429, 'THROTTLED');
 
         $this->actingAs($this->user, 'api')->getJson('/api/invoices', ['X-Tenant-ID' => '1'])->assertSuccessful();

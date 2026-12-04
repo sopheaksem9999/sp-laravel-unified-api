@@ -60,7 +60,7 @@ class PermissionActionDecisionTest extends TestCase
     /** @test */
     public function the_gate_decides_granted_and_denied(): void
     {
-        Gate::before(fn($user, string $ability): ?bool => 'create:widget' === $ability ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => 'create:widget' === $ability ? true : null);
 
         $this->assertSame(PermissionUtils::DECISION_ALLOWED, PermissionUtils::actionDecision($this->user(), 'widgets', 'create'));
         $this->assertSame(PermissionUtils::DECISION_FORBIDDEN, PermissionUtils::actionDecision($this->user(), 'widgets', 'delete'));
@@ -69,7 +69,7 @@ class PermissionActionDecisionTest extends TestCase
     /** @test */
     public function a_permission_override_map_is_honoured(): void
     {
-        Gate::before(fn($user, string $ability): ?bool => 'custom:make' === $ability ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => 'custom:make' === $ability ? true : null);
 
         $this->assertSame(PermissionUtils::DECISION_ALLOWED, PermissionUtils::actionDecision($this->user(), 'custom_widgets', 'create'));
         $this->assertSame(PermissionUtils::DECISION_FORBIDDEN, PermissionUtils::actionDecision($this->user(), 'widgets', 'create'));
@@ -78,7 +78,7 @@ class PermissionActionDecisionTest extends TestCase
     /** @test */
     public function a_super_admin_is_allowed_without_the_permission(): void
     {
-        Config::set('permissions.super_admin_callback', fn($user): bool => 7 === (int) $user->id);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => 7 === (int) $user->id);
 
         $this->assertSame(PermissionUtils::DECISION_ALLOWED, PermissionUtils::actionDecision($this->user(7), 'widgets', 'delete'));
         $this->assertSame(PermissionUtils::DECISION_FORBIDDEN, PermissionUtils::actionDecision($this->user(8), 'widgets', 'delete'));

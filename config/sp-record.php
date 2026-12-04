@@ -460,7 +460,7 @@ return [
     'autoloaded' => true,
     'global_functions' => RecordConfigLoader::globalFunctions(
         ...array_map(
-            static fn(string $name): string => __DIR__ . '/' . $name,
+            static fn (string $name): string => __DIR__ . '/' . $name,
             RecordConfigService::globalFunctionDirectoryNames(),
         ),
     ),

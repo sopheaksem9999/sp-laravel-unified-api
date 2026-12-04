@@ -210,7 +210,9 @@ class McpFunctionToolsHardeningTest extends TestCase
     }
 }
 
-class HardeningNotATool {}
+class HardeningNotATool
+{
+}
 
 class HardeningShadowTool implements McpTool
 {

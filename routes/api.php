@@ -51,17 +51,17 @@ Route::prefix(RecordConfigService::apiPrefix())->middleware(['api', 'request.id'
         'docs',
         'mcp',
         RecordConfigService::rpcPrefix(),
-    ], static fn($value): bool => is_string($value) && '' !== $value)));
+    ], static fn ($value): bool => is_string($value) && '' !== $value)));
 
     $tableWhere = '[a-zA-Z0-9_\-]+';
     if ([] !== $reservedSegments) {
-        $escapedReserved = array_map(static fn(string $segment): string => preg_quote($segment, '/'), $reservedSegments);
+        $escapedReserved = array_map(static fn (string $segment): string => preg_quote($segment, '/'), $reservedSegments);
         $tableWhere = '(?!(?:' . implode('|', $escapedReserved) . ')(?:/|$))[a-zA-Z0-9_\-]+';
     }
 
     $globalFunctionWhere = '(?!)';
     $configuredGlobalFunctions = array_keys(RecordConfigService::globalFunctions());
-    $configuredGlobalFunctions = array_values(array_filter($configuredGlobalFunctions, static fn($value): bool => is_string($value) && $value !== ''));
+    $configuredGlobalFunctions = array_values(array_filter($configuredGlobalFunctions, static fn ($value): bool => is_string($value) && $value !== ''));
     if (!empty($configuredGlobalFunctions)) {
         $escaped = array_map(static function (string $functionName): string {
             $escapedFunction = preg_quote($functionName, '/');

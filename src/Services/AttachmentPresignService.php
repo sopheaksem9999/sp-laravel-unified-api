@@ -12,7 +12,9 @@ use Sopheak\Core\Contracts\Attachment\AttachmentMultipartDriver;
 
 class AttachmentPresignService
 {
-    public function __construct(private readonly ?AttachmentMultipartDriver $multipartDriver = null) {}
+    public function __construct(private readonly ?AttachmentMultipartDriver $multipartDriver = null)
+    {
+    }
 
     private function multipartDriver(string $disk): array
     {
@@ -77,7 +79,7 @@ class AttachmentPresignService
             [$bucket, $key] = $this->s3BucketAndKey($adapter, $path);
             $command = $client->getCommand('PutObject', array_filter(
                 ['Bucket' => $bucket, 'Key' => $key, ...$options],
-                static fn(mixed $value): bool => null !== $value && '' !== $value
+                static fn (mixed $value): bool => null !== $value && '' !== $value
             ));
             $request = $client->createPresignedRequest($command, $expiresAt);
 

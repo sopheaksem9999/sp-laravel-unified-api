@@ -159,8 +159,8 @@ class McpEndpointContextTest extends TestCase
 
     public function test_actions_name_their_throttle_group(): void
     {
-        RateLimiter::for('api-reads', fn() => Limit::perMinute(123));
-        RateLimiter::for('api-writes', fn() => Limit::perMinute(45));
+        RateLimiter::for('api-reads', fn () => Limit::perMinute(123));
+        RateLimiter::for('api-writes', fn () => Limit::perMinute(45));
 
         $actions = $this->endpoint()['actions'];
 
@@ -172,14 +172,14 @@ class McpEndpointContextTest extends TestCase
 
     public function test_a_window_that_is_not_a_minute_is_spelled_out(): void
     {
-        RateLimiter::for('api-reads', fn() => Limit::perMinutes(5, 10));
+        RateLimiter::for('api-reads', fn () => Limit::perMinutes(5, 10));
 
         $this->assertSame(['group' => 'api-reads', 'limit' => 10, 'perSeconds' => 300], $this->endpoint()['actions']['list']['rateLimit']);
     }
 
     public function test_an_unreadable_limiter_still_names_the_group(): void
     {
-        RateLimiter::for('api-reads', fn(): string => 'not a limit');
+        RateLimiter::for('api-reads', fn (): string => 'not a limit');
 
         $this->assertSame(['group' => 'api-reads'], $this->endpoint()['actions']['list']['rateLimit']);
     }

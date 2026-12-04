@@ -24,11 +24,11 @@ class S3MultipartDriver implements AttachmentMultipartDriver
      */
     public function createMultipartUpload(FilesystemAdapter $disk, string $path, ?string $contentType): array
     {
-        $result = $this->call(fn(): mixed => $this->client($disk)->createMultipartUpload(array_filter([
+        $result = $this->call(fn (): mixed => $this->client($disk)->createMultipartUpload(array_filter([
             'Bucket' => $this->bucket($disk),
             'Key' => $this->key($disk, $path),
             'ContentType' => $contentType,
-        ], static fn(mixed $value): bool => null !== $value && '' !== $value)));
+        ], static fn (mixed $value): bool => null !== $value && '' !== $value)));
 
         return ['upload_id' => (string) $result['UploadId']];
     }
@@ -39,11 +39,11 @@ class S3MultipartDriver implements AttachmentMultipartDriver
     public function presignPart(FilesystemAdapter $disk, string $path, string $uploadId, int $partNumber, DateTimeInterface $expiresAt): array
     {
         $client = $this->client($disk);
-        $command = $this->call(fn(): mixed => $client->getCommand('UploadPart', [
+        $command = $this->call(fn (): mixed => $client->getCommand('UploadPart', [
             'Bucket' => $this->bucket($disk), 'Key' => $this->key($disk, $path),
             'UploadId' => $uploadId, 'PartNumber' => $partNumber,
         ]));
-        $request = $this->call(fn(): mixed => $client->createPresignedRequest($command, $expiresAt));
+        $request = $this->call(fn (): mixed => $client->createPresignedRequest($command, $expiresAt));
 
         return ['url' => (string) $request->getUri(), 'headers' => $request->getHeaders()];
     }
@@ -54,13 +54,13 @@ class S3MultipartDriver implements AttachmentMultipartDriver
      */
     public function completeMultipart(FilesystemAdapter $disk, string $path, string $uploadId, array $parts): array
     {
-        $this->call(fn(): mixed => $this->client($disk)->completeMultipartUpload([
+        $this->call(fn (): mixed => $this->client($disk)->completeMultipartUpload([
             'Bucket' => $this->bucket($disk), 'Key' => $this->key($disk, $path), 'UploadId' => $uploadId,
-            'MultipartUpload' => ['Parts' => array_map(static fn(array $part): array => [
+            'MultipartUpload' => ['Parts' => array_map(static fn (array $part): array => [
                 'PartNumber' => (int) $part['part_number'], 'ETag' => $part['etag'],
             ], $parts)],
         ]));
-        $head = $this->call(fn(): mixed => $this->client($disk)->headObject([
+        $head = $this->call(fn (): mixed => $this->client($disk)->headObject([
             'Bucket' => $this->bucket($disk), 'Key' => $this->key($disk, $path),
         ]));
 
@@ -73,7 +73,7 @@ class S3MultipartDriver implements AttachmentMultipartDriver
 
     public function abortMultipart(FilesystemAdapter $disk, string $path, string $uploadId): void
     {
-        $this->call(fn(): mixed => $this->client($disk)->abortMultipartUpload([
+        $this->call(fn (): mixed => $this->client($disk)->abortMultipartUpload([
             'Bucket' => $this->bucket($disk), 'Key' => $this->key($disk, $path), 'UploadId' => $uploadId,
         ]));
     }

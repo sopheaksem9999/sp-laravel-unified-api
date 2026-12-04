@@ -122,7 +122,7 @@ class McpFunctionToolsTest extends TestCase
         }
 
         SchemaRegistryUtils::refresh();
-        Gate::before(fn($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
     }
 
     public function test_opted_in_functions_are_tools_with_their_schema_and_description(): void
@@ -227,7 +227,7 @@ class McpFunctionToolsTest extends TestCase
      */
     private function rpcTool(string $name): array
     {
-        $found = array_values(array_filter($this->rpcList(), static fn(array $tool): bool => $name === $tool['name']));
+        $found = array_values(array_filter($this->rpcList(), static fn (array $tool): bool => $name === $tool['name']));
         $this->assertNotSame([], $found, $name . ' is not listed');
 
         return $found[0];

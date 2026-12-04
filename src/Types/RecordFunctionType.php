@@ -199,7 +199,7 @@ class RecordFunctionType
         }
 
         if (isset($schema['required'])) {
-            if (!is_array($schema['required']) || array_filter($schema['required'], static fn(mixed $field): bool => !is_string($field) || '' === $field) !== []) {
+            if (!is_array($schema['required']) || array_filter($schema['required'], static fn (mixed $field): bool => !is_string($field) || '' === $field) !== []) {
                 $problems[] = sprintf('%s.required must be a list of property names', $label);
             } elseif (is_array($schema['properties'] ?? null)) {
                 $unknown = array_diff($schema['required'], array_keys($schema['properties']));
@@ -247,7 +247,7 @@ class RecordFunctionType
             throw new InvalidArgumentException('httpMethod cannot be empty');
         }
 
-        $validValues = array_map(static fn(RecordFunctionMethodEnum $case): string => $case->value, RecordFunctionMethodEnum::cases());
+        $validValues = array_map(static fn (RecordFunctionMethodEnum $case): string => $case->value, RecordFunctionMethodEnum::cases());
 
         foreach ($methods as $method) {
             if ($method instanceof RecordFunctionMethodEnum) {

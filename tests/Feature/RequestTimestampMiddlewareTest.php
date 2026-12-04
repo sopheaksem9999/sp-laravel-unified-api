@@ -13,7 +13,7 @@ class RequestTimestampMiddlewareTest extends TestCase
     /** @test */
     public function it_adds_timestamp_header_when_missing(): void
     {
-        app('router')->get('/test-timestamp', fn(Request $request) => response()->json([
+        app('router')->get('/test-timestamp', fn (Request $request) => response()->json([
             'header' => $request->headers->get('X-Timestamp'),
             'attribute' => $request->attributes->get('request_timestamp'),
         ]))->middleware(RequestTimestampTestMiddleware::class);
@@ -31,7 +31,7 @@ class RequestTimestampMiddlewareTest extends TestCase
     /** @test */
     public function it_preserves_existing_timestamp_header(): void
     {
-        app('router')->get('/test-timestamp-existing', fn(Request $request) => response()->json([
+        app('router')->get('/test-timestamp-existing', fn (Request $request) => response()->json([
             'header' => $request->headers->get('X-Timestamp'),
             'attribute' => $request->attributes->get('request_timestamp'),
         ]))->middleware(RequestTimestampTestMiddleware::class);

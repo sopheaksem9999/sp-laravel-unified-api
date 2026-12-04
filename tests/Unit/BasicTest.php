@@ -478,7 +478,7 @@ class BasicTest extends TestCase
         DB::shouldReceive('getDriverName')->andReturn('pgsql');
         DB::shouldReceive('connection')->andReturnSelf();
         DB::shouldReceive('getPdo')->andReturn(new PDO('sqlite::memory:'));
-        DB::shouldReceive('raw')->andReturnUsing(fn(string $sql): Expression => new Expression($sql));
+        DB::shouldReceive('raw')->andReturnUsing(fn (string $sql): Expression => new Expression($sql));
 
         $payload = [
             'name' => 'Example',
@@ -509,7 +509,7 @@ class BasicTest extends TestCase
         DB::shouldReceive('getDriverName')->andReturn('pgsql');
         DB::shouldReceive('connection')->andReturnSelf();
         DB::shouldReceive('getPdo')->andReturn(new PDO('sqlite::memory:'));
-        DB::shouldReceive('raw')->andReturnUsing(fn(string $sql): Expression => new Expression($sql));
+        DB::shouldReceive('raw')->andReturnUsing(fn (string $sql): Expression => new Expression($sql));
 
         $payload = [
             'location' => json_encode(['lat' => 11.5, 'lng' => 104.9]),
@@ -535,7 +535,7 @@ class BasicTest extends TestCase
         DB::shouldReceive('getDriverName')->andReturn('pgsql');
         DB::shouldReceive('connection')->andReturnSelf();
         DB::shouldReceive('getPdo')->andReturn(new PDO('sqlite::memory:'));
-        DB::shouldReceive('raw')->andReturnUsing(fn(string $sql): Expression => new Expression($sql));
+        DB::shouldReceive('raw')->andReturnUsing(fn (string $sql): Expression => new Expression($sql));
 
         $payload = [
             'location' => (object) ['lat' => 11.5, 'lng' => 104.9],
@@ -632,7 +632,7 @@ class BasicTest extends TestCase
         ];
 
         $casted = RecordApiResponseService::applyCasts($row, $columns, [
-            'quantity' => fn($value): string => 'Q-' . $value,
+            'quantity' => fn ($value): string => 'Q-' . $value,
             'is_active' => 'string',
         ]);
 

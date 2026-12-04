@@ -78,7 +78,7 @@ class RecordComputedAttributeType
             'description' => $this->description,
             'example' => $this->example,
             'nullable' => $this->nullable,
-        ], static fn(mixed $v): bool => null !== $v);
+        ], static fn (mixed $v): bool => null !== $v);
     }
 
     /**
@@ -111,4 +111,3 @@ class RecordComputedAttributeType
         );
     }
 }
-

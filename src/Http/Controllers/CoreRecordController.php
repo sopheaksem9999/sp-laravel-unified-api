@@ -20,5 +20,6 @@ class CoreRecordController extends Controller
 
     public function __construct(
         protected RecordService $recordService
-    ) {}
+    ) {
+    }
 }

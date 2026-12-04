@@ -195,7 +195,7 @@ class HiddenColumnSanitizationMutationChannelsTest extends TestCase
         $this->adminUser->email = 'admin@example.com';
         $this->actingAs($this->adminUser);
 
-        Gate::before(fn(): bool => true);
+        Gate::before(fn (): bool => true);
     }
 
     /** @test */

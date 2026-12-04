@@ -298,16 +298,16 @@ class CursorPaginationNavigationTest extends TestCase
             }
 
             $pages[] = $result;
-            $seen = [...$seen, ...array_map(static fn(object $row): string => $row->body, $result['data'])];
+            $seen = [...$seen, ...array_map(static fn (object $row): string => $row->body, $result['data'])];
             $cursor = (string) $result['meta']['cursor'];
         }
 
         $this->assertSame($reference, $seen, 'forward, ties included');
 
         $prev = $paginate($base + ['cursor' => $pages[1]['meta']['prev_cursor'], 'direction' => 'prev']);
-        $this->assertSame(array_slice($reference, 0, 3), array_map(static fn(object $row): string => $row->body, $prev['data']));
+        $this->assertSame(array_slice($reference, 0, 3), array_map(static fn (object $row): string => $row->body, $prev['data']));
 
         $last = $paginate($base + ['cursor' => $pages[0]['meta']['last_cursor'], 'direction' => 'next']);
-        $this->assertSame(array_slice($reference, -2), array_map(static fn(object $row): string => $row->body, $last['data']));
+        $this->assertSame(array_slice($reference, -2), array_map(static fn (object $row): string => $row->body, $last['data']));
     }
 }

@@ -34,7 +34,8 @@ final class RecordTool implements Approvable, Tool
     public function __construct(
         private readonly ToolDefinition $definition,
         private readonly ?ToolContext $context = null,
-    ) {}
+    ) {
+    }
 
     public function name(): string
     {

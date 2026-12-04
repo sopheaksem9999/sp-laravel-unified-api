@@ -21,10 +21,14 @@ use Sopheak\Core\Types\RecordTableType;
 class EnumHookTriggerStub
 {
     #[RecordTrigger(RecordTriggerHookEnum::BEFORE_CREATE, description: 'Enum beforeCreate trigger')]
-    public static function onBeforeCreate(): void {}
+    public static function onBeforeCreate(): void
+    {
+    }
 
     #[RecordTrigger(RecordTriggerHookEnum::AFTER_UPDATE)]
-    public static function onAfterUpdate(): void {}
+    public static function onAfterUpdate(): void
+    {
+    }
 }
 
 class EnumHookValidatorStub
@@ -202,4 +206,3 @@ class RecordCastAndHookEnumsTest extends TestCase
         $this->assertSame('handle', $restored->customAuditLog->functionName);
     }
 }
-

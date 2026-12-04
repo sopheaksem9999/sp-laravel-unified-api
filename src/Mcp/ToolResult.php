@@ -14,7 +14,8 @@ final readonly class ToolResult
         public mixed $legacyContent,
         public bool $isError,
         public ?string $message = null,
-    ) {}
+    ) {
+    }
 
     /**
      * @param array<string, mixed> $structuredContent

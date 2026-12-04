@@ -440,7 +440,7 @@ class SyncRecordColumnsCommand extends Command
     private function laterConstructorParams(): array
     {
         $parameters = (new ReflectionClass(RecordTableType::class))->getConstructor()?->getParameters() ?? [];
-        $names = array_map(static fn(ReflectionParameter $p): string => $p->getName(), $parameters);
+        $names = array_map(static fn (ReflectionParameter $p): string => $p->getName(), $parameters);
         $columnsIndex = array_search('columns', $names, true);
 
         return $columnsIndex !== false ? array_values(array_slice($names, $columnsIndex + 1)) : [];
@@ -541,7 +541,7 @@ class SyncRecordColumnsCommand extends Command
      */
     private function enumMatchesValues(string $enumClass, array $values): bool
     {
-        $cases = array_map(static fn(BackedEnum $case): string => (string) $case->value, $enumClass::cases());
+        $cases = array_map(static fn (BackedEnum $case): string => (string) $case->value, $enumClass::cases());
         $strValues = array_map(strval(...), array_values($values));
         sort($cases);
         sort($strValues);
@@ -592,7 +592,7 @@ class SyncRecordColumnsCommand extends Command
     {
         preg_match_all('/^\s*case\s+\w+\s*=\s*(\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|-?\d+)\s*;/m', $source, $matches);
 
-        return array_map(static fn(string $literal): string => match ($literal[0]) {
+        return array_map(static fn (string $literal): string => match ($literal[0]) {
             "'" => strtr(substr($literal, 1, -1), ["\\'" => "'", '\\\\' => '\\']),
             '"' => stripcslashes(substr($literal, 1, -1)),
             default => $literal,
@@ -688,7 +688,7 @@ class SyncRecordColumnsCommand extends Command
             return $content;
         }
 
-        $lines = implode('', array_map(static fn(string $import): string => 'use ' . $import . ";\n", $missing));
+        $lines = implode('', array_map(static fn (string $import): string => 'use ' . $import . ";\n", $missing));
         if (preg_match_all('/^use\s+[^;]+;\n/m', $content, $matches, PREG_OFFSET_CAPTURE) > 0) {
             $last = end($matches[0]);
             $offset = $last[1] + strlen($last[0]);

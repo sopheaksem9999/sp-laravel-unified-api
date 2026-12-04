@@ -38,7 +38,9 @@ final readonly class SchemaTools
      *                             tools set it; anything that needs the full picture (the tenant-scope
      *                             test trait) leaves it off.
      */
-    public function __construct(private bool $hideFromAgents = false) {}
+    public function __construct(private bool $hideFromAgents = false)
+    {
+    }
 
     /**
      * @param array<string, mixed> $args
@@ -814,7 +816,7 @@ final readonly class SchemaTools
             return $actions;
         }
 
-        if (!is_array($requested) || !array_is_list($requested) || array_filter($requested, static fn(mixed $name): bool => !is_string($name)) !== []) {
+        if (!is_array($requested) || !array_is_list($requested) || array_filter($requested, static fn (mixed $name): bool => !is_string($name)) !== []) {
             throw new Exception('Invalid parameter: actions must be a list of action names, for example ["list", "create"]');
         }
 
@@ -890,7 +892,7 @@ final readonly class SchemaTools
             $actions = $endpoint['actions'] ?? [];
             $bodyless = array_reduce(
                 $actions,
-                static fn(bool $carry, mixed $action): bool => $carry && in_array($action, ['list', 'read', 'delete', 'forceDelete'], true),
+                static fn (bool $carry, mixed $action): bool => $carry && in_array($action, ['list', 'read', 'delete', 'forceDelete'], true),
                 true,
             );
             $isCollection = in_array('list', $actions, true);

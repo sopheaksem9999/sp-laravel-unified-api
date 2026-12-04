@@ -14,7 +14,8 @@ class InvalidateRecordCacheListener
 {
     public function __construct(
         protected RecordCacheService $recordCacheService
-    ) {}
+    ) {
+    }
 
     public function handle(RecordCreated|RecordUpdated|RecordDeleted $event): void
     {

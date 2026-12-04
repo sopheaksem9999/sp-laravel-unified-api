@@ -6,4 +6,6 @@ namespace Sopheak\Core\Exceptions;
 
 use RuntimeException;
 
-class OpenApiContributionException extends RuntimeException {}
+class OpenApiContributionException extends RuntimeException
+{
+}

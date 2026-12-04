@@ -66,7 +66,7 @@ final class RecordPayloadExtractor
             if (isset($tableSchema->columnWriteDisabled) && is_array($tableSchema->columnWriteDisabled)) {
                 $fields = array_values(array_filter(
                     $fields,
-                    static fn($field): bool => !in_array($field, $tableSchema->columnWriteDisabled, true)
+                    static fn ($field): bool => !in_array($field, $tableSchema->columnWriteDisabled, true)
                 ));
             }
         } elseif (!empty($recordTable)) {
@@ -79,7 +79,7 @@ final class RecordPayloadExtractor
             if (isset($table->columnWriteDisabled) && is_array($table->columnWriteDisabled)) {
                 $fields = array_values(array_filter(
                     $fields,
-                    static fn($field): bool => !in_array($field, $table->columnWriteDisabled, true)
+                    static fn ($field): bool => !in_array($field, $table->columnWriteDisabled, true)
                 ));
             }
         }
@@ -88,7 +88,7 @@ final class RecordPayloadExtractor
             $pk = ($tableSchema instanceof RecordTableType && !empty($tableSchema->primaryKey))
                 ? $tableSchema->primaryKey
                 : 'id';
-            $fields = array_values(array_filter($fields, static fn($field): bool => $field !== $pk));
+            $fields = array_values(array_filter($fields, static fn ($field): bool => $field !== $pk));
         }
 
         // Track which fields have column defaults so we can fill them later

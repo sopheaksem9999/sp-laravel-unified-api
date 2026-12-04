@@ -226,7 +226,7 @@ class AttachmentArchitectureSafetyTest extends TestCase
     /** @test */
     public function link_to_record_can_use_opt_in_record_authorizer(): void
     {
-        Config::set('attachments.access.record_authorizer', static fn(): bool => false);
+        Config::set('attachments.access.record_authorizer', static fn (): bool => false);
 
         $attachmentId = Str::uuid()->toString();
         DB::table('sp_attachments')->insert($this->attachmentRow([
@@ -255,7 +255,7 @@ class AttachmentArchitectureSafetyTest extends TestCase
             DB::table('sp_attachments')->insert($this->attachmentRow(['id' => $id]));
         }
 
-        $link = static fn(array $body): JsonResponse => (new AttachmentUploadController())->linkToRecord(
+        $link = static fn (array $body): JsonResponse => (new AttachmentUploadController())->linkToRecord(
             Request::create('/attachments/record/users/user-1', 'POST', $body),
             'users',
             'user-1'
@@ -312,7 +312,7 @@ class AttachmentArchitectureSafetyTest extends TestCase
     public function embedded_urls_drop_the_rpc_segment_only_when_the_prefix_is_empty(): void
     {
         Config::set('attachments.url_strategy', 'api');
-        $urls = static fn(): array => app(AttachmentUrlService::class)->appendUrls(['id' => 'att-1', 'visibility' => 'private', 'disk' => 'local', 'path' => 'p/f.txt']);
+        $urls = static fn (): array => app(AttachmentUrlService::class)->appendUrls(['id' => 'att-1', 'visibility' => 'private', 'disk' => 'local', 'path' => 'p/f.txt']);
 
         $this->assertStringEndsWith('/api/sp_attachments/rpc/att-1/view', $urls()['url']);
         $this->assertStringEndsWith('/api/sp_attachments/rpc/att-1/download', $urls()['download_url']);

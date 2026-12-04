@@ -118,4 +118,3 @@ class RecordTablePermissionTypeTest extends TestCase
         $this->assertSame($typedPerms, $table->permissionsType);
     }
 }
-

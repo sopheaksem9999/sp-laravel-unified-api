@@ -212,6 +212,6 @@ class RecordToolsTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('laravel/ai');
 
-        RecordTools::assertInstalled(static fn(): bool => false);
+        RecordTools::assertInstalled(static fn (): bool => false);
     }
 }

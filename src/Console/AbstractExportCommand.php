@@ -155,7 +155,7 @@ abstract class AbstractExportCommand extends Command
         }
 
         $available = $this->collectSpecTags($spec);
-        $invalid = array_values(array_filter($regenKeys, static fn(string $k): bool => ! isset($available[strtolower($k)])));
+        $invalid = array_values(array_filter($regenKeys, static fn (string $k): bool => ! isset($available[strtolower($k)])));
 
         if ($invalid !== []) {
             $this->error('Invalid --regen value(s): ' . implode(', ', $invalid));

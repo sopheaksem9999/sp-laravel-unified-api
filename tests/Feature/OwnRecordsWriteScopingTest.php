@@ -143,7 +143,7 @@ class OwnRecordsWriteScopingTest extends TestCase
 
     protected function actAs(int $id): static
     {
-        $user = new class extends Authenticatable {
+        $user = new class () extends Authenticatable {
             protected $table = 'users';
 
             public $timestamps = false;

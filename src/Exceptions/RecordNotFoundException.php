@@ -6,4 +6,6 @@ namespace Sopheak\Core\Exceptions;
 
 use RuntimeException;
 
-class RecordNotFoundException extends RuntimeException {}
+class RecordNotFoundException extends RuntimeException
+{
+}

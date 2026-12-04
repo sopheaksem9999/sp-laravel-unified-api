@@ -103,7 +103,7 @@ trait HasBulkOperations
                 return $tenantError;
             }
 
-            $result = NestedWriteAuthorizer::enforce(fn(): array => $this->recordService->bulkRecord($request, $table, $tenantId, $legacyAction));
+            $result = NestedWriteAuthorizer::enforce(fn (): array => $this->recordService->bulkRecord($request, $table, $tenantId, $legacyAction));
 
             return RecordApiResponseService::successWrapped($result['data'], $result['meta']);
         } catch (RecordNotFoundException $e) {
@@ -507,7 +507,7 @@ trait HasBulkOperations
             $idsToDelete = array_unique($idsToDelete);
 
             if ($request->boolean('async') || $request->header('X-Async-Process')) {
-                $formattedItems = array_map(fn($id): array => [$pk => $id], $idsToDelete);
+                $formattedItems = array_map(fn ($id): array => [$pk => $id], $idsToDelete);
                 return $this->dispatchAsyncBulk($request, $table, 'delete', $formattedItems, $tenantId);
             }
 

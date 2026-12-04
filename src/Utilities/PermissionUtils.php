@@ -217,7 +217,7 @@ class PermissionUtils
                 if (str_contains($action, $permissionPrefix)) {
                     // For actions like 'viewOnlyCreateBy', 'updateStatus', etc.
                     return array_map(
-                        static fn(string $resource): string => $action . $permissionPrefix . $resource,
+                        static fn (string $resource): string => $action . $permissionPrefix . $resource,
                         $resources
                     );
                 }
@@ -228,7 +228,7 @@ class PermissionUtils
         }
 
         return array_map(
-            static fn(string $resource): string => $verb . $permissionPrefix . $resource,
+            static fn (string $resource): string => $verb . $permissionPrefix . $resource,
             $resources
         );
     }

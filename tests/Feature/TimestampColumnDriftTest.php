@@ -147,7 +147,7 @@ class TimestampColumnDriftTest extends TestCase
         $this->user->name = 'Admin';
         $this->user->email = 'admin@example.com';
 
-        Gate::before(fn(): bool => true);
+        Gate::before(fn (): bool => true);
 
         SchemaRegistryUtils::refresh();
         QueryBuilderFiltersUtils::clearColumnCache();

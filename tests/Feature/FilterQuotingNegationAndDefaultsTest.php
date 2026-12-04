@@ -128,7 +128,7 @@ class FilterQuotingNegationAndDefaultsTest extends TestCase
 
     public function test_per_page_defaults_to_the_documented_page_size(): void
     {
-        DB::table('fq_rows')->insert(array_map(static fn(int $i): array => ['name' => 'row' . $i, 'amount' => $i, 'day' => '2026-06-01'], range(1, 30)));
+        DB::table('fq_rows')->insert(array_map(static fn (int $i): array => ['name' => 'row' . $i, 'amount' => $i, 'day' => '2026-06-01'], range(1, 30)));
 
         $this->assertCount(25, $this->getJson('/api/fq_rows?page=1')->assertOk()->json('data'));
         $this->assertCount(25, $this->getJson('/api/fq_rows?cursor=0&direction=next')->assertOk()->json('data'));

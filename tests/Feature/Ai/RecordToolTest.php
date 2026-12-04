@@ -47,7 +47,7 @@ class RecordToolTest extends TestCase
         $this->buildGuidanceFixture();
         $this->requireAuth();
 
-        Gate::before(fn($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
         $this->actingAs(new GenericUser(['id' => 5, 'name' => 'u']), 'api');
     }
 

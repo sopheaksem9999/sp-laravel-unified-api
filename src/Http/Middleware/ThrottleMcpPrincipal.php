@@ -20,7 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ThrottleMcpPrincipal
 {
-    public function __construct(private RateLimiter $limiter) {}
+    public function __construct(private RateLimiter $limiter)
+    {
+    }
 
     public function handle(Request $request, Closure $next): Response
     {

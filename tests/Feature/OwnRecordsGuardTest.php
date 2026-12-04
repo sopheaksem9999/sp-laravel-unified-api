@@ -77,7 +77,7 @@ class OwnRecordsGuardTest extends TestCase
         QueryBuilderFiltersUtils::clearColumnCache();
 
         // Everyone may do everything; only OWNER is restricted to own rows.
-        Gate::before(fn($user, string $ability): bool => !str_starts_with($ability, 'viewOwn:') || self::OWNER === (int) $user->id);
+        Gate::before(fn ($user, string $ability): bool => !str_starts_with($ability, 'viewOwn:') || self::OWNER === (int) $user->id);
     }
 
     private function user(int $id): GenericUser

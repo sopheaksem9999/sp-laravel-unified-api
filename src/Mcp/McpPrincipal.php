@@ -35,7 +35,9 @@ final readonly class McpPrincipal
     /**
      * @param list<string> $scopes
      */
-    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null) {}
+    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null)
+    {
+    }
 
     /**
      * The principal of the current request, or null when the app attached none.

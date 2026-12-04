@@ -35,5 +35,6 @@ class RecordGlobalFunction
         /** Publish the function as an MCP / AI SDK tool (opt-in). */
         public readonly bool $mcp = false,
         public readonly ?string $mcpDescription = null,
-    ) {}
+    ) {
+    }
 }

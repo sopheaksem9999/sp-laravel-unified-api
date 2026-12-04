@@ -261,7 +261,7 @@ class ConfigCacheCommandsTest extends TestCase
      */
     private function removeCreatedPaths(): void
     {
-        usort($this->created, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
+        usort($this->created, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
 
         foreach ($this->created as $path) {
             if (File::isDirectory($path)) {

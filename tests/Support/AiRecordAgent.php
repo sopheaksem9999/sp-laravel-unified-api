@@ -26,7 +26,9 @@ final class AiRecordAgent implements Agent, Conversational, HasTools
     /**
      * @param iterable<mixed> $recordTools
      */
-    public function __construct(private iterable $recordTools = []) {}
+    public function __construct(private iterable $recordTools = [])
+    {
+    }
 
     public function instructions(): string
     {

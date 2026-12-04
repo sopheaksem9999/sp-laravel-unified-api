@@ -83,7 +83,7 @@ class McpPrincipalScopesTest extends TestCase
         $this->assertNotContains('update_scope_items', $names);
         $this->assertNotContains('delete_scope_items', $names);
 
-        $this->assertForbidden(fn(): ToolResult => (new ToolExecutor())->call('create_scope_items', ['payload' => ['name' => 'a']]));
+        $this->assertForbidden(fn (): ToolResult => (new ToolExecutor())->call('create_scope_items', ['payload' => ['name' => 'a']]));
         $this->assertFalse((new ToolExecutor())->call('list_scope_items', [])->isError);
     }
 
@@ -103,8 +103,8 @@ class McpPrincipalScopesTest extends TestCase
         $this->actAs(new McpPrincipal(scopes: ['something:else']));
 
         $this->assertSame([], $this->listedNames());
-        $this->assertForbidden(fn(): ToolResult => (new ToolExecutor())->call('list_scope_items', []));
-        $this->assertForbidden(fn(): ToolResult => (new ToolExecutor())->call('sp_api_list_endpoints', []));
+        $this->assertForbidden(fn (): ToolResult => (new ToolExecutor())->call('list_scope_items', []));
+        $this->assertForbidden(fn (): ToolResult => (new ToolExecutor())->call('sp_api_list_endpoints', []));
     }
 
     public function test_the_scope_names_are_configurable(): void
@@ -122,7 +122,7 @@ class McpPrincipalScopesTest extends TestCase
         $this->actAs(new McpPrincipal(scopes: ['something:else']));
 
         $this->assertSame([], array_column((new ToolCatalog())->resources(), 'uri'), 'no scope, no resources');
-        $this->assertForbidden(fn(): array => (new ToolExecutor())->readResource('schema://scope_items'));
+        $this->assertForbidden(fn (): array => (new ToolExecutor())->readResource('schema://scope_items'));
 
         $this->actAs(new McpPrincipal(scopes: ['mcp:read']));
 
@@ -200,7 +200,7 @@ class McpPrincipalScopesTest extends TestCase
      */
     private function listedNames(): array
     {
-        return array_map(static fn(ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->tools(false));
+        return array_map(static fn (ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->tools(false));
     }
 
     private function actAs(McpPrincipal $principal): void
@@ -226,6 +226,6 @@ class McpPrincipalScopesTest extends TestCase
             $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(scopes: ['mcp:read'], rateLimitKey: $key));
         }
 
-        return $middleware->handle($request, static fn(Request $r): Response => response()->json(['ok' => true]));
+        return $middleware->handle($request, static fn (Request $r): Response => response()->json(['ok' => true]));
     }
 }

@@ -78,19 +78,19 @@ class RecordSchemaTypeTest extends TestCase
     public static function invalidSchemas(): array
     {
         return [
-            'required not declared' => [fn(): S => S::object(['a' => S::string()], ['b']), 'not declared: b'],
-            'properties on a string' => [fn(): S => new S(T::STRING, properties: ['a' => S::string()]), 'only to object'],
-            'array without items' => [fn(): S => new S(T::ARRAY), 'needs items'],
-            'items on an object' => [fn(): S => new S(T::OBJECT, items: S::string()), 'only to array'],
-            'uuid format on integer' => [fn(): S => new S(T::INTEGER, format: F::UUID), 'does not apply to integer'],
-            'int64 format on string' => [fn(): S => new S(T::STRING, format: F::INT64), 'does not apply to string'],
-            'maxLength on integer' => [fn(): S => new S(T::INTEGER, maxLength: 3), 'only to string'],
-            'minimum on string' => [fn(): S => new S(T::STRING, minimum: 1), 'only to integer and number'],
-            'enum value of the wrong type' => [fn(): S => new S(T::INTEGER, enum: ['1']), 'is not a integer'],
-            'empty enum' => [fn(): S => new S(T::STRING, enum: []), 'cannot be empty'],
-            'bad pattern' => [fn(): S => new S(T::STRING, pattern: '(unclosed'), 'not a valid regular expression'],
-            'readOnly and writeOnly' => [fn(): S => new S(T::STRING, readOnly: true, writeOnly: true), 'both readOnly and writeOnly'],
-            'unnamed property' => [fn(): S => S::object([S::string()]), 'keyed by name'],
+            'required not declared' => [fn (): S => S::object(['a' => S::string()], ['b']), 'not declared: b'],
+            'properties on a string' => [fn (): S => new S(T::STRING, properties: ['a' => S::string()]), 'only to object'],
+            'array without items' => [fn (): S => new S(T::ARRAY), 'needs items'],
+            'items on an object' => [fn (): S => new S(T::OBJECT, items: S::string()), 'only to array'],
+            'uuid format on integer' => [fn (): S => new S(T::INTEGER, format: F::UUID), 'does not apply to integer'],
+            'int64 format on string' => [fn (): S => new S(T::STRING, format: F::INT64), 'does not apply to string'],
+            'maxLength on integer' => [fn (): S => new S(T::INTEGER, maxLength: 3), 'only to string'],
+            'minimum on string' => [fn (): S => new S(T::STRING, minimum: 1), 'only to integer and number'],
+            'enum value of the wrong type' => [fn (): S => new S(T::INTEGER, enum: ['1']), 'is not a integer'],
+            'empty enum' => [fn (): S => new S(T::STRING, enum: []), 'cannot be empty'],
+            'bad pattern' => [fn (): S => new S(T::STRING, pattern: '(unclosed'), 'not a valid regular expression'],
+            'readOnly and writeOnly' => [fn (): S => new S(T::STRING, readOnly: true, writeOnly: true), 'both readOnly and writeOnly'],
+            'unnamed property' => [fn (): S => S::object([S::string()]), 'keyed by name'],
         ];
     }
 

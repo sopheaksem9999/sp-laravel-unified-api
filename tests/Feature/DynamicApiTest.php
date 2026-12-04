@@ -57,11 +57,11 @@ class DynamicApiTest extends TestCase
                     write: true
                 ),
                 relationships: [],
-                createValidator: fn(Request $request, ?int $id = null): ValidatorContract => Validator::make($request->all(), [
+                createValidator: fn (Request $request, ?int $id = null): ValidatorContract => Validator::make($request->all(), [
                     'name' => 'required|string|max:255',
                     'email' => 'required|email',
                 ]),
-                updateValidator: fn(Request $request, ?int $id = null): ValidatorContract => Validator::make($request->all(), [
+                updateValidator: fn (Request $request, ?int $id = null): ValidatorContract => Validator::make($request->all(), [
                     'name' => 'sometimes|required|string|max:255',
                     'email' => 'sometimes|required|email',
                 ]),

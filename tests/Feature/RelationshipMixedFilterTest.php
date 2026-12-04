@@ -133,7 +133,7 @@ class RelationshipMixedFilterTest extends TestCase
 
         // Check loaded roles (unfiltered in select)
         $this->assertCount(2, $user->roles);
-        $roleNames = array_map(fn($r) => $r->name, $user->roles);
+        $roleNames = array_map(fn ($r) => $r->name, $user->roles);
         $this->assertContains('admin', $roleNames);
         $this->assertContains('user', $roleNames);
     }

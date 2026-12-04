@@ -30,7 +30,8 @@ class RecordTablePublic
     public function __construct(
         public bool $read = false,
         public bool $write = false,
-    ) {}
+    ) {
+    }
 
     /**
      * Handle var_export() for configuration caching.

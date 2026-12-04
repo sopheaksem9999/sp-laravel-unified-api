@@ -39,7 +39,8 @@ class ProcessBulkOperationJob implements ShouldQueue
         protected array $items,
         protected mixed $tenantId,
         protected array $requestContext = []
-    ) {}
+    ) {
+    }
 
     /**
      * Execute the job.
@@ -105,7 +106,7 @@ class ProcessBulkOperationJob implements ShouldQueue
                         }
                     }
 
-                    $request->setUserResolver(fn() => Auth::guard($guard)->user());
+                    $request->setUserResolver(fn () => Auth::guard($guard)->user());
                 } catch (Throwable $e) {
                     Log::warning("ProcessBulkOperationJob: Failed to restore user session: " . $e->getMessage());
                 }
@@ -114,7 +115,7 @@ class ProcessBulkOperationJob implements ShouldQueue
             // Execute Bulk Operation
             // The parent was authorised when the request dispatched this job;
             // its nested children are authorised here, as the restored user.
-            NestedWriteAuthorizer::enforce(fn(): array => $recordService->bulkRecord($request, $this->table, $this->tenantId, $this->operation));
+            NestedWriteAuthorizer::enforce(fn (): array => $recordService->bulkRecord($request, $this->table, $this->tenantId, $this->operation));
         } catch (Throwable $throwable) {
             Log::error("ProcessBulkOperationJob Failed", [
                 'table' => $this->table,

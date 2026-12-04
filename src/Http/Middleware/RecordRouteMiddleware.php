@@ -26,7 +26,7 @@ class RecordRouteMiddleware
         return app(Pipeline::class)
             ->send($request)
             ->through($middlewares)
-            ->then(static fn(Request $pipedRequest): Response => $next($pipedRequest));
+            ->then(static fn (Request $pipedRequest): Response => $next($pipedRequest));
     }
 
     private function resolveMiddlewares(Request $request, string $action): array
@@ -152,8 +152,8 @@ class RecordRouteMiddleware
         }
 
         return array_values(array_filter(
-            array_map(static fn(mixed $middleware): string => is_string($middleware) ? trim($middleware) : '', $middlewares),
-            static fn(string $middleware): bool => '' !== $middleware
+            array_map(static fn (mixed $middleware): string => is_string($middleware) ? trim($middleware) : '', $middlewares),
+            static fn (string $middleware): bool => '' !== $middleware
         ));
     }
 

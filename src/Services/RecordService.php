@@ -507,7 +507,7 @@ class RecordService
         // need every row queried back. This is a trade-off for bulk performance. Realtime clients
         // still hear about it through one batched `upserted` event carrying the match keys.
         $keys = array_map(
-            static fn(array $item): array => array_intersect_key($item, array_flip($matchOn)),
+            static fn (array $item): array => array_intersect_key($item, array_flip($matchOn)),
             $preparedItems
         );
         $this->fireBroadcastEvent($table, 'upsert', [
@@ -848,7 +848,7 @@ class RecordService
 
         if (array_is_list($data) && !empty($data)) {
             /** @var array<string, mixed> */
-            return array_map(static fn($item): mixed => (is_array($item) || is_object($item)) ? self::stripHiddenColumns($item, $tableSchema) : $item, $data);
+            return array_map(static fn ($item): mixed => (is_array($item) || is_object($item)) ? self::stripHiddenColumns($item, $tableSchema) : $item, $data);
         }
 
         $tableName = $tableSchema?->table;
@@ -1480,7 +1480,7 @@ class RecordService
     {
         $after = $request->query->all();
         $raw = QueryBuilderFiltersUtils::parseQueryStringPreservingDots((string) $request->server->get('QUERY_STRING', ''));
-        $bagKey = static fn(string $key): string => str_replace(['.', ' '], '_', $key);
+        $bagKey = static fn (string $key): string => str_replace(['.', ' '], '_', $key);
 
         // Only what the hooks changed: a key they removed, one they set or changed.
         // A key that was already missing from (or only in) the bag before the hooks
@@ -1587,7 +1587,7 @@ class RecordService
 
         try {
             // Trigger code is the app's own: its nested writes are trusted.
-            $result = NestedWriteAuthorizer::trusted(fn(): mixed => call_user_func_array([$className, $method], $params));
+            $result = NestedWriteAuthorizer::trusted(fn (): mixed => call_user_func_array([$className, $method], $params));
             if ($result instanceof JsonResponse) {
                 throw new HttpResponseException($this->normalizeTriggerResponse($result));
             }
@@ -2647,7 +2647,7 @@ class RecordService
                         ? array_values(array_diff($mainCols, $attributeKeys))
                         : $mainCols;
                     if ([] !== $dbMainCols) {
-                        $prefixedCols = array_map(fn($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
+                        $prefixedCols = array_map(fn ($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
                         $optimizedBuilder->select($prefixedCols);
                     } else {
                         $optimizedBuilder->select($actualTableName . '.*');
@@ -2861,7 +2861,7 @@ class RecordService
         $recordData = self::stripHiddenColumns($recordData, $tableSchema);
 
         // Listeners are the app's own code: their nested writes are trusted.
-        NestedWriteAuthorizer::trusted(fn(): mixed => RecordCreated::dispatch($table, $recordData, $result['id'], $auditContext));
+        NestedWriteAuthorizer::trusted(fn (): mixed => RecordCreated::dispatch($table, $recordData, $result['id'], $auditContext));
 
         return $record;
     }
@@ -2941,7 +2941,7 @@ class RecordService
         $oldPayload = self::stripHiddenColumns($oldPayload, $tableSchema);
         $newRecordData = self::stripHiddenColumns($newRecordData, $tableSchema);
 
-        NestedWriteAuthorizer::trusted(fn(): mixed => RecordUpdated::dispatch($table, $oldPayload, $newRecordData, $id, $auditContext));
+        NestedWriteAuthorizer::trusted(fn (): mixed => RecordUpdated::dispatch($table, $oldPayload, $newRecordData, $id, $auditContext));
 
         return $newRecord;
     }
@@ -2998,7 +2998,7 @@ class RecordService
         $tableSchema = SchemaRegistryUtils::getTable($table);
         $oldPayload = self::stripHiddenColumns($oldPayload, $tableSchema);
 
-        NestedWriteAuthorizer::trusted(fn(): mixed => RecordDeleted::dispatch($table, $oldPayload, $id, $auditContext));
+        NestedWriteAuthorizer::trusted(fn (): mixed => RecordDeleted::dispatch($table, $oldPayload, $id, $auditContext));
 
         return $record;
     }
@@ -3341,7 +3341,7 @@ class RecordService
                         ? array_values(array_diff($mainCols, $attributeKeys))
                         : $mainCols;
                     if ([] !== $dbMainCols) {
-                        $prefixedCols = array_map(fn($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
+                        $prefixedCols = array_map(fn ($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
                         $optimizedBuilder->select($prefixedCols);
                     } else {
                         $optimizedBuilder->select($actualTableName . '.*');
@@ -3537,7 +3537,7 @@ class RecordService
             if ($useSubqueryOptimization && [] !== $includes) {
                 $optimizedBuilder = $this->createReadBuilder($actualTableName);
                 if ([] !== $dbMainCols) {
-                    $prefixedCols = array_map(fn($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
+                    $prefixedCols = array_map(fn ($col): string => '*' === $col ? $actualTableName . '.*' : (str_contains($col, '.') ? $col : $actualTableName . '.' . $col), $dbMainCols);
                     $optimizedBuilder->select($prefixedCols);
                 } else {
                     $optimizedBuilder->select($actualTableName . '.*');

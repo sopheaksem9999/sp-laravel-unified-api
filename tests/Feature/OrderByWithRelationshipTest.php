@@ -105,7 +105,7 @@ class OrderByWithRelationshipTest extends TestCase
         $this->assertCount(3, $data);
 
         // Convert to array if objects
-        $titles = array_map(fn($item) => $item->title, $data);
+        $titles = array_map(fn ($item) => $item->title, $data);
 
         // This assertion might fail if the bug exists
         $this->assertEquals(['Post 2', 'Post 3', 'Post 1'], $titles, 'Explicit sort order failed with relationship');
@@ -174,7 +174,7 @@ class OrderByWithRelationshipTest extends TestCase
 
         $this->assertCount(3, $data);
 
-        $titles = array_map(fn($item) => $item->title, $data);
+        $titles = array_map(fn ($item) => $item->title, $data);
 
         // Expected: Post 2, Post 3, Post 1 (Newest first)
         $this->assertEquals(['Post 2', 'Post 3', 'Post 1'], $titles, 'Default sort order failed');

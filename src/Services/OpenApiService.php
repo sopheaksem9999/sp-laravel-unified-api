@@ -1036,14 +1036,14 @@ Accepts an array of IDs or an array of objects with the primary key.
 
         if ([] !== $permissions) {
             $lines[] = '**Permission scope(s):** ' . implode(', ', array_map(
-                static fn(string $scope): string => '`' . $scope . '`',
+                static fn (string $scope): string => '`' . $scope . '`',
                 $permissions
             ));
         }
 
         if ([] !== $middleware) {
             $lines[] = '**Route middleware:** ' . implode(', ', array_map(
-                static fn(string $middleware): string => '`' . $middleware . '`',
+                static fn (string $middleware): string => '`' . $middleware . '`',
                 $middleware
             ));
         }
@@ -1157,10 +1157,10 @@ Accepts an array of IDs or an array of objects with the primary key.
 
         return array_values(array_filter(
             array_map(
-                static fn(mixed $scope): string => is_string($scope) ? trim($scope) : '',
+                static fn (mixed $scope): string => is_string($scope) ? trim($scope) : '',
                 is_array($scopes) ? $scopes : [$scopes]
             ),
-            static fn(string $scope): bool => '' !== $scope
+            static fn (string $scope): bool => '' !== $scope
         ));
     }
 
@@ -1229,8 +1229,8 @@ Accepts an array of IDs or an array of objects with the primary key.
         }
 
         return array_values(array_filter(
-            array_map(static fn(mixed $middleware): string => is_string($middleware) ? trim($middleware) : '', $middlewares),
-            static fn(string $middleware): bool => '' !== $middleware
+            array_map(static fn (mixed $middleware): string => is_string($middleware) ? trim($middleware) : '', $middlewares),
+            static fn (string $middleware): bool => '' !== $middleware
         ));
     }
 
@@ -1507,7 +1507,7 @@ Accepts an array of IDs or an array of objects with the primary key.
                     ],
                     'security' => self::security($config->isAuthWrite),
                 ] : [],
-            ], static fn(mixed $value): bool => [] !== $value);
+            ], static fn (mixed $value): bool => [] !== $value);
 
             if (isset($paths[$basePath]['get'])) {
                 $filterDocumentation = self::filterDocumentation();
@@ -1900,7 +1900,7 @@ Accepts an array of IDs or an array of objects with the primary key.
                     ],
                     'security' => self::security($config->isAuthWrite),
                 ] : [],
-            ], static fn(mixed $value): bool => [] !== $value);
+            ], static fn (mixed $value): bool => [] !== $value);
 
             if (isset($paths[$idPath]['get'])) {
                 $paths[$idPath]['get'] = self::tableOperationDocs($paths[$idPath]['get'], $config, $recordName, 'show', true, $tableConfigSource, $tenantScoped);

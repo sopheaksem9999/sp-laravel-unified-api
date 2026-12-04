@@ -43,7 +43,8 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
         private string $approval = self::APPROVAL_DEFAULT,
         private ?string $reason = null,
         private ?ToolContext $context = null,
-    ) {}
+    ) {
+    }
 
     /**
      * @param list<ToolDefinition> $definitions
@@ -66,16 +67,16 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
         if ($this->isFunctionSet()) {
             $this->assertFunctionNames($actions);
 
-            return $this->with(definitions: array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => in_array($d->function, $actions, true))));
+            return $this->with(definitions: array_values(array_filter($this->definitions, static fn (ToolDefinition $d): bool => in_array($d->function, $actions, true))));
         }
 
         $this->assertActions($actions);
 
-        $kept = array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => in_array($d->action, $actions, true)));
+        $kept = array_values(array_filter($this->definitions, static fn (ToolDefinition $d): bool => in_array($d->action, $actions, true)));
 
-        foreach (array_unique(array_filter(array_map(static fn(ToolDefinition $d): ?string => $d->table, $this->definitions))) as $table) {
+        foreach (array_unique(array_filter(array_map(static fn (ToolDefinition $d): ?string => $d->table, $this->definitions))) as $table) {
             foreach ($actions as $action) {
-                $present = array_filter($kept, static fn(ToolDefinition $d): bool => $d->table === $table && $d->action === $action);
+                $present = array_filter($kept, static fn (ToolDefinition $d): bool => $d->table === $table && $d->action === $action);
                 if ([] === $present) {
                     throw new InvalidArgumentException(sprintf("Action '%s' is not available for table '%s' in this set (its can* flag or an earlier only()/except() excludes it).", $action, $table));
                 }
@@ -93,14 +94,14 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
         if ($this->isFunctionSet()) {
             $this->assertFunctionNames($actions);
 
-            return $this->with(definitions: array_values(array_filter($this->definitions, static fn(ToolDefinition $d): bool => !in_array($d->function, $actions, true))));
+            return $this->with(definitions: array_values(array_filter($this->definitions, static fn (ToolDefinition $d): bool => !in_array($d->function, $actions, true))));
         }
 
         $this->assertActions($actions);
 
         return $this->with(definitions: array_values(array_filter(
             $this->definitions,
-            static fn(ToolDefinition $d): bool => !in_array($d->action, $actions, true),
+            static fn (ToolDefinition $d): bool => !in_array($d->action, $actions, true),
         )));
     }
 
@@ -142,7 +143,7 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
      */
     public function names(): array
     {
-        return array_map(static fn(ToolDefinition $d): string => $d->name, $this->definitions);
+        return array_map(static fn (ToolDefinition $d): string => $d->name, $this->definitions);
     }
 
     /**
@@ -190,7 +191,7 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
     private function isFunctionSet(): bool
     {
         return [] !== $this->definitions
-            && [] === array_filter($this->definitions, static fn(ToolDefinition $d): bool => 'function' !== $d->action);
+            && [] === array_filter($this->definitions, static fn (ToolDefinition $d): bool => 'function' !== $d->action);
     }
 
     /**
@@ -198,7 +199,7 @@ final readonly class RecordToolSet implements Arrayable, Countable, IteratorAggr
      */
     private function assertFunctionNames(array $names): void
     {
-        $available = array_values(array_filter(array_map(static fn(ToolDefinition $d): ?string => $d->function, $this->definitions)));
+        $available = array_values(array_filter(array_map(static fn (ToolDefinition $d): ?string => $d->function, $this->definitions)));
 
         foreach ($names as $name) {
             if (!in_array($name, $available, true)) {

@@ -94,7 +94,7 @@ class McpFollowTheHintTest extends TestCase
 
         $this->putJson('/api/invoices/1', ['tags' => $ids])->assertSuccessful();
 
-        $this->assertSame([1, 3, 5], DB::table('invoice_tag')->where('invoice_id', 1)->orderBy('tag_id')->pluck('tag_id')->map(static fn($v): int => (int) $v)->all());
+        $this->assertSame([1, 3, 5], DB::table('invoice_tag')->where('invoice_id', 1)->orderBy('tag_id')->pluck('tag_id')->map(static fn ($v): int => (int) $v)->all());
     }
 
     public function test_the_cursor_recipe_in_the_guidance_really_pages(): void
@@ -110,7 +110,7 @@ class McpFollowTheHintTest extends TestCase
         $first = $this->getJson('/api/invoices?cursor=&direction=next&per_page=2&sortby=id&order=asc')->assertOk();
         $second = $this->getJson('/api/invoices?' . http_build_query(['cursor' => $first->json('meta.cursor'), 'direction' => 'next', 'per_page' => 2, 'sortby' => 'id', 'order' => 'asc']))->assertOk();
 
-        $ids = fn($response): array => array_column($response->json('data'), 'id');
+        $ids = fn ($response): array => array_column($response->json('data'), 'id');
         $this->assertSame([1, 2], $ids($first));
         $this->assertSame([3, 4], $ids($second), 'following meta.cursor returns the next page');
     }

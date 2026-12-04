@@ -16,5 +16,6 @@ readonly class RecordUpdated
         public array $newPayload,
         public int|string $id,
         public array $auditContext = []
-    ) {}
+    ) {
+    }
 }

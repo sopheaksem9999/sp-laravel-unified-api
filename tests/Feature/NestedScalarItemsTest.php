@@ -103,7 +103,7 @@ class NestedScalarItemsTest extends TestCase
 
         $this->assertSame(
             [$a, $b],
-            DB::table('note_tag')->where('note_id', $noteId)->orderBy('tag_id')->pluck('tag_id')->map(static fn($v): int => (int) $v)->all(),
+            DB::table('note_tag')->where('note_id', $noteId)->orderBy('tag_id')->pluck('tag_id')->map(static fn ($v): int => (int) $v)->all(),
         );
     }
 

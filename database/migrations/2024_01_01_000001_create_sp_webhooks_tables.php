@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 use Sopheak\Core\Database\MigrationIdHelper;
 use Sopheak\Core\Services\RecordConfigService;
 
-return new class extends Migration {
+return new class () extends Migration {
     public function up(): void
     {
         $tenantColumn = RecordConfigService::tenantColumn();

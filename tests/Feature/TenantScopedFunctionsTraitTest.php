@@ -43,7 +43,7 @@ class ScopeNotesFunctions
 
         return array_values(array_filter(
             self::NOTES,
-            fn(array $note): bool => $note['id'] === (int) $request->input('id') && (!$byTenant || $note['tenant'] === $tenant),
+            fn (array $note): bool => $note['id'] === (int) $request->input('id') && (!$byTenant || $note['tenant'] === $tenant),
         ));
     }
 }
@@ -93,7 +93,7 @@ class TenantScopedFunctionsTraitTest extends TestCase
     public function test_a_function_that_answers_only_its_own_tenant_passes(): void
     {
         $this->assertFunctionsAreTenantScoped(
-            fn(array $endpoint): ?array => 'scope_notes.scoped' === $endpoint['name'] ? ['id' => 2] : null,
+            fn (array $endpoint): ?array => 'scope_notes.scoped' === $endpoint['name'] ? ['id' => 2] : null,
             ['X-Tenant-ID' => 'a'],
         );
     }
@@ -102,7 +102,7 @@ class TenantScopedFunctionsTraitTest extends TestCase
     {
         try {
             $this->assertFunctionsAreTenantScoped(
-                fn(array $endpoint): ?array => 'scope_notes.leaky' === $endpoint['name'] ? ['id' => 2] : null,
+                fn (array $endpoint): ?array => 'scope_notes.leaky' === $endpoint['name'] ? ['id' => 2] : null,
                 ['X-Tenant-ID' => 'a'],
             );
         } catch (AssertionFailedError $assertionFailedError) {
@@ -126,7 +126,7 @@ class TenantScopedFunctionsTraitTest extends TestCase
     public function test_skipping_every_function_is_a_failure_not_a_pass(): void
     {
         try {
-            $this->assertFunctionsAreTenantScoped(fn(array $endpoint): ?array => null);
+            $this->assertFunctionsAreTenantScoped(fn (array $endpoint): ?array => null);
         } catch (AssertionFailedError $assertionFailedError) {
             $this->assertStringContainsString('no function was exercised', $assertionFailedError->getMessage());
 

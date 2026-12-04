@@ -67,8 +67,8 @@ class SyncRecordColumnsEnumGenerationTest extends TestCase
         $this->assertFileExists($file);
         require $file;
 
-        $this->assertSame(['REQUESTED', 'IN_PROGRESS', 'CLIENT_CANCELED', 'V_2FA', 'IT_S'], array_map(static fn($c) => $c->name, $class::cases()));
-        $this->assertSame(['requested', 'in-progress', 'client_canceled', '2fa', "it's"], array_map(static fn($c) => $c->value, $class::cases()));
+        $this->assertSame(['REQUESTED', 'IN_PROGRESS', 'CLIENT_CANCELED', 'V_2FA', 'IT_S'], array_map(static fn ($c) => $c->name, $class::cases()));
+        $this->assertSame(['requested', 'in-progress', 'client_canceled', '2fa', "it's"], array_map(static fn ($c) => $c->value, $class::cases()));
 
         $table = new RecordTableType(table: 'bookings', columns: ['status' => new RecordColumnType(type: T::ENUM, enum: $class)]);
         $this->assertSame(['requested', 'in-progress', 'client_canceled', '2fa', "it's"], $table->columns['status']['enum']);
@@ -97,7 +97,7 @@ class SyncRecordColumnsEnumGenerationTest extends TestCase
         $class = $this->ensure($this->command(), 'items', 'kind', ['a-b', 'a_b', '']);
         require $this->dir . '/ItemKind.php';
 
-        $this->assertSame(['A_B', 'A_B_2', 'EMPTY'], array_map(static fn($c) => $c->name, $class::cases()));
+        $this->assertSame(['A_B', 'A_B_2', 'EMPTY'], array_map(static fn ($c) => $c->name, $class::cases()));
     }
 
     public function test_the_config_writes_the_enum_class_and_imports_it(): void

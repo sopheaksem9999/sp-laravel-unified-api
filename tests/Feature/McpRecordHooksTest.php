@@ -230,7 +230,7 @@ class McpRecordHooksTest extends TestCase
     private function registerTables(?RecordTableTriggerType $beforeRead = null, array $relationships = [], array $extraTables = [], array $overrides = []): void
     {
         $public = new RecordTablePublic(read: true, write: true);
-        $hook = static fn(string $method): RecordTableTriggerType => new RecordTableTriggerType(McpHookSpy::class, $method);
+        $hook = static fn (string $method): RecordTableTriggerType => new RecordTableTriggerType(McpHookSpy::class, $method);
 
         $notes = $overrides + [
             'table' => 'notes',

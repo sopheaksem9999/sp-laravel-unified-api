@@ -23,5 +23,6 @@ class ExportRequest
         public readonly ?string $bodyJson = null,
         public readonly bool $requiresAuth = true,
         public readonly bool $isLoginRequest = false,
-    ) {}
+    ) {
+    }
 }

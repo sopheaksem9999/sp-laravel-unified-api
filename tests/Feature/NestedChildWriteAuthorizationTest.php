@@ -125,7 +125,7 @@ class NestedChildWriteAuthorizationTest extends TestCase
 
         $this->configure();
 
-        Gate::before(fn($user, string $ability): ?bool => in_array($ability, $this->granted, true)
+        Gate::before(fn ($user, string $ability): ?bool => in_array($ability, $this->granted, true)
             && (null === $this->grantedTo || (int) $user->id === $this->grantedTo) ? true : null);
         $this->actingAs(new GenericUser(['id' => 5, 'name' => 'u']), 'api');
     }
@@ -218,7 +218,7 @@ class NestedChildWriteAuthorizationTest extends TestCase
     public function a_super_admin_passes(): void
     {
         $this->granted = ['update:invoice'];
-        Config::set('permissions.super_admin_callback', fn($user): bool => 5 === (int) $user->id);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => 5 === (int) $user->id);
 
         $this->updateInvoice(['items' => [['name' => 'NEW']]])->assertStatus(200);
         $this->assertDatabaseHas('invoice_items', ['name' => 'NEW']);

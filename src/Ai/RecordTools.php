@@ -74,7 +74,7 @@ final class RecordTools
         }
 
         SchemaRegistryUtils::refresh();
-        $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn(mixed $config): bool => $config instanceof RecordTableType));
+        $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn (mixed $config): bool => $config instanceof RecordTableType));
         // The developer picks the functions in code, so `mcp: false` on a table (an MCP switch) does not apply.
         $entries = FunctionTools::entries(honourExposure: false);
 
@@ -84,7 +84,7 @@ final class RecordTools
                 throw new InvalidArgumentException(sprintf("Unknown table '%s'. Registered tables: %s.", $table, implode(', ', $registered)));
             }
 
-            $own = array_filter($entries, static fn(array $entry): bool => $entry['table'] === $table);
+            $own = array_filter($entries, static fn (array $entry): bool => $entry['table'] === $table);
             if ([] === $own) {
                 throw new InvalidArgumentException(sprintf("Table '%s' has no function that opted in with `mcp: true` (path-parameter functions are never offered).", $table));
             }
@@ -158,7 +158,7 @@ final class RecordTools
         }
 
         SchemaRegistryUtils::refresh();
-        $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn(mixed $config): bool => $config instanceof RecordTableType));
+        $registered = array_keys(array_filter(SchemaRegistryUtils::get(), static fn (mixed $config): bool => $config instanceof RecordTableType));
 
         foreach ($tables as $table) {
             if (!in_array($table, $registered, true)) {

@@ -81,11 +81,11 @@ class AuditLogEndpointsTest extends TestCase
         ]);
 
         // Define the gate for testing
-        Gate::define('manage-audit-logs', fn($user): bool => $user->id === 1);
-        Gate::define('view:audit_log', fn($user): bool => $user->id === 1);
-        Gate::define('create:audit_log', fn($user): bool => $user->id === 1);
-        Gate::define('update:audit_log', fn($user): bool => $user->id === 1);
-        Gate::define('delete:audit_log', fn($user): bool => $user->id === 1);
+        Gate::define('manage-audit-logs', fn ($user): bool => $user->id === 1);
+        Gate::define('view:audit_log', fn ($user): bool => $user->id === 1);
+        Gate::define('create:audit_log', fn ($user): bool => $user->id === 1);
+        Gate::define('update:audit_log', fn ($user): bool => $user->id === 1);
+        Gate::define('delete:audit_log', fn ($user): bool => $user->id === 1);
     }
 
     /** @test */

@@ -221,7 +221,7 @@ class TenantScopedIncludesHttpTest extends TestCase
 
     public function test_a_controller_action_on_a_route_with_another_parameter_name_still_refuses(): void
     {
-        Route::get('/custom/owners-feed', fn(Request $request) => app(CoreRecordController::class)->listRecords($request, 'owners'));
+        Route::get('/custom/owners-feed', fn (Request $request) => app(CoreRecordController::class)->listRecords($request, 'owners'));
 
         $this->getJson('/custom/owners-feed?select=*,pets(*)')->assertStatus(422);
     }
@@ -278,7 +278,7 @@ class TenantScopedIncludesHttpTest extends TestCase
         Config::set('record.tables', $tables);
         SchemaRegistryUtils::refresh();
 
-        $pets = fn(string $tenant): array => array_column((array) $this->getJson('/api/owners?select=*,pets(*)', ['X-Tenant-ID' => $tenant])->json('data.0.pets'), 'name');
+        $pets = fn (string $tenant): array => array_column((array) $this->getJson('/api/owners?select=*,pets(*)', ['X-Tenant-ID' => $tenant])->json('data.0.pets'), 'name');
 
         $this->assertSame(['MINE'], $pets('t1'));
         $this->assertSame(['THEIRS'], $pets('t2'), 't2 must not get the response cached for t1');
@@ -347,7 +347,7 @@ class TenantScopedIncludesHttpTest extends TestCase
         });
 
         $this->getJson('/custom/owners-with-pets')->assertStatus(422);
-        $pets = fn(string $tenant): array => array_column((array) $this->getJson('/custom/owners-with-pets', ['X-Tenant-ID' => $tenant])->json('data.0.pets'), 'name');
+        $pets = fn (string $tenant): array => array_column((array) $this->getJson('/custom/owners-with-pets', ['X-Tenant-ID' => $tenant])->json('data.0.pets'), 'name');
         $this->assertSame(['MINE'], $pets('t1'));
         $this->assertSame(['THEIRS'], $pets('t2'), 't2 must not get the response cached for t1');
     }

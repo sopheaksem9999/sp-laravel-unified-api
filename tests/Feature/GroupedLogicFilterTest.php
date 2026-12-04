@@ -57,7 +57,7 @@ class GroupedLogicFilterTest extends TestCase
 
         $response->assertStatus(200);
 
-        $ids = array_map(static fn(array $row): int => (int) ($row['id'] ?? 0), $response->json('data'));
+        $ids = array_map(static fn (array $row): int => (int) ($row['id'] ?? 0), $response->json('data'));
         $this->assertSame([1, 5], $ids);
     }
 
@@ -68,7 +68,7 @@ class GroupedLogicFilterTest extends TestCase
 
         $response->assertStatus(200);
 
-        $ids = array_map(static fn(array $row): int => (int) ($row['id'] ?? 0), $response->json('data'));
+        $ids = array_map(static fn (array $row): int => (int) ($row['id'] ?? 0), $response->json('data'));
         $this->assertSame([5, 6], $ids);
     }
 

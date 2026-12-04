@@ -32,7 +32,7 @@ final class CatalogPrompt extends Prompt
     public function arguments(): array
     {
         return array_map(
-            static fn(array $argument): Argument => new Argument($argument['name'], $argument['description'], (bool) ($argument['required'] ?? false)),
+            static fn (array $argument): Argument => new Argument($argument['name'], $argument['description'], (bool) ($argument['required'] ?? false)),
             $this->prompt->arguments()
         );
     }
@@ -56,7 +56,7 @@ final class CatalogPrompt extends Prompt
         $messages = $this->prompt->messages(array_map(strval(...), array_filter($arguments, is_scalar(...))));
 
         return Response::make(array_map(
-            static fn(array $message): Response => 'assistant' === $message['role']
+            static fn (array $message): Response => 'assistant' === $message['role']
                 ? Response::text($message['text'])->asAssistant()
                 : Response::text($message['text']),
             $messages

@@ -74,7 +74,7 @@ class RecordTablePermissionType implements ArrayAccess
                 return '' === $trimmed ? null : [$trimmed];
             }
 
-            $clean = array_values(array_filter(array_map(strval(...), $val), static fn(string $v): bool => trim($v) !== ''));
+            $clean = array_values(array_filter(array_map(strval(...), $val), static fn (string $v): bool => trim($v) !== ''));
 
             return [] === $clean ? null : $clean;
         };

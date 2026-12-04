@@ -110,7 +110,7 @@ class OwnRecordsAuthorizationModesTest extends TestCase
     /** @test */
     public function a_custom_authorization_handler_granting_view_own_restricts_the_user(): void
     {
-        Config::set('record.authorization', fn($user, string $perm): bool => str_starts_with($perm, 'viewOwn:')
+        Config::set('record.authorization', fn ($user, string $perm): bool => str_starts_with($perm, 'viewOwn:')
             ? (int) $user->id === self::OWNER
             : true);
 
@@ -123,7 +123,7 @@ class OwnRecordsAuthorizationModesTest extends TestCase
     /** @test */
     public function a_custom_authorization_handler_not_granting_view_own_leaves_full_access(): void
     {
-        Config::set('record.authorization', fn($user, string $perm): bool => !str_starts_with($perm, 'viewOwn:'));
+        Config::set('record.authorization', fn ($user, string $perm): bool => !str_starts_with($perm, 'viewOwn:'));
 
         $this->assertSame(['MINE', 'THEIRS'], $this->listedNames(self::OWNER));
     }
@@ -133,8 +133,8 @@ class OwnRecordsAuthorizationModesTest extends TestCase
     {
         // A blanket Gate::before is a common super-admin pattern, and it
         // grants viewOwn:* too. super_admin_callback must win.
-        Gate::before(fn(): bool => true);
-        Config::set('permissions.super_admin_callback', fn($user): bool => (int) $user->id === self::ADMIN);
+        Gate::before(fn (): bool => true);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => (int) $user->id === self::ADMIN);
 
         $this->assertSame(['MINE', 'THEIRS'], $this->listedNames(self::ADMIN));
         $this->assertSame(['MINE'], $this->listedNames(self::OWNER));
@@ -165,7 +165,7 @@ class OwnRecordsAuthorizationModesTest extends TestCase
         // No Gate definitions: only super_admin_callback grants access. The MCP
         // copy of authorizeAction() had no super-admin check, so this was
         // Forbidden over MCP while allowed over HTTP.
-        Config::set('permissions.super_admin_callback', fn($user): bool => (int) $user->id === self::ADMIN);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => (int) $user->id === self::ADMIN);
 
         $response = $this->actAs(self::ADMIN)->postJson('/api/mcp/message', [
             'jsonrpc' => '2.0',
@@ -201,7 +201,7 @@ class OwnRecordsAuthorizationModesTest extends TestCase
         // granted in every mode. An app on the built-in module that granted it
         // via Gate::define must stay restricted.
         $this->grantReadPermissionsViaModule();
-        Gate::define('viewOwn:widget', fn($user): bool => (int) $user->id === self::OWNER);
+        Gate::define('viewOwn:widget', fn ($user): bool => (int) $user->id === self::OWNER);
 
         $this->assertSame(['MINE'], $this->listedNames(self::OWNER));
     }
@@ -209,8 +209,8 @@ class OwnRecordsAuthorizationModesTest extends TestCase
     /** @test */
     public function a_view_own_gate_grant_still_restricts_in_custom_handler_mode(): void
     {
-        Config::set('record.authorization', fn($user, string $perm): bool => !str_starts_with($perm, 'viewOwn:'));
-        Gate::define('viewOwn:widget', fn($user): bool => (int) $user->id === self::OWNER);
+        Config::set('record.authorization', fn ($user, string $perm): bool => !str_starts_with($perm, 'viewOwn:'));
+        Gate::define('viewOwn:widget', fn ($user): bool => (int) $user->id === self::OWNER);
 
         $this->assertSame(['MINE'], $this->listedNames(self::OWNER));
     }
@@ -220,7 +220,7 @@ class OwnRecordsAuthorizationModesTest extends TestCase
     {
         // The handler ignores the permission name and allows any 'read'. The
         // viewOwn question must not arrive disguised as that read check.
-        Config::set('record.authorization', fn($user, string $perm, string $table, string $action): bool => 'read' === $action);
+        Config::set('record.authorization', fn ($user, string $perm, string $table, string $action): bool => 'read' === $action);
 
         $this->assertSame(['MINE', 'THEIRS'], $this->listedNames(self::OWNER));
     }

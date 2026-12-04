@@ -45,7 +45,8 @@ class RecordMutated implements ShouldBroadcast
         public readonly array $record,
         public readonly mixed $tenantId,
         public readonly string $timestamp,
-    ) {}
+    ) {
+    }
 
     /**
      * Broadcast on a private per-tenant channel.

@@ -70,7 +70,7 @@ class SelectParamValidationTest extends TestCase
                     'posts' => new RecordHasManyType(table: 'posts', foreignKey: 'author_id'),
                 ],
                 attributes: [
-                    'display_name' => fn($record): string => (is_array($record) ? ($record['name'] ?? '') : ($record->name ?? '')) . ' (author)',
+                    'display_name' => fn ($record): string => (is_array($record) ? ($record['name'] ?? '') : ($record->name ?? '')) . ' (author)',
                 ],
             ),
             'posts' => new RecordTableType(

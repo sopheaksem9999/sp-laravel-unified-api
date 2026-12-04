@@ -45,10 +45,10 @@ class ProviderWireSchemaTest extends TestCase
         // Newer laravel/ai releases make the Anthropic gateway's mapTool() take the provider as well; the
         // mapping does not use it for a non-strict tool, so a stub is enough. Other gateways take the tool only.
         $parameters = (new ReflectionMethod($gateway, 'mapTool'))->getParameters();
-        $extra = count(array_filter($parameters, static fn(ReflectionParameter $p): bool => !$p->isOptional())) > 1
+        $extra = count(array_filter($parameters, static fn (ReflectionParameter $p): bool => !$p->isOptional())) > 1
             ? [Mockery::mock((string) $parameters[1]->getType())->shouldIgnoreMissing()]
             : [];
-        $mapped = (fn(RecordTool $t, array $extra): array => $this->mapTool($t, ...$extra))->call($gateway, $tool, $extra);
+        $mapped = (fn (RecordTool $t, array $extra): array => $this->mapTool($t, ...$extra))->call($gateway, $tool, $extra);
 
         return $mapped['parameters'] ?? $mapped['input_schema'] ?? $mapped;
     }
@@ -91,7 +91,7 @@ class ProviderWireSchemaTest extends TestCase
         foreach ([...RecordTools::for('invoices'), ...RecordTools::schema()] as $tool) {
             foreach ($gateways as $name => $gateway) {
                 $parameters = $this->wire($gateway, $tool);
-                $empty = array_filter($this->emptyObjects($parameters), static fn(string $path): bool => '(root)' !== $path);
+                $empty = array_filter($this->emptyObjects($parameters), static fn (string $path): bool => '(root)' !== $path);
 
                 $this->assertSame([], array_values($empty), sprintf('%s sends %s an object with no properties', $name, $tool->name()));
             }

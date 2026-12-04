@@ -77,11 +77,11 @@ class UpdatePreservesRecordOwnerTest extends TestCase
 
         // These tests exercise userstamp writes, not authorization: bypass the
         // per-table permission gate that `pmsName` activates.
-        Config::set('permissions.super_admin_callback', fn($user): bool => true);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => true);
 
         SchemaRegistryUtils::refresh();
 
-        $this->admin = (new class extends Authenticatable {
+        $this->admin = (new class () extends Authenticatable {
             protected $table = 'users';
 
             public $timestamps = false;

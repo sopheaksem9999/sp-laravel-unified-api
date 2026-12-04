@@ -92,7 +92,7 @@ PHP;
         $updated = (string) file_get_contents($path);
         unlink($path);
 
-        $names = static fn(string $code): array => (function () use ($code): array {
+        $names = static fn (string $code): array => (function () use ($code): array {
             preg_match_all('/^    ([A-Za-z]+):/m', $code, $m);
 
             return $m[1];

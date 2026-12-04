@@ -47,7 +47,8 @@ class AuditLogJob implements ShouldQueueAfterCommit
         public ?string $subject = null,
         public ?string $recap = null,
         public mixed $tenantId = null,
-    ) {}
+    ) {
+    }
 
     /**
      * Execute the job.

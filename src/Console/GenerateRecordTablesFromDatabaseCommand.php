@@ -149,13 +149,13 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
         if ($driver === 'sqlite') {
             $rows = DB::select("SELECT name AS table_name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
 
-            return array_map(static fn($row): string => (string) $row->table_name, $rows);
+            return array_map(static fn ($row): string => (string) $row->table_name, $rows);
         }
 
         if ($driver === 'pgsql') {
             $rows = DB::select("SELECT tablename AS table_name FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')");
 
-            return array_map(static fn($row): string => (string) $row->table_name, $rows);
+            return array_map(static fn ($row): string => (string) $row->table_name, $rows);
         }
 
         $rows = DB::select('SHOW TABLES');

@@ -26,10 +26,10 @@ class PostmanEmitter implements ApiClientEmitterInterface
                 ['key' => 'authToken', 'value' => ''],
             ],
             'item' => array_map(
-                static fn(ExportFolder $folder): array => [
+                static fn (ExportFolder $folder): array => [
                     'name' => $folder->name,
                     'item' => array_map(
-                        static fn(ExportRequest $req): array => self::renderItem($req, $result->accessTokenKey),
+                        static fn (ExportRequest $req): array => self::renderItem($req, $result->accessTokenKey),
                         $folder->requests,
                     ),
                 ],
@@ -76,7 +76,7 @@ class PostmanEmitter implements ApiClientEmitterInterface
         }
 
         $headers = array_map(
-            static fn(array $h): array => [
+            static fn (array $h): array => [
                 'key' => (string) ($h['name'] ?? ''),
                 'value' => (string) ($h['value'] ?? ''),
             ],
@@ -185,10 +185,10 @@ class PostmanEmitter implements ApiClientEmitterInterface
 
         $pathSegments = $pathPart === '' || $pathPart === '/'
             ? []
-            : array_values(array_filter(explode('/', $pathPart), static fn(string $s): bool => $s !== ''));
+            : array_values(array_filter(explode('/', $pathPart), static fn (string $s): bool => $s !== ''));
 
         $query = array_map(
-            static fn(array $p): array => [
+            static fn (array $p): array => [
                 'key' => (string) ($p['name'] ?? ''),
                 'value' => (string) ($p['value'] ?? ''),
                 'disabled' => ! ($p['enabled'] ?? true),

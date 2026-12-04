@@ -59,7 +59,7 @@ final class SchemaConverter
         self::assertLossless($toolName, $schema, $type->toArray(), '');
 
         /** @var array<string, Type> $properties */
-        $properties = (fn(): array => $this->properties)->call($type);
+        $properties = (fn (): array => $this->properties)->call($type);
 
         return $properties;
     }

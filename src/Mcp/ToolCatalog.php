@@ -97,7 +97,7 @@ final class ToolCatalog
 
         return array_values(array_filter(
             $tools,
-            static fn(ToolDefinition $tool): bool => ToolDefinition::changesData($tool) ? $principal->canWrite() : $principal->canRead()
+            static fn (ToolDefinition $tool): bool => ToolDefinition::changesData($tool) ? $principal->canWrite() : $principal->canRead()
         ));
     }
 
@@ -187,7 +187,7 @@ final class ToolCatalog
             }
 
             // `mcp` / `mcpActions` hide a table, or some of its actions, from agents only.
-            $expose = static fn(string $action): bool => !$honourMcpExposure || McpExposure::allows($config, $action);
+            $expose = static fn (string $action): bool => !$honourMcpExposure || McpExposure::allows($config, $action);
 
             // A table's can* flags switch its HTTP routes off; a tool for an action the
             // table does not allow would bypass that, so it is neither offered nor run.

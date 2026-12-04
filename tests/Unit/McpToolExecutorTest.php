@@ -55,7 +55,7 @@ class McpToolExecutorTest extends TestCase
         SchemaRegistryUtils::refresh();
 
         config(['record.mcp.read_only' => false]);
-        Gate::before(fn($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
         $this->actingAs(new GenericUser(['id' => 5, 'name' => 'u']), 'api');
     }
 

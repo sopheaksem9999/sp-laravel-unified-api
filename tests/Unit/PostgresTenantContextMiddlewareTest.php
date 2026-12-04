@@ -33,7 +33,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET', [], [], [], ['HTTP_X_TENANT_ID' => 'acme']);
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }
@@ -51,8 +51,8 @@ class PostgresTenantContextMiddlewareTest extends TestCase
         $middleware = app(SetPostgresTenantContext::class);
         $request = Request::create('/api/users', 'GET', [], [], [], ['HTTP_X_TENANT_ID' => 'acme']);
 
-        $middleware->handle($request, fn(): ResponseFactory|Response => response('first'));
-        $middleware->handle($request, fn(): ResponseFactory|Response => response('second'));
+        $middleware->handle($request, fn (): ResponseFactory|Response => response('first'));
+        $middleware->handle($request, fn (): ResponseFactory|Response => response('second'));
 
         $stats = $request->attributes->get('record_pgsql_tenant_context_stats');
 
@@ -71,7 +71,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET', [], [], [], ['HTTP_X_TENANT_ID' => 'acme']);
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }
@@ -87,7 +87,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET', [], [], [], ['HTTP_X_TENANT_ID' => 'acme']);
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }
@@ -103,7 +103,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET');
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }
@@ -119,7 +119,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET');
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }
@@ -132,7 +132,7 @@ class PostgresTenantContextMiddlewareTest extends TestCase
 
         $request = Request::create('/api/users', 'GET', [], [], [], ['HTTP_X_TENANT_ID' => 'acme']);
 
-        $response = app(SetPostgresTenantContext::class)->handle($request, fn(): ResponseFactory|Response => response('ok'));
+        $response = app(SetPostgresTenantContext::class)->handle($request, fn (): ResponseFactory|Response => response('ok'));
 
         $this->assertSame('ok', $response->getContent());
     }

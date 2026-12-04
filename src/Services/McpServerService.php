@@ -15,7 +15,9 @@ use Sopheak\Core\Mcp\ToolDefinition;
 
 class McpServerService
 {
-    public function __construct(protected bool $schemaOnly = false) {}
+    public function __construct(protected bool $schemaOnly = false)
+    {
+    }
 
     /**
      * Handle an incoming JSON-RPC request payload.
@@ -127,7 +129,7 @@ class McpServerService
         }
 
         return ['prompts' => array_values(array_map(
-            static fn(McpPrompt $prompt): array => [
+            static fn (McpPrompt $prompt): array => [
                 'name' => $prompt->name(),
                 'description' => $prompt->description(),
                 'arguments' => $prompt->arguments(),
@@ -163,7 +165,7 @@ class McpServerService
         return [
             'description' => $prompt->description(),
             'messages' => array_map(
-                static fn(array $message): array => ['role' => $message['role'], 'content' => ['type' => 'text', 'text' => $message['text']]],
+                static fn (array $message): array => ['role' => $message['role'], 'content' => ['type' => 'text', 'text' => $message['text']]],
                 $prompt->messages(array_map(strval(...), array_filter($arguments, is_scalar(...))))
             ),
         ];
@@ -195,7 +197,7 @@ class McpServerService
     protected function handleToolsList(array $params): array
     {
         return ['tools' => array_map(
-            static fn(ToolDefinition $tool): array => $tool->toWireArray(),
+            static fn (ToolDefinition $tool): array => $tool->toWireArray(),
             (new ToolCatalog())->tools($this->schemaOnly)
         )];
     }

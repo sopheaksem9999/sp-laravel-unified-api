@@ -132,7 +132,7 @@ class RecordSchemaType
      */
     public function toArray(): array
     {
-        $node = static fn(RecordSchemaType|array $schema): array => $schema instanceof self ? $schema->toArray() : $schema;
+        $node = static fn (RecordSchemaType|array $schema): array => $schema instanceof self ? $schema->toArray() : $schema;
 
         $out = ['type' => $this->type->value];
         $optional = [
@@ -160,7 +160,7 @@ class RecordSchemaType
             'writeOnly' => $this->writeOnly ?: null,
         ];
 
-        return $out + array_filter($optional, static fn(mixed $value): bool => null !== $value) + $this->meta;
+        return $out + array_filter($optional, static fn (mixed $value): bool => null !== $value) + $this->meta;
     }
 
     /**

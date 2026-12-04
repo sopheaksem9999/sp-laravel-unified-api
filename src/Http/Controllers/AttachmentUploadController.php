@@ -65,7 +65,7 @@ class AttachmentUploadController extends Controller
             $normalized[] = $this->normalizeRecord($record);
         }
 
-        return array_values(array_filter($normalized, fn(array $record): bool => [] !== $record));
+        return array_values(array_filter($normalized, fn (array $record): bool => [] !== $record));
     }
 
     /**
@@ -96,7 +96,7 @@ class AttachmentUploadController extends Controller
 
         return array_filter(
             $payload,
-            fn(string $column): bool => Schema::hasColumn($table, $column),
+            fn (string $column): bool => Schema::hasColumn($table, $column),
             ARRAY_FILTER_USE_KEY
         );
     }

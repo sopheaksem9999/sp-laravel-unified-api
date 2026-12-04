@@ -23,7 +23,8 @@ class LogRecordAuditListener
 {
     public function __construct(
         protected AuditLogService $auditService
-    ) {}
+    ) {
+    }
 
     public function handle(RecordCreated|RecordUpdated|RecordDeleted $event): void
     {

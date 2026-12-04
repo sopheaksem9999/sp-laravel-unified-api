@@ -66,7 +66,7 @@ class AgentContextTest extends TestCase
 
     public function test_a_queued_style_agent_writes_as_its_user_in_its_tenant(): void
     {
-        Gate::before(static fn($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
+        Gate::before(static fn ($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
         $this->scriptedGateway([$this->createCall(), 'done']);
         $tools = RecordTools::for('invoices')->only(['create'])->withoutApproval()->actingAs($this->user())->forTenant('t1');
 
@@ -80,7 +80,7 @@ class AgentContextTest extends TestCase
 
     public function test_the_process_is_restored_after_the_run(): void
     {
-        Gate::before(static fn($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
+        Gate::before(static fn ($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
         $this->scriptedGateway([$this->createCall(), 'done']);
         $tools = RecordTools::for('invoices')->only(['create'])->withoutApproval()->actingAs($this->user())->forTenant('t1');
 
@@ -131,7 +131,7 @@ class AgentContextTest extends TestCase
 
     public function test_a_serialised_agent_carries_no_user_and_still_runs_as_that_user(): void
     {
-        Gate::before(static fn($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
+        Gate::before(static fn ($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
         $tools = RecordTools::for('invoices')->only(['create'])->withoutApproval()->actingAs($this->user())->forTenant('t1')->toArray();
         $agent = new AiRecordAgent($tools);
 

@@ -94,7 +94,7 @@ class TenantRlsInspector
             [...array_values($tables), self::POLICY_NAME],
         );
 
-        $covered = array_map(static fn(object $row): string => (string) $row->name, $rows);
+        $covered = array_map(static fn (object $row): string => (string) $row->name, $rows);
         sort($covered);
 
         return $covered;

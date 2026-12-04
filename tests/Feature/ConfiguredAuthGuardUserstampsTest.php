@@ -71,7 +71,7 @@ class ConfiguredAuthGuardUserstampsTest extends TestCase
         )]);
         SchemaRegistryUtils::refresh();
 
-        $this->user = (new class extends Authenticatable {
+        $this->user = (new class () extends Authenticatable {
             protected $table = 'users';
 
             public $timestamps = false;

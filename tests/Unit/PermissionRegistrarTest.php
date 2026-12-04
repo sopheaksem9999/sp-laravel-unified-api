@@ -224,7 +224,7 @@ class PermissionRegistrarTest extends TestCase
     {
         Permission::query()->create(['name' => 'view:invoice', 'guard_name' => 'api']);
 
-        $user = new class extends Model {
+        $user = new class () extends Model {
             protected $table = 'users';
 
             public $timestamps = false;

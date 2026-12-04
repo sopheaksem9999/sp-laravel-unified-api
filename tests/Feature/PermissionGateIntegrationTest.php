@@ -63,7 +63,7 @@ class PermissionGateIntegrationTest extends TestCase
         // AuthServiceProvider does — ahead of the package's hook, which is
         // registered once the app has booted.
         $app->booting(static function () use ($app): void {
-            $app->make(GateContract::class)->before(static fn($user, string $ability): ?bool => 'delete:widget' === $ability ? false : null);
+            $app->make(GateContract::class)->before(static fn ($user, string $ability): ?bool => 'delete:widget' === $ability ? false : null);
         });
     }
 
@@ -122,8 +122,8 @@ class PermissionGateIntegrationTest extends TestCase
     private function checksFor(string $ability): array
     {
         return array_map(
-            static fn(array $check): mixed => $check[1],
-            array_values(array_filter($this->gateChecks, static fn(array $check): bool => $check[0] === $ability))
+            static fn (array $check): mixed => $check[1],
+            array_values(array_filter($this->gateChecks, static fn (array $check): bool => $check[0] === $ability))
         );
     }
 
@@ -151,7 +151,7 @@ class PermissionGateIntegrationTest extends TestCase
     /** @test */
     public function can_honours_the_super_admin_callback_for_package_permissions_only(): void
     {
-        Config::set('permissions.super_admin_callback', fn($user): bool => (int) $user->id === self::ADMIN);
+        Config::set('permissions.super_admin_callback', fn ($user): bool => (int) $user->id === self::ADMIN);
         $admin = $this->user(self::ADMIN);
 
         $this->assertTrue($admin->can('view:widget'));
@@ -174,7 +174,7 @@ class PermissionGateIntegrationTest extends TestCase
     /** @test */
     public function the_apps_own_ability_with_the_same_name_is_not_overwritten(): void
     {
-        Gate::define('view:widget', fn($user): bool => (int) $user->id === self::STRANGER);
+        Gate::define('view:widget', fn ($user): bool => (int) $user->id === self::STRANGER);
 
         $this->assertTrue($this->user(self::STRANGER)->can('view:widget'));
         $this->assertTrue($this->user(self::MEMBER)->can('view:widget'));
@@ -183,7 +183,7 @@ class PermissionGateIntegrationTest extends TestCase
     /** @test */
     public function a_user_model_without_has_roles_is_left_to_the_app(): void
     {
-        Gate::define('custom-ability', fn(): bool => true);
+        Gate::define('custom-ability', fn (): bool => true);
         $plain = new GenericUser(['id' => self::MEMBER]);
 
         $this->assertFalse(Gate::forUser($plain)->allows('view:widget'));

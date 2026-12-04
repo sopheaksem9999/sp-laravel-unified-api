@@ -15,5 +15,6 @@ readonly class RecordDeleted
         public array $oldPayload,
         public int|string $id,
         public array $auditContext = []
-    ) {}
+    ) {
+    }
 }

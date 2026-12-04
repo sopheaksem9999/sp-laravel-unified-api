@@ -26,7 +26,8 @@ class ExportResult
         public readonly string $accessTokenKey = 'access_token',
         public readonly array $regenerateTags = [],
         public readonly bool $regenerateAll = false,
-    ) {}
+    ) {
+    }
 
     public function isEmpty(): bool
     {

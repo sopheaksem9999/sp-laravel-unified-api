@@ -92,7 +92,7 @@ class TenantRlsValidationTest extends TestCase
 
     public function test_an_unreachable_database_does_not_crash_validate(): void
     {
-        $this->app->instance(TenantRlsInspector::class, new class extends TenantRlsInspector {
+        $this->app->instance(TenantRlsInspector::class, new class () extends TenantRlsInspector {
             public function isPostgres(): bool
             {
                 return true;
@@ -144,7 +144,9 @@ class TenantRlsValidationTest extends TestCase
              * @param list<string> $tenantTables
              * @param list<string> $covered
              */
-            public function __construct(private readonly bool $postgres, private readonly array $tenantTables, private readonly array $covered) {}
+            public function __construct(private readonly bool $postgres, private readonly array $tenantTables, private readonly array $covered)
+            {
+            }
 
             public function isPostgres(): bool
             {

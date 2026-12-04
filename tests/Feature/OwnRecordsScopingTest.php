@@ -171,7 +171,7 @@ class OwnRecordsScopingTest extends TestCase
     public function view_own_scopes_on_created_by_id_when_present(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:purchase', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:purchase', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('purchases');
         $request = Request::create('/api/purchases', 'GET');
@@ -190,7 +190,7 @@ class OwnRecordsScopingTest extends TestCase
     public function view_own_scopes_on_created_by_as_legacy_fallback(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:task', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:task', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('tasks');
         $request = Request::create('/api/tasks', 'GET');
@@ -206,7 +206,7 @@ class OwnRecordsScopingTest extends TestCase
     public function view_own_skips_scoping_when_neither_owner_column_exists(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:note', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:note', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('notes');
         $request = Request::create('/api/notes', 'GET');
@@ -222,7 +222,7 @@ class OwnRecordsScopingTest extends TestCase
     public function view_own_prefers_explicit_owner_column_over_audit_columns(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:video_purchase', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:video_purchase', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('video_purchases');
         $request = Request::create('/api/video_purchases', 'GET');
@@ -239,7 +239,7 @@ class OwnRecordsScopingTest extends TestCase
     public function view_own_default_order_keeps_audit_column_when_owner_column_is_not_declared(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:order', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:order', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('orders');
         $request = Request::create('/api/orders', 'GET');
@@ -257,7 +257,7 @@ class OwnRecordsScopingTest extends TestCase
         Config::set('record.own_records_owner_columns', ['user_id', 'created_by_id', 'created_by']);
 
         $this->actingAsOwner();
-        Gate::define('viewOwn:order', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:order', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('orders');
         $request = Request::create('/api/orders', 'GET');
@@ -275,7 +275,7 @@ class OwnRecordsScopingTest extends TestCase
         Config::set('record.own_records_owner_columns', ['created_by_id', 'created_by']);
 
         $this->actingAsOwner();
-        Gate::define('viewOwn:video_purchase', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:video_purchase', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('video_purchases');
         $request = Request::create('/api/video_purchases', 'GET');
@@ -289,7 +289,7 @@ class OwnRecordsScopingTest extends TestCase
     public function undeclared_owner_column_falls_back_to_audit_column(): void
     {
         $this->actingAsOwner();
-        Gate::define('viewOwn:ticket', fn($u): bool => (int) $u->id === 42);
+        Gate::define('viewOwn:ticket', fn ($u): bool => (int) $u->id === 42);
 
         $builder = DB::table('tickets');
         $request = Request::create('/api/tickets', 'GET');

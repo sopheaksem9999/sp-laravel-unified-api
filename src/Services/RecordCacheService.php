@@ -178,7 +178,7 @@ class RecordCacheService
             return true;
         }
 
-        $tableNames = array_values(array_filter([$table, $schemaTableName], static fn(?string $value): bool => null !== $value && '' !== $value));
+        $tableNames = array_values(array_filter([$table, $schemaTableName], static fn (?string $value): bool => null !== $value && '' !== $value));
 
         $onlyTables = array_filter(array_map(strval(...), RecordConfigService::cacheAdmissionOnlyTables()));
         if ([] !== $onlyTables && [] === array_intersect($tableNames, $onlyTables)) {

@@ -93,7 +93,7 @@ class AuditLogQueuedRequestContextTest extends TestCase
         ]);
         SchemaRegistryUtils::refresh();
 
-        Gate::before(fn(): bool => true);
+        Gate::before(fn (): bool => true);
     }
 
     /**

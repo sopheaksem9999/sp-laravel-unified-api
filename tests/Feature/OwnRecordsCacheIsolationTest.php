@@ -152,6 +152,6 @@ class OwnRecordsCacheFunctionHandler
     {
         $rows = (array) (RecordService::executeGetByFilter('widgets', [])['data'] ?? []);
 
-        return array_values(array_map(fn($row): string => (string) (is_array($row) ? $row['name'] : $row->name), $rows));
+        return array_values(array_map(fn ($row): string => (string) (is_array($row) ? $row['name'] : $row->name), $rows));
     }
 }

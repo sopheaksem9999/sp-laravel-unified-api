@@ -11,7 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class McpHttpController extends Controller
 {
-    public function __construct(protected McpServerService $mcpService) {}
+    public function __construct(protected McpServerService $mcpService)
+    {
+    }
 
     public function handlePost(Request $request)
     {

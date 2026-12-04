@@ -142,7 +142,7 @@ class RecordColumnType
             /** @var class-string<BackedEnum> $class */
             $class = $this->enum;
 
-            return array_map(static fn(BackedEnum $case): string|int => $case->value, $class::cases());
+            return array_map(static fn (BackedEnum $case): string|int => $case->value, $class::cases());
         }
 
         return array_values($this->enum ?? []);
@@ -242,7 +242,7 @@ class RecordColumnType
         }
 
         if (null !== $column->nativeType && ($isUserDefined || 'array' === $lowerType)) {
-            $column->meta += array_filter(['udt_name' => $udtName, 'udt_schema' => $udtSchema], static fn(mixed $v): bool => null !== $v);
+            $column->meta += array_filter(['udt_name' => $udtName, 'udt_schema' => $udtSchema], static fn (mixed $v): bool => null !== $v);
         }
 
         return $column;
@@ -306,7 +306,7 @@ class RecordColumnType
             'example' => $this->example,
         ];
 
-        return $out + array_filter($optional, static fn(mixed $value): bool => null !== $value) + $this->meta;
+        return $out + array_filter($optional, static fn (mixed $value): bool => null !== $value) + $this->meta;
     }
 
     /**

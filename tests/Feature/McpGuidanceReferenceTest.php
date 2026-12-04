@@ -142,7 +142,7 @@ class McpGuidanceReferenceTest extends TestCase
 
     public function test_rate_limits_follow_the_registered_limiters(): void
     {
-        RateLimiter::for('api-writes', fn() => Limit::perMinute(7));
+        RateLimiter::for('api-writes', fn () => Limit::perMinute(7));
 
         $limits = $this->guidance()['rateLimits'];
 
@@ -223,7 +223,7 @@ class McpGuidanceReferenceTest extends TestCase
 
     public function test_recommendations_quote_the_live_limits(): void
     {
-        RateLimiter::for('api-reads', fn() => Limit::perMinute(321));
+        RateLimiter::for('api-reads', fn () => Limit::perMinute(321));
 
         $this->assertStringContainsString('api-reads 321 per 60 s', json_encode($this->guidance()['recommendations']));
     }

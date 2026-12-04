@@ -225,7 +225,7 @@ class SetupPackageCommand extends Command
             $existingUses[] = trim($match[0]);
         }
 
-        $missingUses = array_values(array_filter($rateLimiterUses, fn(string $u): bool => !in_array($u, $existingUses, true)));
+        $missingUses = array_values(array_filter($rateLimiterUses, fn (string $u): bool => !in_array($u, $existingUses, true)));
         if ($missingUses !== []) {
             $insertion = '';
             foreach ($missingUses as $u) {

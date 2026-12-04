@@ -147,7 +147,7 @@ trait QueryHelpersTrait
         // Apply soft delete filter if model uses soft deletes
         $commonQuery = $commonQuery->when(
             method_exists($commonQuery->getModel(), 'getDeletedAtColumn'),
-            fn($query) => $query->whereNull($tableName . '.' . $commonQuery->getModel()->getDeletedAtColumn())
+            fn ($query) => $query->whereNull($tableName . '.' . $commonQuery->getModel()->getDeletedAtColumn())
         );
 
         QueryBuilderFiltersUtils::apply($commonQuery->getQuery(), $request, $tableName, $orderBy);
@@ -229,7 +229,7 @@ trait QueryHelpersTrait
         $columns = $isMultipleColumns ? array_map(trim(...), explode(',', $key)) : [$key];
 
         // Prefix columns with table name if they don't already contain a table prefix
-        $columns = array_map(fn(string $column): string => str_contains($column, '.') ? $column : $tableName . '.' . $column, $columns);
+        $columns = array_map(fn (string $column): string => str_contains($column, '.') ? $column : $tableName . '.' . $column, $columns);
 
         // Update the key for single column operations
         if (!$isMultipleColumns) {
@@ -524,7 +524,7 @@ trait QueryHelpersTrait
 
     private function normalizeRelationColumns(array $columns): array
     {
-        $columns = array_values(array_filter(array_map(trim(...), $columns), fn(string $column): bool => '' !== $column));
+        $columns = array_values(array_filter(array_map(trim(...), $columns), fn (string $column): bool => '' !== $column));
         if ([] === $columns || in_array('*', $columns, true)) {
             return ['*'];
         }
@@ -597,7 +597,7 @@ trait QueryHelpersTrait
         $tableName = $model->getTable();
 
         return array_map(
-            static fn(string $column): string => str_contains($column, '.') ? $column : $tableName . '.' . $column,
+            static fn (string $column): string => str_contains($column, '.') ? $column : $tableName . '.' . $column,
             $columns
         );
     }

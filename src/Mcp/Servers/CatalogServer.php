@@ -60,11 +60,11 @@ abstract class CatalogServer extends Server
 
         $catalog = new ToolCatalog();
         $this->tools = array_map(
-            fn(ToolDefinition $definition): CatalogTool => new CatalogTool($definition, $this->schemaOnly),
+            fn (ToolDefinition $definition): CatalogTool => new CatalogTool($definition, $this->schemaOnly),
             $catalog->tools($this->schemaOnly)
         );
         $this->resources = array_map(
-            static fn(array $resource): CatalogResource => new CatalogResource($resource['uri'], $resource['name'], $resource['description'], $resource['mimeType'] ?? 'application/json'),
+            static fn (array $resource): CatalogResource => new CatalogResource($resource['uri'], $resource['name'], $resource['description'], $resource['mimeType'] ?? 'application/json'),
             $catalog->resources(schemaOnly: $this->schemaOnly)
         );
 
@@ -76,7 +76,7 @@ abstract class CatalogServer extends Server
         $principal = McpPrincipal::current();
         if (!$principal instanceof McpPrincipal || $principal->canRead()) {
             $this->prompts = array_values(array_map(
-                static fn(McpPrompt $prompt): CatalogPrompt => new CatalogPrompt($prompt),
+                static fn (McpPrompt $prompt): CatalogPrompt => new CatalogPrompt($prompt),
                 McpExtensions::prompts()
             ));
         }

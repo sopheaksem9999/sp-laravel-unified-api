@@ -91,7 +91,7 @@ class CoreSpLaravelApiProvider extends ServiceProvider
         });
 
 
-        $this->app->singleton('api.response', fn(): RecordApiResponseService => new RecordApiResponseService());
+        $this->app->singleton('api.response', fn (): RecordApiResponseService => new RecordApiResponseService());
         $this->app->singleton(AuditLogService::class);
         $this->app->singleton(QueryCacheService::class);
         $this->app->scoped(CacheRequestContext::class);

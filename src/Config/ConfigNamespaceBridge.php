@@ -122,7 +122,7 @@ class ConfigNamespaceBridge
 
         return array_filter(
             self::deprecatedFiles($directory),
-            static fn(string $new): bool => is_file($directory . '/' . $new)
+            static fn (string $new): bool => is_file($directory . '/' . $new)
         );
     }
 }

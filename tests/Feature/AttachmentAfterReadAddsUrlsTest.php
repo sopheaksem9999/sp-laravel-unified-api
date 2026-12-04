@@ -63,8 +63,8 @@ class AttachmentAfterReadAddsUrlsTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
-        $response->assertJsonPath('data.0.url', fn($value): bool => is_string($value) && '' !== $value);
-        $response->assertJsonPath('data.0.download_url', fn($value): bool => is_string($value) && '' !== $value);
+        $response->assertJsonPath('data.0.url', fn ($value): bool => is_string($value) && '' !== $value);
+        $response->assertJsonPath('data.0.download_url', fn ($value): bool => is_string($value) && '' !== $value);
     }
 
     /** @test */
@@ -76,7 +76,7 @@ class AttachmentAfterReadAddsUrlsTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
-        $response->assertJsonPath('data.url', fn($value): bool => is_string($value) && '' !== $value);
-        $response->assertJsonPath('data.download_url', fn($value): bool => is_string($value) && '' !== $value);
+        $response->assertJsonPath('data.url', fn ($value): bool => is_string($value) && '' !== $value);
+        $response->assertJsonPath('data.download_url', fn ($value): bool => is_string($value) && '' !== $value);
     }
 }

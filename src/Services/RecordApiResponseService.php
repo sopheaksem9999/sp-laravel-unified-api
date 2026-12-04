@@ -88,12 +88,12 @@ class RecordApiResponseService
 
         // Handle Laravel Collections
         if ($data instanceof Collection) {
-            return $data->map(fn($item): mixed => static::removeHiddenFields($item, $table));
+            return $data->map(fn ($item): mixed => static::removeHiddenFields($item, $table));
         }
 
         // Handle Laravel Paginator
         if ($data instanceof LengthAwarePaginator) {
-            $items = $data->getCollection()->map(fn($item): mixed => static::removeHiddenFields($item, $table));
+            $items = $data->getCollection()->map(fn ($item): mixed => static::removeHiddenFields($item, $table));
 
             return new LengthAwarePaginator(
                 $items,
@@ -188,11 +188,11 @@ class RecordApiResponseService
         }
 
         if ($data instanceof Collection) {
-            return $data->map(fn($item): mixed => static::convertCompositeFields($item, $table));
+            return $data->map(fn ($item): mixed => static::convertCompositeFields($item, $table));
         }
 
         if ($data instanceof LengthAwarePaginator) {
-            $items = $data->getCollection()->map(fn($item): mixed => static::convertCompositeFields($item, $table));
+            $items = $data->getCollection()->map(fn ($item): mixed => static::convertCompositeFields($item, $table));
 
             return new LengthAwarePaginator(
                 $items,
@@ -1269,12 +1269,12 @@ class RecordApiResponseService
         if (is_object($data)) {
             // Handle Laravel Collections
             if ($data instanceof Collection) {
-                return $data->map(fn($item): mixed => static::removeDeletedAtFields($item));
+                return $data->map(fn ($item): mixed => static::removeDeletedAtFields($item));
             }
 
             // Handle Laravel Paginator
             if ($data instanceof LengthAwarePaginator) {
-                $items = $data->getCollection()->map(fn($item): mixed => static::removeDeletedAtFields($item));
+                $items = $data->getCollection()->map(fn ($item): mixed => static::removeDeletedAtFields($item));
 
                 // Create a new paginator with cleaned items
                 return new LengthAwarePaginator(

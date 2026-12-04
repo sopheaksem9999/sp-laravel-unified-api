@@ -83,9 +83,9 @@ class TestCase extends BaseTestCase
         SchemaRegistryUtils::refresh();
 
         // Define rate limiters used by routes to avoid missing limiter errors in tests
-        RateLimiter::for('api-reads', fn() => Limit::perMinute(1000));
-        RateLimiter::for('api-writes', fn() => Limit::perMinute(1000));
-        RateLimiter::for('api-functions', fn() => Limit::perMinute(1000));
+        RateLimiter::for('api-reads', fn () => Limit::perMinute(1000));
+        RateLimiter::for('api-writes', fn () => Limit::perMinute(1000));
+        RateLimiter::for('api-functions', fn () => Limit::perMinute(1000));
 
         // Ensure sp_audit_logs table exists to avoid runtime errors in tests
         if (!Schema::hasTable('sp_audit_logs')) {

@@ -219,10 +219,10 @@ class ToolContextTest extends TestCase
         // Two providers can hold different people under the same key (User #3, Admin #3).
         $serialized = serialize(new ToolContext($this->user(5)));
 
-        Auth::provider('someone-else', static fn(): UserProvider => new class implements UserProvider {
+        Auth::provider('someone-else', static fn (): UserProvider => new class () implements UserProvider {
             public function retrieveById($identifier): Authenticatable
             {
-                return new class implements Authenticatable {
+                return new class () implements Authenticatable {
                     public function getAuthIdentifierName(): string
                     {
                         return 'id';
@@ -248,7 +248,9 @@ class ToolContextTest extends TestCase
                         return null;
                     }
 
-                    public function setRememberToken($value): void {}
+                    public function setRememberToken($value): void
+                    {
+                    }
 
                     public function getRememberTokenName(): string
                     {
@@ -262,7 +264,9 @@ class ToolContextTest extends TestCase
                 return null;
             }
 
-            public function updateRememberToken(Authenticatable $user, $token): void {}
+            public function updateRememberToken(Authenticatable $user, $token): void
+            {
+            }
 
             public function retrieveByCredentials(array $credentials): ?Authenticatable
             {

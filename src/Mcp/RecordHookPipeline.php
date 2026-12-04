@@ -41,7 +41,9 @@ final readonly class RecordHookPipeline
 {
     private const CLIENT_SERVER_KEYS = ['REMOTE_ADDR', 'HTTP_USER_AGENT', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP'];
 
-    public function __construct(private RecordService $records) {}
+    public function __construct(private RecordService $records)
+    {
+    }
 
     /**
      * @param array<string, mixed> $queryParams
@@ -108,11 +110,11 @@ final readonly class RecordHookPipeline
         [$payload, $query] = $this->payloadAndQuery($request);
         $this->refuseTenantScopedIncludes($table, $query, $tenantId);
 
-        return NestedWriteAuthorizer::enforce(fn(): array => DB::transaction(function () use ($table, $payload, $query, $tenantId, $tenantColumn, $request): array {
+        return NestedWriteAuthorizer::enforce(fn (): array => DB::transaction(function () use ($table, $payload, $query, $tenantId, $tenantColumn, $request): array {
             $outcome = null;
             $result = RecordService::executeCreate($table, $payload, $query, $tenantId, $outcome);
 
-            $this->hook(fn() => $this->records->processAfterWriteHooks($request, $table, 'create', [
+            $this->hook(fn () => $this->records->processAfterWriteHooks($request, $table, 'create', [
                 'id' => $outcome['id'] ?? null,
                 'payload' => $outcome['payload'] ?? $payload,
                 $tenantColumn => $outcome[$tenantColumn] ?? $tenantId,
@@ -142,12 +144,12 @@ final readonly class RecordHookPipeline
         [$payload, $query] = $this->payloadAndQuery($request);
         $this->refuseTenantScopedIncludes($table, $query, $tenantId);
 
-        return NestedWriteAuthorizer::enforce(fn(): array => DB::transaction(function () use ($table, $id, $payload, $query, $tenantId, $tenantColumn, $request): array {
+        return NestedWriteAuthorizer::enforce(fn (): array => DB::transaction(function () use ($table, $id, $payload, $query, $tenantId, $tenantColumn, $request): array {
             $outcome = null;
             $result = RecordService::executeUpdate($table, $id, $payload, $query, $tenantId, $outcome);
 
             if (!empty($outcome['exists'])) {
-                $this->hook(fn() => $this->records->processAfterWriteHooks($request, $table, 'update', [
+                $this->hook(fn () => $this->records->processAfterWriteHooks($request, $table, 'update', [
                     'id' => $id,
                     'payload' => $outcome['payload'] ?? $payload,
                     $tenantColumn => $outcome[$tenantColumn] ?? $tenantId,
@@ -175,13 +177,13 @@ final readonly class RecordHookPipeline
         $query = $request->query->all();
         $this->refuseTenantScopedIncludes($table, $query, $tenantId);
 
-        return NestedWriteAuthorizer::enforce(fn(): array => DB::transaction(function () use ($table, $id, $query, $tenantId, $tenantColumn, $request, $record, $schema): array {
+        return NestedWriteAuthorizer::enforce(fn (): array => DB::transaction(function () use ($table, $id, $query, $tenantId, $tenantColumn, $request, $record, $schema): array {
             $outcome = null;
             $result = RecordService::executeDelete($table, $id, $query, $tenantId, $outcome);
             $affected = (int) ($outcome['affected'] ?? 0);
 
             if ($affected > 0) {
-                $this->hook(fn() => $this->records->processAfterWriteHooks($request, $table, 'delete', [
+                $this->hook(fn () => $this->records->processAfterWriteHooks($request, $table, 'delete', [
                     'id' => $id,
                     $tenantColumn => $tenantId,
                     'affected' => $affected,
@@ -232,7 +234,7 @@ final readonly class RecordHookPipeline
         $request->server->set('REQUEST_URI', '/' . ('' === $queryString ? '' : '?' . $queryString));
 
         // Hooks call $request->user(): the user this call runs as.
-        $request->setUserResolver(static fn(?string $guard = null): mixed => null === $guard
+        $request->setUserResolver(static fn (?string $guard = null): mixed => null === $guard
             ? (auth(RecordConfigService::authGuard())->user() ?? auth()->user())
             : auth($guard)->user());
 
@@ -256,10 +258,10 @@ final readonly class RecordHookPipeline
      */
     private function before(string $hook, mixed $tableTrigger, string $table, Request $request, array $context): Request
     {
-        $params = $this->hook(fn(): array => $this->records->executeGlobalTrigger($hook, [$request, $table, $context]));
+        $params = $this->hook(fn (): array => $this->records->executeGlobalTrigger($hook, [$request, $table, $context]));
         $request = ($params[0] ?? null) instanceof Request ? $params[0] : $request;
 
-        $params = $this->hook(fn(): array => $this->records->executeTableTrigger($tableTrigger, [$request, $table, $context]));
+        $params = $this->hook(fn (): array => $this->records->executeTableTrigger($tableTrigger, [$request, $table, $context]));
 
         return ($params[0] ?? null) instanceof Request ? $params[0] : $request;
     }
@@ -271,8 +273,8 @@ final readonly class RecordHookPipeline
      */
     private function afterRead(string $table, Request $request, array $context): void
     {
-        $this->hook(fn(): array => $this->records->executeTableTrigger($this->schema($table)->afterRead ?? null, [$request, $table, $context]));
-        $this->hook(fn(): array => $this->records->executeGlobalTrigger('afterRead', [$request, $table, $context]));
+        $this->hook(fn (): array => $this->records->executeTableTrigger($this->schema($table)->afterRead ?? null, [$request, $table, $context]));
+        $this->hook(fn (): array => $this->records->executeGlobalTrigger('afterRead', [$request, $table, $context]));
     }
 
     /**
@@ -297,7 +299,7 @@ final readonly class RecordHookPipeline
 
     private function validate(mixed $validatorConfig, Request $request, ?string $id): void
     {
-        $failed = $this->hook(fn(): ?ValidatorContract => TableValidatorRunner::firstFailure($validatorConfig, $request, $id));
+        $failed = $this->hook(fn (): ?ValidatorContract => TableValidatorRunner::firstFailure($validatorConfig, $request, $id));
         if ($failed instanceof ValidatorContract) {
             throw new ValidationException($failed);
         }

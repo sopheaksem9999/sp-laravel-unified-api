@@ -139,7 +139,7 @@ class TrashedEmbedsBulkUpsertBroadcastAndWebhookSecretTest extends TestCase
 
         $this->assertSame(3, DB::table('te_widgets')->count());
         Event::assertDispatchedTimes(RecordMutated::class, 1);
-        Event::assertDispatched(RecordMutated::class, fn(RecordMutated $event): bool => 'te_widgets' === $event->table
+        Event::assertDispatched(RecordMutated::class, fn (RecordMutated $event): bool => 'te_widgets' === $event->table
             && 'upserted' === $event->action
             && 'te_widgets.upserted' === $event->broadcastAs()
             && ['sku'] === $event->record['match_on']

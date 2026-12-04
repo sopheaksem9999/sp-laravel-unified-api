@@ -58,7 +58,7 @@ class AgentSecurityTest extends TestCase
         Config::set('record.tables', $tables);
         SchemaRegistryUtils::refresh();
 
-        Gate::before(fn($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
+        Gate::before(fn ($user, string $ability): ?bool => in_array($ability, $this->granted, true) ? true : null);
         $this->actingAs(new GenericUser(['id' => 5, 'name' => 'u']), 'api');
     }
 
@@ -141,7 +141,7 @@ class AgentSecurityTest extends TestCase
         // viewOwn narrows a user who may already view: view:invoices lets the call in,
         // viewOwn:invoices limits it to rows the user created.
         $this->granted = ['view:invoices'];
-        Gate::define('viewOwn:invoices', fn($user): bool => 5 === (int) $user->getAuthIdentifier());
+        Gate::define('viewOwn:invoices', fn ($user): bool => 5 === (int) $user->getAuthIdentifier());
         DB::table('invoices')->insert([
             ['id' => 1, 'ref_number' => 'MINE', 'customer_id' => 1, 'created_by_id' => 5],
             ['id' => 2, 'ref_number' => 'NOT-MINE', 'customer_id' => 1, 'created_by_id' => 9],

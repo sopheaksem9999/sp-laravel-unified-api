@@ -26,7 +26,8 @@ final readonly class ToolDefinition
         public array $annotations = [],
         /** For an RPC function tool: the function's key, as the app named it. */
         public ?string $function = null,
-    ) {}
+    ) {
+    }
 
     /**
      * Whether calling the tool can change data: it is not marked read-only.

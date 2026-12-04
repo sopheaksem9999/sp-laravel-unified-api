@@ -151,7 +151,7 @@ class McpTableExposureTest extends TestCase
     {
         // The AI SDK record tools are picked by the developer in code; the MCP
         // switch must not remove them.
-        $names = array_map(static fn(ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->data(readOnly: false, honourMcpExposure: false));
+        $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->data(readOnly: false, honourMcpExposure: false));
 
         $this->assertContains('list_expo_hidden', $names);
     }
@@ -176,7 +176,7 @@ class McpTableExposureTest extends TestCase
      */
     private function toolNames(): array
     {
-        return array_map(static fn(ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->data(readOnly: false));
+        return array_map(static fn (ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->data(readOnly: false));
     }
 
     /**

@@ -33,7 +33,8 @@ class RecordBelongsToType
         public RecordRelationshipsEnum $type = RecordRelationshipsEnum::BELONGS_TO,
         public ?string $foreignKey = null,
         public ?string $ownerKey = 'id',
-    ) {}
+    ) {
+    }
 
     /**
      * Handle var_export() for configuration caching.

@@ -1429,7 +1429,7 @@ class AuditLogService
             return 'CustomListener' . uniqid();
         }
 
-        $labelWords = array_map(fn($w): string => ucfirst(strtolower($w)), $words);
+        $labelWords = array_map(fn ($w): string => ucfirst(strtolower($w)), $words);
 
         return ucwords(str_replace('_', ' ', ucfirst(implode(' ', $labelWords))));
     }

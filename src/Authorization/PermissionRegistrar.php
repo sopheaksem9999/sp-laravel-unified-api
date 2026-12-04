@@ -30,7 +30,9 @@ class PermissionRegistrar
      */
     private static ?WeakMap $hookedGates = null;
 
-    public function __construct(protected Gate $gate, protected CacheManager $cache) {}
+    public function __construct(protected Gate $gate, protected CacheManager $cache)
+    {
+    }
 
     /**
      * Make the package's permissions answerable through Laravel's Gate.
@@ -54,7 +56,7 @@ class PermissionRegistrar
 
         self::$hookedGates[$this->gate] = true;
 
-        $this->gate->before(fn($user, string $ability): ?bool => $this->answerAbility($user, $ability));
+        $this->gate->before(fn ($user, string $ability): ?bool => $this->answerAbility($user, $ability));
     }
 
     /**
@@ -97,7 +99,7 @@ class PermissionRegistrar
         $names = $this->cache->remember(
             $this->cacheKey . '_names_v' . $this->getCacheVersion(),
             config('permissions.cache_ttl', 3600),
-            fn(): array => Permission::query()->pluck('name')->all()
+            fn (): array => Permission::query()->pluck('name')->all()
         );
 
         return in_array($ability, (array) $names, true);
@@ -144,7 +146,7 @@ class PermissionRegistrar
 
     public function getCacheVersion(): int
     {
-        return (int) $this->cache->rememberForever($this->cacheVersionKey, fn(): int => 1);
+        return (int) $this->cache->rememberForever($this->cacheVersionKey, fn (): int => 1);
     }
 
     public function getPermissions(Model $user): Collection

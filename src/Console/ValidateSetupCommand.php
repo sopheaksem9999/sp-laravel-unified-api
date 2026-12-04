@@ -175,7 +175,7 @@ class ValidateSetupCommand extends Command
         $globalFunctionNames = RecordConfigService::globalFunctionDirectoryNames();
         $globalFunctionPaths = array_map(config_path(...), $globalFunctionNames);
 
-        $existingGlobalFunctionPaths = array_values(array_filter($globalFunctionPaths, static fn(string $path): bool => File::isDirectory($path)));
+        $existingGlobalFunctionPaths = array_values(array_filter($globalFunctionPaths, static fn (string $path): bool => File::isDirectory($path)));
         if ($existingGlobalFunctionPaths !== []) {
             foreach ($existingGlobalFunctionPaths as $globalFunctionsPath) {
                 $this->addResult('✅', 'Global function directory exists: ' . str_replace(base_path() . '/', '', $globalFunctionsPath), 'success');
@@ -183,7 +183,7 @@ class ValidateSetupCommand extends Command
             }
         } else {
             $this->addResult('⚠️', 'Missing global function directory: ' . implode(' or ', array_map(
-                static fn(string $name): string => 'config/' . $name,
+                static fn (string $name): string => 'config/' . $name,
                 $globalFunctionNames
             )), 'warning');
             $this->addResult('ℹ️', 'Create config/' . end($globalFunctionNames) . '/*.php files or run: php artisan sp-laravel-api:setup', 'info');
@@ -217,7 +217,7 @@ class ValidateSetupCommand extends Command
         $problems = 0;
         $valid = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
         foreach ($entries as [$label, $function]) {
-            $get = static fn(string $key): mixed => is_array($function) ? ($function[$key] ?? null) : ($function->{$key} ?? null);
+            $get = static fn (string $key): mixed => is_array($function) ? ($function[$key] ?? null) : ($function->{$key} ?? null);
             $class = $get('class');
             $method = $get('functionName') ?? ($get('class') ? 'handle' : null);
             $messages = [];
@@ -278,7 +278,7 @@ class ValidateSetupCommand extends Command
             $group = pathinfo($file->getFilename(), PATHINFO_FILENAME);
             $keysWithoutGroupPrefix = array_filter(
                 array_keys($config),
-                static fn(int|string $key): bool => is_string($key) && $key !== '' && !str_contains($key, '/')
+                static fn (int|string $key): bool => is_string($key) && $key !== '' && !str_contains($key, '/')
             );
 
             if ($keysWithoutGroupPrefix !== []) {
@@ -429,7 +429,7 @@ class ValidateSetupCommand extends Command
         try {
             // Check if migrations table exists
             $tables = DB::select($this->getTableListQuery(DB::getDriverName()));
-            $tableNames = array_map(fn($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
+            $tableNames = array_map(fn ($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
 
             if (in_array('migrations', $tableNames)) {
                 $this->addResult('✅', 'Migrations table exists', 'success');
@@ -489,7 +489,7 @@ class ValidateSetupCommand extends Command
 
         try {
             $tables = DB::select($this->getTableListQuery(DB::getDriverName()));
-            $tableNames = array_map(fn($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
+            $tableNames = array_map(fn ($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
 
             $spBuiltInTables = ['sp_permissions', 'sp_roles', 'sp_role_permissions', 'sp_model_has_roles', 'sp_model_permissions'];
             $spMissingTables = array_diff($spBuiltInTables, $tableNames);
@@ -625,7 +625,7 @@ class ValidateSetupCommand extends Command
             // Check if tables exist
             try {
                 $tables = DB::select($this->getTableListQuery(DB::getDriverName()));
-                $tableNames = array_map(fn($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
+                $tableNames = array_map(fn ($table): string => $this->getTableNameFromResult($table, DB::getDriverName()), $tables);
 
                 $webhookTables = ['sp_webhook_endpoints', 'sp_webhook_subscriptions', 'sp_webhook_deliveries'];
                 $missingTables = array_diff($webhookTables, $tableNames);
@@ -765,11 +765,11 @@ class ValidateSetupCommand extends Command
 
             if ($driver === 'sqlite') {
                 $columns = DB::select(sprintf('PRAGMA table_info(%s)', $tableName));
-                return array_map(fn($col) => $col->name, $columns);
+                return array_map(fn ($col) => $col->name, $columns);
             }
 
             $columns = DB::select(sprintf('DESCRIBE `%s`', $tableName));
-            return array_map(fn($col) => $col->Field, $columns);
+            return array_map(fn ($col) => $col->Field, $columns);
         } catch (Exception) {
             return [];
         }
@@ -884,9 +884,9 @@ class ValidateSetupCommand extends Command
         $this->newLine();
 
         // Summary
-        $errors = array_filter($this->results, fn(array $r): bool => $r['type'] === 'error');
-        $warnings = array_filter($this->results, fn(array $r): bool => $r['type'] === 'warning');
-        $successes = array_filter($this->results, fn(array $r): bool => $r['type'] === 'success');
+        $errors = array_filter($this->results, fn (array $r): bool => $r['type'] === 'error');
+        $warnings = array_filter($this->results, fn (array $r): bool => $r['type'] === 'warning');
+        $successes = array_filter($this->results, fn (array $r): bool => $r['type'] === 'success');
 
         $this->info('📊 Summary:');
         $this->line("  ✅ Passed: " . count($successes));
@@ -912,6 +912,6 @@ class ValidateSetupCommand extends Command
      */
     private function hasErrors(): bool
     {
-        return !empty(array_filter($this->results, fn(array $r): bool => $r['type'] === 'error'));
+        return !empty(array_filter($this->results, fn (array $r): bool => $r['type'] === 'error'));
     }
 }

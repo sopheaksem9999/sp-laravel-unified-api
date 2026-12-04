@@ -40,7 +40,7 @@ trait HasControllerHelpers
         try {
             // Nested child writes made by this request are authorised as
             // direct requests on the child table (NestedWriteAuthorizer).
-            $result = NestedWriteAuthorizer::enforce(fn(): mixed => $fn());
+            $result = NestedWriteAuthorizer::enforce(fn (): mixed => $fn());
             DB::commit();
             return $result;
         } catch (Throwable $throwable) {

@@ -122,7 +122,9 @@ class CustomShadowTool extends CustomEchoTool
     }
 }
 
-class CustomNotATool {}
+class CustomNotATool
+{
+}
 
 class CustomHelloResource implements McpResource
 {
@@ -314,7 +316,7 @@ class McpCustomExtensionsTest extends TestCase
         $server = new McpServerService();
 
         $listed = $server->handleRequest(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'])['result']['resources'];
-        $hello = array_values(array_filter($listed, static fn(array $r): bool => 'app://hello' === $r['uri']))[0];
+        $hello = array_values(array_filter($listed, static fn (array $r): bool => 'app://hello' === $r['uri']))[0];
         $this->assertSame('text/plain', $hello['mimeType']);
         $this->assertContains('schema://secret_things', array_column($listed, 'uri'), 'built-in resources stay');
 
@@ -435,7 +437,7 @@ class McpCustomExtensionsTest extends TestCase
      */
     private function legacyTool(string $name): array
     {
-        $found = array_values(array_filter($this->legacyList()['result']['tools'], static fn(array $tool): bool => $name === $tool['name']));
+        $found = array_values(array_filter($this->legacyList()['result']['tools'], static fn (array $tool): bool => $name === $tool['name']));
         $this->assertNotSame([], $found, $name . ' is not listed');
 
         return $found[0];

@@ -36,7 +36,7 @@ use Sopheak\Core\Database\MigrationIdHelper;
  * install) and when the table does not exist (sp_audit_logs with audit.enabled
  * set to false), so it is safe to run on any install in any order.
  */
-return new class extends Migration {
+return new class () extends Migration {
     /**
      * @var list<array{0: string, 1: string}>
      */

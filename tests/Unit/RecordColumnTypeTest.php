@@ -53,9 +53,9 @@ class RecordColumnTypeTest extends TestCase
     /** @return array<string, array{0: array<string, mixed>}> */
     public static function databaseShapes(): array
     {
-        $pg = static fn(string $type, string $udt, bool $nullable = true, mixed $default = null, array $more = []): array => ['type' => $type, 'udt_name' => $udt, 'udt_schema' => 'pg_catalog', 'nullable' => $nullable, 'key' => '', 'default' => $default, 'extra' => ''] + $more;
-        $my = static fn(string $type, bool $nullable = true, mixed $default = null, string $key = '', string $extra = '', array $more = []): array => ['type' => $type, 'key' => $key, 'nullable' => $nullable, 'default' => $default, 'extra' => $extra] + $more;
-        $lite = static fn(string $type, bool $nullable = true, mixed $default = null, bool $pk = false, array $more = []): array => ['type' => $type, 'key' => $pk ? 'PRI' : '', 'nullable' => $nullable, 'default' => $default, 'extra' => ''] + $more;
+        $pg = static fn (string $type, string $udt, bool $nullable = true, mixed $default = null, array $more = []): array => ['type' => $type, 'udt_name' => $udt, 'udt_schema' => 'pg_catalog', 'nullable' => $nullable, 'key' => '', 'default' => $default, 'extra' => ''] + $more;
+        $my = static fn (string $type, bool $nullable = true, mixed $default = null, string $key = '', string $extra = '', array $more = []): array => ['type' => $type, 'key' => $key, 'nullable' => $nullable, 'default' => $default, 'extra' => $extra] + $more;
+        $lite = static fn (string $type, bool $nullable = true, mixed $default = null, bool $pk = false, array $more = []): array => ['type' => $type, 'key' => $pk ? 'PRI' : '', 'nullable' => $nullable, 'default' => $default, 'extra' => ''] + $more;
 
         return [
             'pgsql uuid' => [$pg('uuid', 'uuid', false)],

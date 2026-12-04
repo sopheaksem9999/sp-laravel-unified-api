@@ -52,7 +52,7 @@ class SchemaConverterTest extends TestCase
 
     public function test_the_union_id_type_survives(): void
     {
-        $definitions = array_column(array_map(static fn(ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
+        $definitions = array_column(array_map(static fn (ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
 
         $id = SchemaConverter::properties('read_invoices', $definitions['read_invoices']->inputSchema)['id']->toArray();
 
@@ -89,7 +89,7 @@ class SchemaConverterTest extends TestCase
         // A provider turns an object with no declared properties into
         // {"type":"object","additionalProperties":false} (or rejects it), i.e. "send nothing".
         // Free-form objects therefore travel as JSON text and RecordTool decodes them.
-        $definitions = array_column(array_map(static fn(ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
+        $definitions = array_column(array_map(static fn (ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
 
         $create = SchemaConverter::properties('create_invoices', $definitions['create_invoices']->inputSchema);
         $list = SchemaConverter::properties('list_invoices', $definitions['list_invoices']->inputSchema);
@@ -106,7 +106,7 @@ class SchemaConverterTest extends TestCase
 
     public function test_which_properties_travel_as_json_text(): void
     {
-        $definitions = array_column(array_map(static fn(ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
+        $definitions = array_column(array_map(static fn (ToolDefinition $d): array => ['name' => $d->name, 'definition' => $d], (new ToolCatalog())->data(readOnly: false)), 'definition', 'name');
 
         $this->assertSame(['payload', 'queryParams'], SchemaConverter::jsonStringProperties($definitions['update_invoices']->inputSchema));
         $this->assertSame(['queryParams'], SchemaConverter::jsonStringProperties($definitions['list_invoices']->inputSchema));

@@ -376,7 +376,7 @@ class SchemaRegistryUtils
                             if (preg_match($pattern, $createSql, $m)) {
                                 $inside = $m[1];
                                 if (preg_match_all("/'((?:''|\\\\'|[^'])*)'/", $inside, $matches)) {
-                                    $enumValues = array_map(static fn(string $val): string => str_replace(["''", "\\'"], ["'", "'"], $val), $matches[1]);
+                                    $enumValues = array_map(static fn (string $val): string => str_replace(["''", "\\'"], ["'", "'"], $val), $matches[1]);
                                 }
                             }
                         }
@@ -509,7 +509,7 @@ class SchemaRegistryUtils
                 }
             } elseif ($driver === 'pgsql') {
                 $columns = array_map(
-                    fn($row) => $row->column_name,
+                    fn ($row) => $row->column_name,
                     DB::select(
                         'select a.attname as column_name from pg_index i join pg_class t on t.oid = i.indrelid join pg_namespace n on n.oid = t.relnamespace join pg_attribute a on a.attrelid = t.oid and a.attnum = any(i.indkey) where t.relname = ? and n.nspname = current_schema() and i.indisunique = true and i.indisprimary = false and array_length(i.indkey, 1) = 1',
                         [$tableName]
@@ -536,7 +536,7 @@ class SchemaRegistryUtils
                 }
 
                 foreach ($grouped as $cols) {
-                    $cols = array_values(array_filter($cols, fn($col): bool => is_string($col) && '' !== $col));
+                    $cols = array_values(array_filter($cols, fn ($col): bool => is_string($col) && '' !== $col));
                     if (count($cols) === 1) {
                         $columns[] = $cols[0];
                     }
@@ -629,7 +629,7 @@ class SchemaRegistryUtils
             ['c', $schema, $typeName]
         );
 
-        return array_map(static fn($row): string => (string) $row->field_name, $rows);
+        return array_map(static fn ($row): string => (string) $row->field_name, $rows);
     }
 
     /**
@@ -643,7 +643,7 @@ class SchemaRegistryUtils
                 ['e', $schema, $typeName]
             );
 
-            return array_map(static fn($row): string => (string) $row->value, $rows);
+            return array_map(static fn ($row): string => (string) $row->value, $rows);
         } catch (Throwable) {
             return [];
         }
@@ -663,9 +663,9 @@ class SchemaRegistryUtils
 
         $inside = substr($typeDefinition, 5, -1);
         if (preg_match_all("/'((?:''|\\\\'|[^'])*)'/", $inside, $matches)) {
-            return array_map(static fn(string $val): string => str_replace(["''", "\\'"], ["'", "'"], $val), $matches[1]);
+            return array_map(static fn (string $val): string => str_replace(["''", "\\'"], ["'", "'"], $val), $matches[1]);
         }
 
-        return array_values(array_filter(array_map(static fn($v): string => trim($v, "'\" "), explode(',', $inside)), fn($v): bool => $v !== ''));
+        return array_values(array_filter(array_map(static fn ($v): string => trim($v, "'\" "), explode(',', $inside)), fn ($v): bool => $v !== ''));
     }
 }

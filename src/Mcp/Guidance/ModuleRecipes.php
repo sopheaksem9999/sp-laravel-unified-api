@@ -78,7 +78,7 @@ final readonly class ModuleRecipes
             }
         }
 
-        $json = array_keys(array_filter($columns, static fn(mixed $column): bool => 'json' === ColumnTypes::family((string) (is_array($column) ? ($column['type'] ?? '') : $column))));
+        $json = array_keys(array_filter($columns, static fn (mixed $column): bool => 'json' === ColumnTypes::family((string) (is_array($column) ? ($column['type'] ?? '') : $column))));
         $recipe['notes'] = [
             [] === $json
                 ? 'There is no JSON-path filter; use fieldTimeline for the history of one field.'

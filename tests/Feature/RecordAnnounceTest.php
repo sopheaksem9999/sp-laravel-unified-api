@@ -73,7 +73,7 @@ class RecordAnnounceTest extends TestCase
 
         app(RecordService::class)->announce(Request::create('/', 'POST'), 'ann_sprints', 'update', ['id' => 7, 'status' => 'active'], tenantId: 'acme');
 
-        Event::assertDispatched(RecordMutated::class, static fn(RecordMutated $event): bool => 'ann_sprints' === $event->table
+        Event::assertDispatched(RecordMutated::class, static fn (RecordMutated $event): bool => 'ann_sprints' === $event->table
             && 'updated' === $event->action
             && 7 === $event->record['id']
             && 'active' === $event->record['status']
@@ -90,7 +90,7 @@ class RecordAnnounceTest extends TestCase
 
         app(RecordService::class)->announce(Request::create('/', 'POST'), 'ann_sprints', 'update', ['id' => 1, 'status' => 'x', 'secret' => 'hunter2']);
 
-        Event::assertDispatched(RecordMutated::class, static fn(RecordMutated $event): bool => !array_key_exists('secret', $event->record));
+        Event::assertDispatched(RecordMutated::class, static fn (RecordMutated $event): bool => !array_key_exists('secret', $event->record));
     }
 
     public function test_a_table_with_broadcast_disabled_is_not_broadcast_but_hooks_still_run(): void
@@ -115,7 +115,7 @@ class RecordAnnounceTest extends TestCase
 
         app(RecordService::class)->announce($request, 'ann_sprints', 'update', ['id' => 1]);
 
-        Event::assertDispatched(RecordMutated::class, static fn(RecordMutated $event): bool => 'from-request' === $event->tenantId);
+        Event::assertDispatched(RecordMutated::class, static fn (RecordMutated $event): bool => 'from-request' === $event->tenantId);
     }
 
     public function test_an_unknown_table_or_operation_is_refused(): void

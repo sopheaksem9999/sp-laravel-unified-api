@@ -136,7 +136,7 @@ class NestedRelationshipWriteScopingTest extends TestCase
     private function restrictToOwnWidgets(): void
     {
         $this->actingAs(NestedWriteScopingUser::query()->findOrFail(self::OWNER), 'api');
-        Gate::before(fn($user, string $ability): bool => 'viewOwn:note' !== $ability);
+        Gate::before(fn ($user, string $ability): bool => 'viewOwn:note' !== $ability);
     }
 
     /** @test */

@@ -183,7 +183,7 @@ class RelationshipResolverUtils
                     // morphMany subquery results decode to assoc arrays; normalize to objects
                     // to match the shape produced by the non-subquery loading path
                     if ('morphMany' === $relType && is_array($decoded)) {
-                        $decoded = array_map(static fn(mixed $item): mixed => is_array($item) ? (object) $item : $item, $decoded);
+                        $decoded = array_map(static fn (mixed $item): mixed => is_array($item) ? (object) $item : $item, $decoded);
                     }
 
                     // Enrich embedded attachment rows with resolved URLs, mirroring
@@ -1938,13 +1938,13 @@ class RelationshipResolverUtils
             ));
         }
 
-        $validColumns = array_filter($columns, fn($column): bool => isset($schemaColumns[$column]));
+        $validColumns = array_filter($columns, fn ($column): bool => isset($schemaColumns[$column]));
 
         // Remove tenant_id if it's not enabled in configuration
         $enableTenantId = RecordConfigService::enableTenantId();
         if (!$enableTenantId) {
             $tenantCol = RecordConfigService::tenantColumn();
-            $validColumns = array_filter($validColumns, fn($column): bool => $tenantCol !== $column);
+            $validColumns = array_filter($validColumns, fn ($column): bool => $tenantCol !== $column);
         }
 
         return array_values($validColumns);
@@ -2530,7 +2530,7 @@ class RelationshipResolverUtils
                 $selectColumns[] = $secondKey;
             }
 
-            $prefixedColumns = array_map(fn($col): mixed => str_contains((string) $col, '.') ? $col : $actualRelatedTableName . '.' . $col, $selectColumns);
+            $prefixedColumns = array_map(fn ($col): mixed => str_contains((string) $col, '.') ? $col : $actualRelatedTableName . '.' . $col, $selectColumns);
 
             $relatedBuilder->select($prefixedColumns);
         }

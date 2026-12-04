@@ -58,5 +58,6 @@ class RecordTable
         public readonly bool $disableAuditLog = false,
         public readonly bool $disableCache = true,
         public readonly bool $disableBroadcast = false,
-    ) {}
+    ) {
+    }
 }

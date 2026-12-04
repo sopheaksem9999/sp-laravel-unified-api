@@ -95,7 +95,7 @@ class McpFunctionPathParametersTest extends TestCase
 
         $this->assertNotContains('rpc_pp_orders_optional__id__', $names);
         $this->assertNotContains('rpc_pp_orders_hidden_id', $names);
-        $this->assertCount(2, array_filter($names, static fn(string $name): bool => str_starts_with($name, 'rpc_pp_orders_')));
+        $this->assertCount(2, array_filter($names, static fn (string $name): bool => str_starts_with($name, 'rpc_pp_orders_')));
     }
 
     public function test_the_argument_reaches_the_function_as_its_route_parameter(): void
@@ -158,7 +158,7 @@ class McpFunctionPathParametersTest extends TestCase
      */
     private function rpcTool(string $name): array
     {
-        $found = array_values(array_filter($this->rpcList(), static fn(array $tool): bool => $name === $tool['name']));
+        $found = array_values(array_filter($this->rpcList(), static fn (array $tool): bool => $name === $tool['name']));
         $this->assertNotSame([], $found, $name . ' is not listed');
 
         return $found[0];

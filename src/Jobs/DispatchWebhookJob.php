@@ -48,7 +48,8 @@ class DispatchWebhookJob implements ShouldQueue
         public string $event,
         public array $payload,
         public int|string|null $tenantId = null
-    ) {}
+    ) {
+    }
 
     /**
      * Execute the job.

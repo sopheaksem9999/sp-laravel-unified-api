@@ -205,7 +205,7 @@ class RecordJsonMergeTest extends TestCase
 
     public function test_the_merge_patch_rules_on_their_own(): void
     {
-        $merge = static fn(string $stored, string $patch): string => json_encode(RecordUtils::jsonMergePatch(json_decode($stored), json_decode($patch)));
+        $merge = static fn (string $stored, string $patch): string => json_encode(RecordUtils::jsonMergePatch(json_decode($stored), json_decode($patch)));
 
         // The examples of RFC 7386, appendix A.
         $this->assertSame('{"a":"z"}', $merge('{"a":"b"}', '{"a":"z"}'));

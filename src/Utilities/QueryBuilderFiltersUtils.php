@@ -76,7 +76,7 @@ class QueryBuilderFiltersUtils
     {
         $preservedQueryString = preg_replace_callback(
             '/(^|&)([^=]+)=/',
-            fn($m): string => $m[1] . str_replace('.', '___DOT___', $m[2]) . '=',
+            fn ($m): string => $m[1] . str_replace('.', '___DOT___', $m[2]) . '=',
             $queryString
         );
 
@@ -180,7 +180,7 @@ class QueryBuilderFiltersUtils
                     if ([] !== $searchableCols) {
                         $hasFullText = self::hasFullTextIndex($table, $searchableCols);
                         if ($hasFullText && strlen($keyword) >= 3) {
-                            $columns = implode(',', array_map(fn($col): string => sprintf('%s.%s', $table, $col), $searchableCols));
+                            $columns = implode(',', array_map(fn ($col): string => sprintf('%s.%s', $table, $col), $searchableCols));
                             $q->whereRaw(sprintf('MATCH(%s) AGAINST(? IN BOOLEAN MODE)', $columns), [sprintf('+%s*', $keyword)]);
                         } else {
                             foreach ($searchableCols as $searchableCol) {
@@ -304,7 +304,7 @@ class QueryBuilderFiltersUtils
      */
     public static function getPendingLazyOperations(): array
     {
-        return array_filter(self::$lazyOperations, fn(array $op): bool => !$op['executed']);
+        return array_filter(self::$lazyOperations, fn (array $op): bool => !$op['executed']);
     }
 
     /**
@@ -367,7 +367,7 @@ class QueryBuilderFiltersUtils
     public static function getLazyStats(): array
     {
         $total = count(self::$lazyOperations);
-        $executed = count(array_filter(self::$lazyOperations, fn(array $op) => $op['executed']));
+        $executed = count(array_filter(self::$lazyOperations, fn (array $op) => $op['executed']));
         $pending = $total - $executed;
         $cacheHits = count(self::$lazyCache);
 
@@ -1748,7 +1748,7 @@ class QueryBuilderFiltersUtils
             $builder->groupBy($table . '.' . $col);
         }
 
-        $rows = $builder->get()->map(static fn($row): array => (array) $row)->all();
+        $rows = $builder->get()->map(static fn ($row): array => (array) $row)->all();
         $total = count($rows);
 
         $headers = [
@@ -2633,7 +2633,7 @@ class QueryBuilderFiltersUtils
         $suggestion = 1 === count($expressions)
             ? sprintf('%s=%s.%s', ...$expressions[0])
             : sprintf('and=(%s)', implode(',', array_map(
-                static fn(array $expr): string => sprintf('%s.%s.%s', ...$expr),
+                static fn (array $expr): string => sprintf('%s.%s.%s', ...$expr),
                 $expressions
             )));
 
@@ -2730,7 +2730,7 @@ class QueryBuilderFiltersUtils
         }
 
         $parts = array_map(trim(...), explode(',', $inner));
-        return array_values(array_filter($parts, static fn(string $part): bool => '' !== $part));
+        return array_values(array_filter($parts, static fn (string $part): bool => '' !== $part));
     }
 
     private static function assertOperatorDriverSupported(string $operator): void
@@ -2922,7 +2922,7 @@ class QueryBuilderFiltersUtils
     {
         // Sort operations by priority (higher priority first)
         $sortedOperations = self::$lazyOperations;
-        uasort($sortedOperations, fn($a, $b): int => ($b['priority'] ?? 0) <=> ($a['priority'] ?? 0));
+        uasort($sortedOperations, fn ($a, $b): int => ($b['priority'] ?? 0) <=> ($a['priority'] ?? 0));
 
         // Group operations by table for batch processing
         $operationsByTable = [];

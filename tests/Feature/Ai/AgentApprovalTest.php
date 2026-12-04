@@ -130,7 +130,7 @@ class AgentApprovalTest extends TestCase
         Config::set('record.tables', $tables);
         SchemaRegistryUtils::refresh();
         $this->actingAs(new GenericUser(['id' => 5, 'name' => 'u']), 'api');
-        Gate::before(static fn($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
+        Gate::before(static fn ($user, string $ability): ?bool => 'create:invoices' === $ability ? true : null);
 
         $this->scriptedGateway([$this->createCall(), 'done']);
         $agent = new AiRecordAgent(RecordTools::for('invoices'));

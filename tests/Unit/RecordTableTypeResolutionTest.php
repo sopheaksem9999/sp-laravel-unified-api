@@ -12,10 +12,14 @@ use Sopheak\Core\Types\RecordTableType;
 class ResolutionTriggerStub
 {
     #[RecordTrigger('afterCreate')]
-    public static function created(): void {}
+    public static function created(): void
+    {
+    }
 
     #[RecordTrigger('columns')]
-    public static function notAHook(): void {}
+    public static function notAHook(): void
+    {
+    }
 }
 
 class RecordTableTypeResolutionTest extends TestCase
