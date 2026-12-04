@@ -10,13 +10,18 @@ use Sopheak\Core\Tests\TestCase;
 
 class AttachmentPresignServiceTest extends TestCase
 {
-    public function test_support_detection_matches_the_configured_disk(): void
+    /**
+     * A local disk never presigns uploads, whatever the framework reports for it. Laravel registers temporary
+     * upload URLs for a local disk with `serve` on, and Orchestra Testbench 10 turns `serve` on while Testbench 11
+     * does not, so comparing with the disk's own flag only held on some versions.
+     */
+    public function test_a_local_disk_never_supports_presigned_uploads(): void
     {
-        $disk = Storage::disk('local');
+        foreach ([true, false] as $serve) {
+            config(['filesystems.disks.local.serve' => $serve]);
+            Storage::forgetDisk('local');
 
-        $this->assertSame(
-            $disk->providesTemporaryUploadUrls(),
-            app(AttachmentPresignService::class)->supportsPresignedUploads('local')
-        );
+            $this->assertFalse(app(AttachmentPresignService::class)->supportsPresignedUploads('local'), 'serve=' . var_export($serve, true));
+        }
     }
 }

@@ -35,6 +35,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10="/>
+        <!-- Orchestra Testbench's skeleton .env says http://localhost:8000. Which of the two a test saw depended on
+             which test booted an application first, so URL assertions failed on some random orders. -->
+        <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="APP_DEBUG" value="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

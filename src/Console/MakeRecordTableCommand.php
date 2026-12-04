@@ -20,13 +20,21 @@ class MakeRecordTableCommand extends Command
      *      --tenant \
      *      --soft-deletes
      */
-    protected $signature = 'sp-laravel-api:record|sp-laravel-api:make-record-table
+    protected $signature = 'sp-laravel-api:record
                             {name : Table key / config filename (e.g. customers)}
                             {--table= : Database table name (defaults to name)}
                             {--pms-name= : Permission resource name (defaults to name)}
                             {--tenant : Mark table as tenant-aware (hasTenantId=true)}
                             {--soft-deletes : Enable soft deletes (softDeletes=true)}
                             {--force : Overwrite the config file if it already exists}';
+
+    /**
+     * The other name of the command. Declared here, not as `name|alias` in the signature: Laravel up to at
+     * least 12.74 (Symfony Console 7.2) would register the whole string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:make-record-table'];
 
     /**
      * The console command description.

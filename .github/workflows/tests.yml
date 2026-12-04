@@ -1,10 +1,11 @@
 name: Tests
 
-# Runs on every push and pull request to main or develop. Two independent jobs:
+# Runs on every push and pull request to main or develop. Three independent jobs:
 #
 # - postgres-tenant: the row-level security tests (pgsql.tenant middleware and the tenant_isolation
 #   policy) against a real PostgreSQL. Locally they are skipped unless SP_TEST_PGSQL_HOST is set.
 # - phpunit: the whole suite on SQLite, on the newest dependencies (no composer.lock is committed).
+# - phpunit-lowest: the same suite on the lowest versions composer.json allows.
 #
 # This workflow does not gate the Release workflow, which waits only for Security.
 
@@ -104,5 +105,41 @@ jobs:
             names=$(grep -E '^[0-9]+\) ' phpunit.log | sed -E 's/^[0-9]+\) //' | sort -u | cut -c1-200)
             msg=$(printf '%s\n\n%s\n' "$summary" "$names" | head -120 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=PHPUnit failures::${msg}"
+          fi
+          exit "$code"
+
+  phpunit-lowest:
+    name: PHPUnit suite on the lowest allowed versions (PHP 8.4, SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, sodium, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install the lowest versions composer.json allows
+        # What a user on the oldest supported Laravel, testbench and laravel/ai gets. It found that two commands
+        # did not exist there (SPAPI-97), which the newest versions cannot show.
+        run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
+
+      - name: PHPUnit
+        run: |
+          set +e
+          composer test -- --colors=never 2>&1 | tee phpunit.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            summary=$(grep -E '^(Tests:|ERRORS!|FAILURES!|OK, but)' phpunit.log | tail -3)
+            names=$(grep -E '^[0-9]+\) ' phpunit.log | sed -E 's/^[0-9]+\) //' | sort -u | cut -c1-200)
+            msg=$(printf '%s\n\n%s\n' "$summary" "$names" | head -120 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=PHPUnit failures (lowest versions)::${msg}"
           fi
           exit "$code"

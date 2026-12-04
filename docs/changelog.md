@@ -11,6 +11,16 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **`sp-laravel-api:make-record-table` and `sp-laravel-api:generate-record-tables-from-db` did not exist on the oldest supported Laravel** (SPAPI-97). Both commands declared their second name as `name|alias` in `$signature`. Symfony Console splits that only when the name comes from `#[AsCommand]`, so on Laravel 12 up to at least 12.74 (Symfony Console 7.2) the whole string became one command name and neither name could be run: `sp-laravel-api:record` and `sp-laravel-api:generate-all-configs` failed too. The aliases are now declared with `$aliases`, as `sp-laravel-api:agent` already did; all four names work on every supported version. Newer Laravel releases split the string and were not affected.
+
+### Tests
+
+- The suite now passes on the lowest versions `composer.json` allows and on the newest, and `phpunit.xml` pins `APP_URL`: Orchestra Testbench's skeleton `.env` says `http://localhost:8000`, so a URL assertion failed on some random test orders. A test guards against `name|alias` signatures. `tests.yml` has a lowest-versions job.
+
 ## [1.2.4] - 2026-12-04
 
 ### Fixed

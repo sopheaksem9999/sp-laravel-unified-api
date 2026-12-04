@@ -13,7 +13,15 @@ use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 class GenerateRecordTablesFromDatabaseCommand extends Command
 {
-    protected $signature = 'sp-laravel-api:generate-all-configs|sp-laravel-api:generate-record-tables-from-db';
+    protected $signature = 'sp-laravel-api:generate-all-configs';
+
+    /**
+     * The other name of the command. Declared here, not as `name|alias` in the signature: Laravel up to at
+     * least 12.74 (Symfony Console 7.2) would register the whole string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:generate-record-tables-from-db'];
 
     protected $description = 'Create RecordTableType config files for all database tables.';
 

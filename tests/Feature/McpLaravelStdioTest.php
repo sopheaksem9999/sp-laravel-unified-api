@@ -21,7 +21,9 @@ class McpLaravelStdioTest extends TestCase
      */
     private function runCommand(array $env): array
     {
-        $process = new Process([PHP_BINARY, 'vendor/bin/testbench', 'sp-laravel-api:mcp'], dirname(__DIR__, 2), $env + ['SP_MCP_ENABLED' => 'true'], null, 90);
+        // stdout is the protocol, so PHP diagnostics go to stderr. A vendor package that is deprecated on this PHP
+        // (old symfony/translation on PHP 8.4 prints a notice at boot) would otherwise add a line to the frames.
+        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', 'vendor/bin/testbench', 'sp-laravel-api:mcp'], dirname(__DIR__, 2), $env + ['SP_MCP_ENABLED' => 'true'], null, 90);
         $process->setInput(
             json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-06-18']]) . "\n"
             . json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'sp_api_list_permissions', 'arguments' => (object) []]]) . "\n"

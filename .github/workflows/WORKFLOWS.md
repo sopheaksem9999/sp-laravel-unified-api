@@ -101,10 +101,12 @@ Inspects committed files for patterns associated with PHP webshells and maliciou
 **Permission:** `contents: read`
 **Gating:** none. `release.yml` waits only for Security, so a red Tests run does not stop a release by itself.
 
-Two independent jobs, both PHP 8.4 with a fresh `composer install` (no `composer.lock` is committed, so dependencies resolve to the newest versions on every run):
+Three independent jobs, all PHP 8.4 with a fresh `composer install` (no `composer.lock` is committed, so dependencies resolve to the newest versions on every run):
 
 - **`postgres-tenant`**: a `postgres:18` service container and `PostgresTenantContextIntegrationTest` with `--fail-on-skipped`. That group tests the `pgsql.tenant` middleware and the `tenant_isolation` policy on a real PostgreSQL, as a role that owns nothing. Without a database it skips itself, so the job fails if it skips: a skipped group would look green while testing nothing. The database settings are the `SP_TEST_PGSQL_*` variables in the job's `env` (see the test file); the password is for the throwaway container of that job only.
 - **`phpunit`**: the whole suite on SQLite. When it fails, the first failures and the summary line are printed as an annotation on the run, so they show without opening the log. Because no `composer.lock` is committed, a new release of Laravel, `laravel/ai` or Orchestra Testbench can turn it red without any change in this repo; that happened once (SPAPI-96) and was fixed in the tests.
+
+- **`phpunit-lowest`**: the same suite after `composer update --prefer-lowest --prefer-stable`, so it runs on the oldest Laravel, Orchestra Testbench and `laravel/ai` that `composer.json` allows. It found two commands that did not exist there (SPAPI-97). The newest-versions job cannot show that kind of break.
 
 ---
 

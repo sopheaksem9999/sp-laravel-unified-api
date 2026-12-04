@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sopheak\Core\Tests\Unit;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
+use ReflectionClass;
+use Sopheak\Core\Tests\TestCase;
+
+/**
+ * A command alias is declared with `$aliases`, never as `name|alias` in `$signature`.
+ *
+ * Symfony Console splits `name|alias` only when the name comes from `#[AsCommand]`. Laravel passes the name it
+ * parses from `$signature` straight to the constructor, and releases up to at least Laravel 12.74 (Symfony Console
+ * 7.2) then register the whole string as ONE command name: neither the name nor the alias exists.
+ * Newer releases split it, so the bug only shows on the oldest supported versions.
+ */
+class ConsoleCommandNamesTest extends TestCase
+{
+    public function test_no_command_signature_declares_an_alias_with_a_pipe(): void
+    {
+        $offenders = [];
+
+        foreach ($this->commandClasses() as $class) {
+            $signature = (string) ((new ReflectionClass($class))->getDefaultProperties()['signature'] ?? '');
+            $name = preg_split('/\s/', trim($signature), 2)[0];
+
+            if (str_contains($name, '|')) {
+                $offenders[] = $class . ' => ' . $name;
+            }
+        }
+
+        $this->assertSame([], $offenders, 'Declare aliases with protected $aliases = [...], not name|alias in $signature.');
+    }
+
+    public function test_every_declared_alias_is_a_registered_command_name(): void
+    {
+        $registered = array_keys(Artisan::all());
+        $missing = [];
+
+        foreach ($this->commandClasses() as $class) {
+            $aliases = (array) ((new ReflectionClass($class))->getDefaultProperties()['aliases'] ?? []);
+
+            foreach ($aliases as $alias) {
+                if (!in_array($alias, $registered, true)) {
+                    $missing[] = $class . ' => ' . $alias;
+                }
+            }
+        }
+
+        $this->assertSame([], $missing);
+    }
+
+    public function test_the_record_commands_answer_to_both_of_their_names(): void
+    {
+        $registered = array_keys(Artisan::all());
+
+        foreach ([
+            'sp-laravel-api:record',
+            'sp-laravel-api:make-record-table',
+            'sp-laravel-api:generate-all-configs',
+            'sp-laravel-api:generate-record-tables-from-db',
+        ] as $name) {
+            $this->assertContains($name, $registered);
+        }
+    }
+
+    /**
+     * @return list<class-string<Command>>
+     */
+    private function commandClasses(): array
+    {
+        $classes = [];
+
+        foreach (glob(dirname(__DIR__, 2) . '/src/Console/*.php') ?: [] as $file) {
+            $class = 'Sopheak\\Core\\Console\\' . basename($file, '.php');
+
+            if (class_exists($class) && is_subclass_of($class, Command::class) && !(new ReflectionClass($class))->isAbstract()) {
+                $classes[] = $class;
+            }
+        }
+
+        return $classes;
+    }
+}
