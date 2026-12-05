@@ -8,6 +8,8 @@ use RuntimeException;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,6 +17,7 @@ use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Services\AttachmentPreviewUrlService;
 use Sopheak\Core\Services\McpServerService;
 use Sopheak\Core\Tests\TestCase;
+use Mockery;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 class McpAttachmentReadToolTest extends TestCase
@@ -465,5 +468,91 @@ class McpAttachmentReadToolTest extends TestCase
 
         $this->assertSame(-32602, $response['error']['code']);
         $this->assertStringContainsString('path', $response['error']['message']);
+    }
+
+    public function test_unconfigured_disk_gives_fixed_text_without_the_disk_name(): void
+    {
+        $id = $this->file('x', 'text/plain', ['disk' => 'ghost-disk-name']);
+
+        $this->assertToolError('Attachment not found', ['id' => $id]);
+        $this->assertStringNotContainsString('ghost-disk-name', json_encode($this->rpc(['id' => $id]), JSON_THROW_ON_ERROR));
+    }
+
+    public function test_expired_temp_row_is_not_found(): void
+    {
+        $past = $this->file('x', 'text/plain', ['visibility' => 'temp_private', 'temp_timeout' => '2020-01-01 00:00:00']);
+        $future = $this->file('x', 'text/plain', ['visibility' => 'temp_private', 'temp_timeout' => '2999-01-01 00:00:00']);
+
+        $this->assertToolError('Attachment not found', ['id' => $past]);
+        $this->assertSame('x', $this->ok(['id' => $future])['content']);
+    }
+
+    public function test_failed_mid_read_closes_the_stream_and_gives_fixed_text(): void
+    {
+        ThrowingStream::$closed = false;
+        stream_wrapper_register('sp-throwing', ThrowingStream::class);
+
+        try {
+            $disk = Mockery::mock(Filesystem::class);
+            $disk->shouldReceive('exists')->andReturn(true);
+            $disk->shouldReceive('size')->andReturn(10);
+            $disk->shouldReceive('readStream')->andReturnUsing(fn () => fopen('sp-throwing://secret-path', 'rb'));
+            Storage::set('boom-disk', $disk);
+            $id = $this->file('x', 'text/plain', ['disk' => 'boom-disk']);
+
+            $json = json_encode($this->rpc(['id' => $id]), JSON_THROW_ON_ERROR);
+            $this->assertStringContainsString('Attachment not found', $json);
+            $this->assertStringNotContainsString('secret-path', $json);
+            $this->assertStringNotContainsString('boom-disk', $json);
+            $this->assertTrue(ThrowingStream::$closed, 'the handle must be closed');
+        } finally {
+            stream_wrapper_unregister('sp-throwing');
+        }
+    }
+
+    public function test_storage_failure_log_holds_only_the_exception_class(): void
+    {
+        $logged = [];
+        Log::shouldReceive('warning')->andReturnUsing(function (string $message, array $context = []) use (&$logged): void {
+            $logged[] = $context;
+        });
+        $id = $this->file('x', 'text/plain', ['disk' => 'ghost-disk-name', 'path' => 'attachments/private/secret-path.txt']);
+
+        $this->rpc(['id' => $id]);
+
+        $this->assertNotSame([], $logged);
+        foreach ($logged as $context) {
+            $this->assertSame(['exception'], array_keys($context));
+            $this->assertStringNotContainsString('ghost-disk-name', json_encode($context, JSON_THROW_ON_ERROR));
+            $this->assertStringNotContainsString('secret-path', json_encode($context, JSON_THROW_ON_ERROR));
+        }
+    }
+}
+
+class ThrowingStream
+{
+    public static bool $closed = false;
+
+    /** @var resource|null */
+    public $context;
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$opened): bool
+    {
+        return true;
+    }
+
+    public function stream_read(int $count): string|false
+    {
+        throw new RuntimeException('read failed at secret-path');
+    }
+
+    public function stream_eof(): bool
+    {
+        return false;
+    }
+
+    public function stream_close(): void
+    {
+        self::$closed = true;
     }
 }

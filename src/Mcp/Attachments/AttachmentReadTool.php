@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 use Sopheak\Core\Mcp\Contracts\McpTool;
 use Sopheak\Core\Mcp\ToolError;
 use Sopheak\Core\Services\AttachmentPreviewUrlService;
@@ -109,7 +110,7 @@ final class AttachmentReadTool implements McpTool
         }
 
         $path = (string) ($row['path'] ?? '');
-        $disk = Storage::disk((string) ($row['disk'] ?? ''));
+        $disk = $this->disk((string) ($row['disk'] ?? ''));
         $size = $this->sizeOf($disk, $path);
 
         if (!$ranged && $size > $cap) {
@@ -194,11 +195,27 @@ final class AttachmentReadTool implements McpTool
             if ('' !== $path && $disk->exists($path)) {
                 return $disk->size($path);
             }
-        } catch (Exception $exception) {
-            Log::warning('MCP attachment read failed.', ['exception' => $exception::class]);
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment read failed.', ['exception' => $throwable::class]);
         }
 
         throw new RuntimeException(AttachmentToolSupport::NOT_FOUND);
+    }
+
+    /**
+     * The row's disk. An unconfigured disk throws a message that names it, so it never reaches the client.
+     *
+     * @throws RuntimeException
+     */
+    private function disk(string $name): Filesystem
+    {
+        try {
+            return Storage::disk($name);
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment read failed.', ['exception' => $throwable::class]);
+
+            throw new RuntimeException(AttachmentToolSupport::NOT_FOUND, $throwable->getCode(), $throwable);
+        }
     }
 
     /**
@@ -213,14 +230,18 @@ final class AttachmentReadTool implements McpTool
         }
 
         $bytes = false;
+        $stream = null;
         try {
             $stream = $disk->readStream($path);
             if (is_resource($stream)) {
                 $bytes = stream_get_contents($stream, $length, $offset);
+            }
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment read failed.', ['exception' => $throwable::class]);
+        } finally {
+            if (is_resource($stream)) {
                 fclose($stream);
             }
-        } catch (Exception $exception) {
-            Log::warning('MCP attachment read failed.', ['exception' => $exception::class]);
         }
 
         if (!is_string($bytes)) {
@@ -248,7 +269,7 @@ final class AttachmentReadTool implements McpTool
         if ($signable) {
             try {
                 $url = app(AttachmentPreviewUrlService::class)->signedUrl($row);
-            } catch (Exception $exception) {
+            } catch (Throwable $exception) {
                 // Class only: the message can hold key material, and the URL is never logged.
                 Log::warning('MCP attachment signing failed.', ['exception' => $exception::class]);
             }
