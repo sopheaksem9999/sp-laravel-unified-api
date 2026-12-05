@@ -6,6 +6,7 @@ namespace Sopheak\Core\Tests\Feature;
 
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use DateTimeInterface;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
+use Sopheak\Core\Contracts\Attachment\AttachmentMultipartDriver;
 use Sopheak\Core\Services\AttachmentPreviewUrlService;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Enums\RecordColumnTypeEnum;
@@ -316,7 +318,6 @@ class AttachmentEndpointPermissionTest extends TestCase
             $spy->shouldNotHaveReceived($method);
         }
 
-        Storage::set('local', Storage::fake('local'));
         $this->assertSame($before[0], DB::table('sp_attachments')->count(), 'no attachment row created');
         $this->assertSame($before[1], DB::table('sp_attachment_links')->count(), 'links untouched');
     }
@@ -422,5 +423,137 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
         $this->assertSame($before, $this->stateSnapshot(), 'nothing stored, deleted or linked');
+    }
+
+    #[DataProvider('uploadFamilyFunctions')]
+    public function test_guard_runs_before_validation_and_storage(string $function): void
+    {
+        $this->granted = [];
+        $spy = $this->spyDisk();
+
+        // An empty payload would fail validation (422) if the guard ran after it.
+        $response = $this->post($this->collectionUri($function), [], $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        foreach (['put', 'putFile', 'putFileAs', 'writeStream', 'copy', 'move', 'delete', 'exists', 'get'] as $method) {
+            $spy->shouldNotHaveReceived($method);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function headersWithJson(): array
+    {
+        return $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function startMultipart(): array
+    {
+        $this->app->bind(AttachmentMultipartDriver::class, PermissionTestMultipartDriver::class);
+        $created = $this->post($this->collectionUri('create-multipart-upload'), ['filename' => 'movie.mp4', 'visibility' => 'private'], $this->headersWithJson());
+        $this->assertSame(200, $created->getStatusCode(), (string) $created->getContent());
+
+        return (array) $created->json('data');
+    }
+
+    public function test_multipart_functions_allowed_with_create_attachment(): void
+    {
+        $this->granted = ['create:attachment'];
+        $created = $this->startMultipart();
+        $common = ['key' => $created['key'], 'upload_id' => $created['upload_id'], 'visibility' => 'private', 'upload_token' => $created['upload_token'], 'expires_at' => $created['expires_at']];
+
+        $sign = $this->post($this->collectionUri('sign-multipart-part'), $common + ['part_number' => 1], $this->headersWithJson());
+        $this->assertSame(200, $sign->getStatusCode(), (string) $sign->getContent());
+
+        $abort = $this->post($this->collectionUri('abort-multipart-upload'), $common, $this->headersWithJson());
+        $this->assertSame(200, $abort->getStatusCode(), (string) $abort->getContent());
+
+        $complete = $this->post($this->collectionUri('complete-multipart-upload'), $common + ['parts' => [['part_number' => 1, 'etag' => '"e"']]], $this->headersWithJson());
+        $this->assertSame(200, $complete->getStatusCode(), (string) $complete->getContent());
+        $this->assertSame(1, DB::table('sp_attachments')->count());
+    }
+
+    #[DataProvider('replaceOldFunctions')]
+    public function test_replace_old_succeeds_with_create_and_delete_attachment(string $function): void
+    {
+        $oldId = $this->seedAttachment(self::TENANT_A, 'old.txt');
+        DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => $oldId, 'record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs']);
+        $this->granted = ['create:attachment', 'delete:attachment'];
+        $record = ['record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs', 'replace_old' => 'true'];
+
+        $payload = match ($function) {
+            'upload' => $this->uploadPayload('upload') + $record,
+            'clone-temp' => ['attachment_id' => $this->seedAttachment(self::TENANT_A, 'source.txt'), 'visibility' => 'private'] + $record,
+            'complete-upload' => $this->issuedUploadPayload() + $record,
+            default => $this->issuedMultipartPayload() + $record,
+        };
+
+        $response = $this->post($this->collectionUri($function), $payload, $this->headersWithJson());
+
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertFalse(DB::table('sp_attachment_links')->where('attachment_id', $oldId)->exists(), 'old link replaced');
+        $this->assertSame(1, DB::table('sp_attachment_links')->count(), 'only the new link remains');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function issuedUploadPayload(): array
+    {
+        $issued = $this->post($this->collectionUri('create-upload-url'), ['filename' => 'a.txt', 'content_type' => 'text/plain'], $this->headersWithJson());
+        $this->assertSame(200, $issued->getStatusCode(), (string) $issued->getContent());
+        $data = (array) $issued->json('data');
+
+        return ['key' => $data['key'], 'upload_token' => $data['upload_token'], 'expires_at' => $data['expires_at'], 'visibility' => 'private', 'file' => UploadedFile::fake()->create('a.txt', 1, 'text/plain')];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function issuedMultipartPayload(): array
+    {
+        $created = $this->startMultipart();
+
+        return ['key' => $created['key'], 'upload_id' => $created['upload_id'], 'visibility' => 'private', 'upload_token' => $created['upload_token'], 'expires_at' => $created['expires_at'], 'parts' => [['part_number' => 1, 'etag' => '"e"']]];
+    }
+}
+
+class PermissionTestMultipartDriver implements AttachmentMultipartDriver
+{
+    public function supports(FilesystemAdapter $disk): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function createMultipartUpload(FilesystemAdapter $disk, string $path, ?string $contentType): array
+    {
+        return ['upload_id' => 'fake-upload'];
+    }
+
+    /**
+     * @return array<string, mixed[]|string>
+     */
+    public function presignPart(FilesystemAdapter $disk, string $path, string $uploadId, int $partNumber, DateTimeInterface $expiresAt): array
+    {
+        return ['url' => 'https://fake.example/part', 'headers' => []];
+    }
+
+    /**
+     * @return array<string, string|int>
+     */
+    public function completeMultipart(FilesystemAdapter $disk, string $path, string $uploadId, array $parts): array
+    {
+        return ['content_type' => 'video/mp4', 'content_length' => 1024, 'etag' => '"final-etag"'];
+    }
+
+    public function abortMultipart(FilesystemAdapter $disk, string $path, string $uploadId): void
+    {
     }
 }
