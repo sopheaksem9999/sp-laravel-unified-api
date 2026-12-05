@@ -6,6 +6,7 @@ namespace Sopheak\Core\Mcp\Attachments;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -24,7 +25,7 @@ use Throwable;
  * key the client has never seen (the client keeps a presigned URL to the old one and could rewrite the file after
  * the checks), sniffs the copy, deletes the original and only then stores the row. The token is the HTTP one: it
  * binds the key, the disk, the tenant, the caller and the expiry, and a key the tool did not issue has no token.
- * A used key cannot be completed again, because its object is gone.
+ * A token works once: an atomic marker in the cache (living as long as the token) refuses a second or parallel completion; it is released only when the upload is not there yet or could not be copied.
  */
 final class AttachmentCompleteUploadTool implements McpTool
 {
@@ -145,7 +146,17 @@ final class AttachmentCompleteUploadTool implements McpTool
         $limit = max(1, (int) config('attachments.max_upload_size', 10240)) * 1024;
         $extension = strtolower(pathinfo($key, PATHINFO_EXTENSION));
 
+        // Single use: the presigned PUT stays valid until the expiry, so the token alone cannot tell a second
+        // completion from the first. The marker lives no longer than the token.
+        $marker = 'mcp-attachment-complete:' . hash('sha256', $token);
+        if (!Cache::add($marker, true, max(1, $expires - Carbon::now()->getTimestamp()))) {
+            throw new RuntimeException(self::NOT_FOUND);
+        }
+
         if (!$this->attempt(static fn (): bool => $disk->exists($key))) {
+            // Not uploaded yet: the client can PUT and retry with the same token.
+            Cache::forget($marker);
+
             throw new RuntimeException(self::NOT_FOUND);
         }
 
@@ -171,6 +182,8 @@ final class AttachmentCompleteUploadTool implements McpTool
 
         $path = $storage->generateStoragePath($visibility, 1 === preg_match('/^[A-Za-z0-9]{1,16}$/', $extension) ? $extension : null);
         if (true !== $this->attempt(static fn (): bool => $disk->copy($key, $path))) {
+            // The original is still there: the retry is safe.
+            Cache::forget($marker);
             AttachmentToolSupport::discard($diskName, $path);
 
             throw new RuntimeException(self::FAILED);

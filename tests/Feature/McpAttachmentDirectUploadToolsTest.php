@@ -10,6 +10,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -815,17 +816,105 @@ class McpAttachmentDirectUploadToolsTest extends TestCase
         $this->assertSame(1, DB::table('sp_attachments')->count());
     }
 
-    public function test_complete_replay_cannot_claim_the_bytes_the_client_puts_again_under_the_same_key_for_another_record_without_the_token_rules(): void
+    public function test_complete_token_is_single_use_even_after_a_re_put(): void
     {
-        // A second PUT to the same key after completion is still a valid token flow (same as HTTP): it becomes a second attachment.
         $issued = $this->issued('one');
         $first = $this->complete($issued);
+        // The presigned PUT is still valid until the expiry: the client writes the key again.
         Storage::disk('local')->put($issued['key'], 'two');
-        $second = $this->complete($issued);
 
-        $this->assertNotSame($first['id'], $second['id']);
-        $this->assertNotSame($this->row($first['id'])['path'], $this->row($second['id'])['path']);
+        $this->assertToolError('File not found', 'attachment_complete_upload', $this->completeArgs($issued));
+
+        $this->assertSame(1, DB::table('sp_attachments')->count());
+        $this->assertCount(2, Storage::disk('local')->allFiles());
         $this->assertSame('one', Storage::disk('local')->get($this->row($first['id'])['path']));
+    }
+
+    public function test_complete_refused_while_another_completion_of_the_token_is_running(): void
+    {
+        $issued = $this->issued();
+        // What a parallel completion that passed the token check and has not finished leaves behind.
+        Cache::add('mcp-attachment-complete:' . hash('sha256', (string) $issued['upload_token']), true, 100);
+
+        $this->assertToolError('File not found', 'attachment_complete_upload', $this->completeArgs($issued));
+
+        $this->assertNoRows();
+        $this->assertTrue(Storage::disk('local')->exists($issued['key']));
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+    }
+
+    public function test_complete_not_uploaded_yet_releases_the_token_for_a_retry(): void
+    {
+        $issued = $this->create();
+        $this->assertToolError('File not found', 'attachment_complete_upload', $this->completeArgs($issued));
+
+        Storage::disk('local')->put($issued['key'], 'hello');
+
+        $this->assertSame(5, $this->complete($issued)['size']);
+    }
+
+    public function test_complete_copy_failure_releases_the_token_for_a_retry(): void
+    {
+        $issued = $this->issued();
+        $real = Storage::disk('local');
+        $disk = Mockery::mock(Filesystem::class);
+        $disk->shouldReceive('exists')->andReturn(true);
+        $disk->shouldReceive('size')->andReturn(5);
+        $disk->shouldReceive('copy')->andReturn(false);
+        $disk->shouldReceive('delete')->andReturn(true);
+        Storage::set('local', $disk);
+        $this->assertToolError('Upload failed.', 'attachment_complete_upload', $this->completeArgs($issued));
+
+        Storage::set('local', $real);
+        $this->assertSame(5, $this->complete($issued)['size']);
+    }
+
+    public function test_complete_marker_does_not_outlive_the_token(): void
+    {
+        $start = Carbon::parse('2026-12-05 10:00:00');
+        Carbon::setTestNow($start);
+        $issued = $this->issued();
+        Carbon::setTestNow($start->copy()->addSeconds(600));
+        $ttls = [];
+        Cache::partialMock()->shouldReceive('add')->andReturnUsing(static function (string $key, mixed $value, mixed $ttl) use (&$ttls): bool {
+            if (str_starts_with($key, 'mcp-attachment-complete:')) {
+                $ttls[] = [$key, $ttl];
+            }
+
+            return true;
+        });
+
+        $this->complete($issued);
+
+        $this->assertSame([['mcp-attachment-complete:' . hash('sha256', (string) $issued['upload_token']), 1200]], $ttls);
+    }
+
+    public function test_complete_a_successful_completion_keeps_the_marker(): void
+    {
+        $issued = $this->issued();
+        $this->complete($issued);
+
+        $this->assertFalse(Cache::add('mcp-attachment-complete:' . hash('sha256', (string) $issued['upload_token']), true, 10));
+    }
+
+    public function test_complete_fails_fast_before_any_copy_on_oversize_and_blocked_extension(): void
+    {
+        $over = $this->issued(str_repeat('a', self::MAX + 1));
+        $blockedKey = 'attachments/private/' . date('Y/m/d') . '/44444444-4444-4444-8444-444444444444.php';
+        Storage::disk('local')->put($blockedKey, 'plain');
+        $expires = now()->addHour()->getTimestamp();
+        $blocked = ['key' => $blockedKey, 'upload_token' => app(AttachmentPresignService::class)->issueUploadToken($blockedKey, 'local', self::TENANT_A, AttachmentToolSupport::uploadContext('private'), $expires), 'expires_at' => $expires];
+
+        $disk = Mockery::mock(Filesystem::class);
+        $disk->shouldReceive('exists')->andReturn(true);
+        $disk->shouldReceive('size')->andReturn(self::MAX + 1, 5);
+        $disk->shouldReceive('delete')->andReturn(true);
+        $disk->shouldNotReceive('copy');
+        $disk->shouldNotReceive('readStream');
+        Storage::set('local', $disk);
+
+        $this->assertToolError('File exceeds the maximum allowed size', 'attachment_complete_upload', $this->completeArgs($over));
+        $this->assertToolError('File type not allowed for upload', 'attachment_complete_upload', $blocked);
     }
 
     public function test_complete_object_missing_is_refused(): void
