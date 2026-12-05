@@ -21,6 +21,8 @@ keywords:
 
 `GET` needs the `view:attachment` permission, the same as listing attachments. A caller without it gets `403 Forbidden` (`401` when unauthenticated). The `record_authorizer` check still applies on top of it.
 
+The file-serving functions `GET .../{id}/view` and `GET .../{id}/download` need `view:attachment` too (`403 Forbidden` without it, before any lookup or file read). `GET .../{id}/preview` is not affected: it stays public and is protected by its signed URL.
+
 ## Link Model
 
 Links are stored in `sp_attachment_links` using:

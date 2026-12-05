@@ -529,14 +529,30 @@ class AttachmentUploadController extends Controller
         return RecordApiResponseService::success();
     }
 
+    /**
+     * Run the generic endpoints' permission decision for an equivalent operation. Returns the refusal
+     * response, or null when allowed. The function dispatcher turns a thrown HttpResponseException into a
+     * 500, so the response is returned instead. Call this first, before any lookup or storage access.
+     */
+    private function refuseUnless(string $table, string $action): ?JsonResponse
+    {
+        try {
+            $this->authorizeAction($table, $action);
+        } catch (HttpResponseException $httpResponseException) {
+            $response = $httpResponseException->getResponse();
+
+            return $response instanceof JsonResponse ? $response : response()->json(['message' => 'Forbidden'], Response::HTTP_FORBIDDEN);
+        }
+
+        return null;
+    }
+
     public function getForRecord(Request $request, string $table, string $recordId): JsonResponse
     {
         // Same `view:attachment` decision as the generic sp_attachments list/show, before any other work.
-        // The function dispatcher turns a thrown HttpResponseException into a 500, so return its response.
-        try {
-            $this->authorizeAction('sp_attachments', 'read');
-        } catch (HttpResponseException $httpResponseException) {
-            return $httpResponseException->getResponse();
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
         }
 
         $tenantId = $this->resolveTenantId($request);
@@ -1365,11 +1381,21 @@ class AttachmentUploadController extends Controller
 
     public function view(Request $request, string $id): StreamedResponse|JsonResponse|Response
     {
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         return $this->serveFile($request, $id, true);
     }
 
     public function download(Request $request, string $id): StreamedResponse|JsonResponse|Response
     {
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         return $this->serveFile($request, $id, false);
     }
 

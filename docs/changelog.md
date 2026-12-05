@@ -19,6 +19,8 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ### Security
 
+- **`GET .../{id}/view` and `GET .../{id}/download` now require `view:attachment`** (SPAPI-107). These functions have no permission of their own, so any signed-in user could fetch another user's file bytes by id. Both now apply the same decision as the generic `sp_attachments` show endpoint and refuse a caller without `view:attachment` with `403 Forbidden`, before the tenant lookup, any query or any storage read. `preview` is unchanged: it stays public behind its signed URL. Deployments that relied on the open behaviour will see 403s until `view:attachment` is granted.
+
 - **`GET .../record/{table}/{record_id}` now requires `view:attachment`** (SPAPI-105). The route returned a record's attachment links and metadata to any authenticated caller, without the permission the generic `sp_attachments` list and show enforce. It now refuses a caller without `view:attachment` with the same `403` as those routes, before the `record_authorizer` or any query. Users who relied on the looser behaviour need `view:attachment` granted. The route also no longer fails with a 500 when a record has links.
 
 ## [2.0.0] - 2026-12-04
