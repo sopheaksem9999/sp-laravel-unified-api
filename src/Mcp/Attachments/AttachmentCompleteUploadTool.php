@@ -37,7 +37,6 @@ final class AttachmentCompleteUploadTool implements McpTool
 
     private const string NOT_FOUND = 'File not found';
 
-
     private const array ARGUMENTS = ['key', 'upload_token', 'expires_at', 'title', 'record_type', 'record_id', 'collection_name', 'folder_id'];
 
     public function name(): string

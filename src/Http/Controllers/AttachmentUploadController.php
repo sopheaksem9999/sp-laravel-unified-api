@@ -185,15 +185,21 @@ class AttachmentUploadController extends Controller
     /**
      * Re-check a stored direct-upload object by its key extension and by what its bytes sniff as (the
      * declared type is the client's word). A blocked object is deleted and the refusal returned, so no
-     * attachment row is created for it. An object whose bytes cannot be read is judged by its key alone.
+     * attachment row is created for it. The key extension and the display filename's extension are both checked. An object whose bytes cannot be read is judged by those extensions alone.
      */
-    private function refuseBlockedStoredObject(string $diskName, string $path): ?JsonResponse
+    private function refuseBlockedStoredObject(string $diskName, string $path, ?string $displayName = null): ?JsonResponse
     {
         $storage = $this->storageService();
         $disk = $this->storageDisk($diskName);
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         $blocked = $storage->isBlockedUpload($extension, '');
+
+        // The display name is what a download is served as: `evil.php` must not hide behind a `.txt` key.
+        if (!$blocked && null !== $displayName && '' !== trim($displayName)) {
+            $blocked = $storage->isBlockedUpload(strtolower(pathinfo(basename($displayName), PATHINFO_EXTENSION)), '');
+        }
+
         if (!$blocked) {
             $head = $storage->readHead($disk, $path);
             $blocked = is_string($head) && $storage->isBlockedUpload($extension, $storage->sniffMimeType($head));
@@ -1244,7 +1250,7 @@ class AttachmentUploadController extends Controller
             }
         }
 
-        $blocked = $this->refuseBlockedStoredObject($disk, $path);
+        $blocked = $this->refuseBlockedStoredObject($disk, $path, $request->input('filename') ? (string) $request->input('filename') : null);
         if ($blocked instanceof JsonResponse) {
             return $blocked;
         }
@@ -1521,7 +1527,7 @@ class AttachmentUploadController extends Controller
             return RecordApiResponseService::errorWrapped('Multipart upload is not supported for this disk', 422);
         }
 
-        $blocked = $this->refuseBlockedStoredObject($disk, $path);
+        $blocked = $this->refuseBlockedStoredObject($disk, $path, $request->input('filename') ? (string) $request->input('filename') : null);
         if ($blocked instanceof JsonResponse) {
             return $blocked;
         }

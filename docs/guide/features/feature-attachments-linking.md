@@ -27,6 +27,8 @@ The upload functions need `create:attachment`: `upload`, `clone-temp`, `create-u
 
 Direct upload applies the same type block as the `upload` action (`attachments.blocked_extensions`, `attachments.allowed_extensions` and the executable and script types, with the declared type normalised): `create-upload-url` and `create-multipart-upload` refuse a blocked filename extension or content type with `422 File type not allowed for upload` before anything is presigned. `complete-upload` and `complete-multipart-upload` check the stored object's key extension and what its bytes sniff as; a blocked object is deleted from storage, no attachment row is created and the same `422` is returned. The MCP attachment tools use the same check.
 
+The display `filename` sent to the complete functions is checked as well. Known limits: the stored object is checked in place, and the presigned PUT URL stays valid until `attachments.direct_upload.presign_ttl_seconds`, so a client can overwrite the object after the check (the MCP tools copy to a fresh key to avoid this; HTTP does not yet). If the stored object's bytes cannot be read, the content sniff is skipped and only the extensions are checked.
+
 Folder and link functions follow the generic `sp_attachment_folders` and `sp_attachment_links` endpoints (permission names use the `attachment` resource): `GET .../folders` needs `view:attachment`, `POST .../folders` and `POST .../record/{table}/{record_id}` need `create:attachment`, `PUT/PATCH .../folders/{id}` needs `update:attachment`, and `DELETE .../folders/{id}` and `DELETE .../record/{table}/{record_id}/{attachment_id}` need `delete:attachment`. The `record_authorizer` still applies to link and unlink on top of the permission.
 
 ## Link Model

@@ -347,6 +347,71 @@ class AttachmentHttpDirectUploadBlockTest extends TestCase
         $this->assertSame(0, DB::table('sp_attachments')->count());
     }
 
+    #[DataProvider('blockedDeclarations')]
+    public function test_create_functions_check_permission_before_the_type(string $filename, string $type): void
+    {
+        config(['record.authorization' => fn (): bool => false]);
+        $presign = Mockery::spy(AttachmentPresignService::class);
+        $this->app->instance(AttachmentPresignService::class, $presign);
+
+        foreach (['create-upload-url', 'create-multipart-upload'] as $function) {
+            $response = $this->send($function, ['filename' => $filename, 'content_type' => $type, 'visibility' => 'private']);
+
+            $this->assertSame(403, $response->getStatusCode(), $function . ': ' . $response->getContent());
+            $this->assertSame('Forbidden', $response->json('message'), $function);
+        }
+
+        $presign->shouldNotHaveReceived('issueUploadToken');
+        $presign->shouldNotHaveReceived('presignedUploadUrl');
+        $this->assertSame(0, BlockTestMultipartDriver::$created);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function blockedDisplayNames(): array
+    {
+        return ['php' => ['evil.php'], 'exe upper-case' => ['EVIL.EXE'], 'with a path' => ['../x/evil.sh']];
+    }
+
+    #[DataProvider('blockedDisplayNames')]
+    public function test_complete_upload_refuses_blocked_display_filename(string $displayName): void
+    {
+        $issued = $this->issuedUpload();
+
+        $response = $this->send('complete-upload', [
+            'key' => $issued['key'], 'upload_token' => $issued['upload_token'], 'expires_at' => $issued['expires_at'], 'visibility' => 'private',
+            'filename' => $displayName, 'file' => UploadedFile::fake()->createWithContent('a.txt', 'harmless text'),
+        ]);
+
+        $this->assertRefusedLikeUpload($response);
+        $this->assertNothingKept($issued['key']);
+    }
+
+    #[DataProvider('blockedDisplayNames')]
+    public function test_complete_multipart_upload_refuses_blocked_display_filename(string $displayName): void
+    {
+        $forged = $this->forgedKey('txt', 'fake-upload');
+        Storage::disk('local')->put($forged['key'], 'harmless text');
+
+        $response = $this->send('complete-multipart-upload', $forged + ['visibility' => 'private', 'filename' => $displayName, 'parts' => [['part_number' => 1, 'etag' => '"e"']]]);
+
+        $this->assertRefusedLikeUpload($response);
+        $this->assertNothingKept($forged['key']);
+    }
+
+    public function test_legitimate_display_filename_is_kept(): void
+    {
+        $issued = $this->issuedUpload('photo.png');
+        $response = $this->send('complete-upload', [
+            'key' => $issued['key'], 'upload_token' => $issued['upload_token'], 'expires_at' => $issued['expires_at'], 'visibility' => 'private',
+            'filename' => 'holiday photo.PNG', 'file' => UploadedFile::fake()->createWithContent('a.txt', 'harmless text'),
+        ]);
+
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame('holiday photo.PNG', DB::table('sp_attachments')->value('filename'));
+    }
+
     public function test_http_and_mcp_refusal_use_one_check(): void
     {
         $this->app->bind(AttachmentStorageService::class, OneRuleStorageService::class);
