@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Services;
 
+use Closure;
 use Exception;
 use Illuminate\Http\Request;
 
@@ -83,6 +84,55 @@ class AttachmentAccessService
         }
 
         return false;
+    }
+
+    /**
+     * `replace_old`: drop the links a record has in a collection, and the attachments (row and file)
+     * that only those links used. The one implementation the HTTP upload and the MCP upload share.
+     *
+     * @param Closure(string, string):void|null $removeFile called with (disk, path) just before an attachment row
+     *        is deleted; null leaves the files to the caller
+     * @return list<array{disk: string, path: string}> the files of the attachments that were deleted
+     */
+    public function replaceOldLinks(string $recordType, mixed $recordId, string $collectionName, mixed $tenantId = null, ?Closure $removeFile = null): array
+    {
+        $existingLinks = RecordService::executeGetByFilter('sp_attachment_links', [
+            'record_id' => 'eq.' . $recordId,
+            'record_type' => 'eq.' . $recordType,
+            'collection_name' => 'eq.' . $collectionName,
+        ], $tenantId);
+
+        $files = [];
+        foreach ($this->recordsFromResult($existingLinks) as $oldLink) {
+            RecordService::executeDelete('sp_attachment_links', $oldLink['id'], [], $tenantId);
+
+            if (empty($oldLink['attachment_id'])) {
+                continue;
+            }
+
+            if ($this->attachmentHasOtherLinks((string) $oldLink['attachment_id'], $oldLink['id'] ?? null, $tenantId)) {
+                continue;
+            }
+
+            $oldAttachments = $this->recordsFromResult(RecordService::executeGetByFilter('sp_attachments', [
+                'id' => 'eq.' . $oldLink['attachment_id'],
+            ], $tenantId));
+
+            if ([] === $oldAttachments) {
+                continue;
+            }
+
+            $oldAttachment = $oldAttachments[0];
+            $file = ['disk' => (string) ($oldAttachment['disk'] ?? ''), 'path' => (string) ($oldAttachment['path'] ?? '')];
+            if ($removeFile instanceof Closure) {
+                $removeFile($file['disk'], $file['path']);
+            }
+
+            RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
+            $files[] = $file;
+        }
+
+        return $files;
     }
 
     /**

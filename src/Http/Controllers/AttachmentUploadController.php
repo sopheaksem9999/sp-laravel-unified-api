@@ -384,38 +384,15 @@ class AttachmentUploadController extends Controller
         $tenantColumn = RecordConfigService::tenantColumn();
 
         if ($request->boolean('replace_old')) {
-            $existingLinks = RecordService::executeGetByFilter('sp_attachment_links', [
-                'record_id' => 'eq.' . $request->input('record_id'),
-                'record_type' => 'eq.' . $request->input('record_type'),
-                'collection_name' => 'eq.' . $collectionName,
-            ], $tenantId);
-
-            if (!empty($existingLinks['data'])) {
-                foreach ($this->normalizeRecordList($existingLinks['data']) as $oldLink) {
-                    RecordService::executeDelete('sp_attachment_links', $oldLink['id'], [], $tenantId);
-
-                    if (!empty($oldLink['attachment_id'])) {
-                        $hasOtherLinks = $this->accessService()->attachmentHasOtherLinks(
-                            (string) $oldLink['attachment_id'],
-                            $oldLink['id'] ?? null,
-                            $tenantId
-                        );
-                        if ($hasOtherLinks) {
-                            continue;
-                        }
-
-                        $oldAttachments = RecordService::executeGetByFilter('sp_attachments', [
-                            'id' => 'eq.' . $oldLink['attachment_id'],
-                        ], $tenantId);
-
-                        if (!empty($oldAttachments['data'][0])) {
-                            $oldAttachment = $this->normalizeRecord($oldAttachments['data'][0]);
-                            Storage::disk($oldAttachment['disk'])->delete($oldAttachment['path']);
-                            RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
-                        }
-                    }
+            $this->accessService()->replaceOldLinks(
+                (string) $request->input('record_type'),
+                $request->input('record_id'),
+                (string) $collectionName,
+                $tenantId,
+                static function (string $disk, string $path): void {
+                    Storage::disk($disk)->delete($path);
                 }
-            }
+            );
         }
 
         $linkPayload = [
@@ -767,35 +744,7 @@ class AttachmentUploadController extends Controller
         $extension = strtolower(trim((string) $file->getClientOriginalExtension()));
         $mimeType = strtolower(trim((string) $file->getMimeType()));
 
-        $defaultBlockedExtensions = [
-            'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'sh', 'bash', 'exe',
-            'bat', 'cmd', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx', 'pht', 'phps',
-        ];
-        $blockedExtensions = (array) config('attachments.blocked_extensions', $defaultBlockedExtensions);
-        $allowedExtensions = config('attachments.allowed_extensions');
-
-        if (in_array($extension, $blockedExtensions, true)) {
-            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        if (is_array($allowedExtensions) && !empty($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $blockedMimes = [
-            'application/x-php',
-            'text/x-php',
-            'application/x-httpd-php',
-            'application/x-httpd-php-source',
-            'application/x-sh',
-            'text/x-shellscript',
-            'application/x-executable',
-            'application/x-msdownload',
-            'application/x-bat',
-            'application/x-csh',
-        ];
-
-        if (in_array($mimeType, $blockedMimes, true)) {
+        if ($this->storageService()->isBlockedUpload($extension, $mimeType)) {
             return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
