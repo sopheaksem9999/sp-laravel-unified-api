@@ -124,13 +124,13 @@ class AttachmentRecordRouteViewPermissionTest extends TestCase
         $generic = $this->getJson('/api/sp_attachments', $this->tenantHeader(self::TENANT_A));
         $record = $this->getJson($this->recordUri(), $this->tenantHeader(self::TENANT_A));
 
-        $this->assertSame($generic->getStatusCode(), $record->getStatusCode(), (string) $record->getContent());
         $this->assertSame($generic->getStatusCode(), $record->getStatusCode());
         $this->assertSame($this->withoutRequestId($generic->json()), $this->withoutRequestId($record->json()));
         $this->assertStringNotContainsString('secret.txt', (string) $record->getContent());
     }
 
-    public function test_record_route_unauthenticated_is_401(): void
+    /** Pins the function dispatcher's own 401; it does not exercise the view:attachment guard (not a guard test). */
+    public function test_dispatcher_answers_401_for_unauthenticated_record_route(): void
     {
         $this->seedAttachment(self::TENANT_A, 'secret.txt');
         auth('api')->forgetUser();
@@ -175,5 +175,30 @@ class AttachmentRecordRouteViewPermissionTest extends TestCase
         $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $this->assertStringContainsString('mine.txt', (string) $response->getContent());
         $this->assertStringNotContainsString('theirs.txt', (string) $response->getContent());
+    }
+
+    public function test_guard_runs_before_record_authorizer_and_any_query(): void
+    {
+        $this->seedAttachment(self::TENANT_A, 'visible.txt');
+        $calls = 0;
+        config(['attachments.access.record_authorizer' => function () use (&$calls): bool {
+            ++$calls;
+
+            return true;
+        }]);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->granted = [];
+        $this->getJson($this->recordUri(), $this->tenantHeader(self::TENANT_A))->assertStatus(403);
+        $this->assertSame(0, $calls, 'record authorizer must not run for a user without view:attachment');
+        $this->assertSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment')), 'no attachment query before the guard');
+
+        $this->granted = ['view:attachment'];
+        $this->getJson($this->recordUri(), $this->tenantHeader(self::TENANT_A))->assertOk();
+        $this->assertGreaterThan(0, $calls, 'record authorizer runs for an allowed user');
+        $this->assertNotSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment')));
     }
 }
