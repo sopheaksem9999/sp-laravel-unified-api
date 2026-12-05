@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace Sopheak\Core\Mcp\Attachments;
 
 use Exception;
+use finfo;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolError;
+use Sopheak\Core\Services\AttachmentAccessService;
+use Sopheak\Core\Services\RecordApiResponseService;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Types\RecordTableType;
+use Throwable;
 use Sopheak\Core\Utilities\PermissionUtils;
 use Sopheak\Core\Utilities\RecordUtils;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
@@ -33,6 +39,8 @@ final class AttachmentToolSupport
     public const string LINK_TABLE = 'sp_attachment_links';
 
     public const string NOT_FOUND = 'Attachment not found';
+
+    public const array VISIBILITIES = ['private', 'public', 'temp_private', 'temp_public'];
 
     /**
      * @param array<string, mixed> $args
@@ -169,6 +177,203 @@ final class AttachmentToolSupport
         }
 
         return $row + $link;
+    }
+
+    /**
+     * The create permission (or another action) on the attachment table, decided as the HTTP writes decide it.
+     *
+     * @throws ToolError
+     */
+    public static function authorize(string $action): void
+    {
+        $decision = PermissionUtils::actionDecision(self::user(), self::TABLE, $action);
+
+        if (PermissionUtils::DECISION_UNAUTHENTICATED === $decision) {
+            throw new ToolError('Unauthenticated', -32001);
+        }
+
+        if (PermissionUtils::DECISION_ALLOWED !== $decision) {
+            throw new ToolError('Forbidden', -32002);
+        }
+    }
+
+    /**
+     * The name as stored: no directory part, no control characters, no trailing dots or spaces.
+     *
+     * @throws ToolError
+     */
+    public static function fileName(mixed $value): string
+    {
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
+            throw new ToolError('Argument "file_name" must be a string.', -32602);
+        }
+
+        $name = basename(str_replace('\\', '/', $value));
+        $name = rtrim((string) preg_replace('/[\x00-\x1F\x7F]+/', '', $name), '. ');
+        $name = trim($name);
+
+        if ('' === $name || mb_strlen($name) > 255) {
+            throw new ToolError('Argument "file_name" must be a file name of 1 to 255 characters.', -32602);
+        }
+
+        return $name;
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @throws ToolError
+     */
+    public static function optionalString(array $arguments, string $name, int $max): ?string
+    {
+        if (!array_key_exists($name, $arguments) || null === $arguments[$name]) {
+            return null;
+        }
+
+        $value = $arguments[$name];
+        if (!is_string($value) || mb_strlen($value) > $max) {
+            throw new ToolError(sprintf('Argument "%s" must be a string of at most %d characters.', $name, $max), -32602);
+        }
+
+        return '' === trim($value) ? null : $value;
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @throws ToolError
+     */
+    public static function visibility(array $arguments): string
+    {
+        $value = $arguments['visibility'] ?? 'private';
+        if (!is_string($value) || !in_array($value, self::VISIBILITIES, true)) {
+            throw new ToolError('Argument "visibility" must be one of: ' . implode(', ', self::VISIBILITIES) . '.', -32602);
+        }
+
+        return $value;
+    }
+
+    /**
+     * The folder and the record link target, checked as the HTTP upload checks them.
+     *
+     * @throws ToolError for a link the caller may not make
+     * @throws RuntimeException for a missing folder or record
+     */
+    public static function checkTargets(?string $folderId, ?string $recordType, ?string $recordId, mixed $tenantId): void
+    {
+        $access = app(AttachmentAccessService::class);
+        if (!$access->folderExists($folderId, $tenantId)) {
+            throw new RuntimeException('Folder not found');
+        }
+
+        if (null === $recordType) {
+            return;
+        }
+
+        if (!$access->targetRecordAuthorized(request(), 'link', $recordType, $recordId, $tenantId)) {
+            throw new ToolError('Forbidden', -32002);
+        }
+
+        if (!$access->targetRecordExists($recordType, (string) $recordId, $tenantId)) {
+            throw new RuntimeException('Target record not found');
+        }
+    }
+
+    public static function sniff(string $bytes): string
+    {
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+
+        return is_string($mime) && '' !== $mime ? strtolower($mime) : 'application/octet-stream';
+    }
+
+    /**
+     * The disk, or null when it cannot be resolved: an unconfigured disk throws a message that names it.
+     */
+    public static function disk(string $name): ?Filesystem
+    {
+        try {
+            $disk = Storage::disk($name);
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment upload failed.', ['exception' => $throwable::class]);
+
+            return null;
+        }
+
+        return $disk instanceof Filesystem ? $disk : null;
+    }
+
+    /**
+     * Best effort: a file that cannot be removed is logged by class and never reaches the client.
+     */
+    public static function discard(string $diskName, string $path): void
+    {
+        try {
+            self::disk($diskName)?->delete($path);
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment cleanup failed.', ['exception' => $throwable::class]);
+        }
+    }
+
+    /**
+     * The after-create hooks of the table and the global ones (webhooks go through them), as the MCP data
+     * tools run them. The write is committed by now: a hook that fails is logged by class and does not undo it.
+     * The payload and the response never carry the storage path or the disk.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function afterCreate(array $row, mixed $tenantId): void
+    {
+        try {
+            $schema = SchemaRegistryUtils::getTable(self::TABLE);
+            $data = array_diff_key(RecordService::stripHiddenColumns($row, $schema), array_flip(['path', 'disk']));
+
+            app(RecordService::class)->processAfterWriteHooks(request(), self::TABLE, 'create', [
+                'id' => $row['id'] ?? null,
+                'payload' => $data,
+                RecordConfigService::tenantColumn() => $tenantId,
+                'response' => RecordApiResponseService::successWrapped($data),
+            ]);
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment after-create hook failed.', ['exception' => $throwable::class]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function normalise(mixed $data): array
+    {
+        if (is_object($data)) {
+            $data = (array) $data;
+        }
+
+        if (is_array($data) && array_is_list($data) && [] !== $data) {
+            $data = is_object($data[0]) ? (array) $data[0] : $data[0];
+        }
+
+        return is_array($data) ? $data : [];
+    }
+
+    public static function directUploadEnabled(): bool
+    {
+        return (bool) config('attachments.direct_upload.enabled', false);
+    }
+
+    /**
+     * The `context` of the upload token (the HTTP token format has the slot, '' for a single upload). It binds the
+     * token to the caller (user and MCP key) and to the visibility, so a token cannot be completed by someone else
+     * or for another disk. Hashed: no part of it can be mistaken for a separator.
+     *
+     * @throws ToolError
+     */
+    public static function uploadContext(string $visibility): string
+    {
+        $user = self::user();
+        if (!$user instanceof Authenticatable) {
+            throw new ToolError('Unauthenticated', -32001);
+        }
+
+        $principal = McpPrincipal::current();
+
+        return 'mcp:' . hash('sha256', json_encode([(string) $user->getAuthIdentifier(), $principal?->rateLimitKey, $visibility], JSON_THROW_ON_ERROR));
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Sopheak\Core\Tests\Feature;
 use InvalidArgumentException;
 use Sopheak\Core\Mcp\Attachments\AttachmentMcpSettings;
 use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Services\McpServerService;
 use Sopheak\Core\Tests\TestCase;
 
 class McpAttachmentToolsRegistrationTest extends TestCase
@@ -50,6 +51,38 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         $listed = array_map(static fn (object $tool): string => $tool::class, array_values(McpExtensions::tools()));
 
         $this->assertSame($registered, $listed);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listedNames(): array
+    {
+        $tools = (new McpServerService())->handleRequest(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])['result']['tools'];
+
+        return array_values(array_filter(array_column($tools, 'name'), static fn (string $name): bool => str_starts_with($name, 'attachment_')));
+    }
+
+    public function test_six_tools_listed_when_enabled(): void
+    {
+        config(['record.mcp.enabled' => true, 'record.mcp.read_only' => false, 'record.mcp.attachments.enabled' => true, 'attachments.enabled' => true]);
+
+        $names = $this->listedNames();
+        sort($names);
+
+        $expected = ['attachment_list', 'attachment_get', 'attachment_read', 'attachment_upload', 'attachment_create_upload_url', 'attachment_complete_upload'];
+        sort($expected);
+        $this->assertSame($expected, $names);
+    }
+
+    public function test_read_only_mode_hides_exactly_the_three_write_tools(): void
+    {
+        config(['record.mcp.enabled' => true, 'record.mcp.read_only' => true, 'record.mcp.attachments.enabled' => true, 'attachments.enabled' => true]);
+
+        $names = $this->listedNames();
+        sort($names);
+
+        $this->assertSame(['attachment_get', 'attachment_list', 'attachment_read'], $names);
     }
 
     public function test_first_call_fails_when_cap_below_1024(): void
