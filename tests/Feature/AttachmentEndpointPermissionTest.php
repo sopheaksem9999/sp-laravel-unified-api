@@ -114,6 +114,17 @@ class AttachmentEndpointPermissionTest extends TestCase
     }
 
     /**
+     * @param array<string, mixed> $body
+     * @return array<string, mixed>
+     */
+    private function withoutRequestId(array $body): array
+    {
+        unset($body['meta']['request_id']);
+
+        return $body;
+    }
+
+    /**
      * Swap the disk for a spy so a refusal can be proven to touch no storage.
      */
     private function spyDisk(): MockInterface
@@ -141,7 +152,11 @@ class AttachmentEndpointPermissionTest extends TestCase
         $response = $this->get($this->fnUri($id, $function), $this->tenantHeader(self::TENANT_A));
 
         $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
-        $this->assertSame('Forbidden', $response->json('message') ?? $response->json('error'));
+
+        // Same status and body as the generic list refusal for the same user.
+        $generic = $this->getJson('/api/sp_attachments', $this->tenantHeader(self::TENANT_A));
+        $this->assertSame($generic->getStatusCode(), $response->getStatusCode());
+        $this->assertSame($this->withoutRequestId($generic->json()), $this->withoutRequestId($response->json()));
         $this->assertStringNotContainsString('secret-bytes', (string) $response->getContent());
         $this->assertStringNotContainsString('secret.txt', (string) $response->getContent());
     }
@@ -208,5 +223,17 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $this->assertSame('preview-bytes', $response->streamedContent());
+    }
+
+    #[DataProvider('serveFunctions')]
+    public function test_view_and_download_unauthenticated_is_401(string $function): void
+    {
+        $id = $this->seedAttachment(self::TENANT_A, 'secret.txt');
+        auth('api')->forgetUser();
+
+        $response = $this->get($this->fnUri($id, $function), $this->tenantHeader(self::TENANT_A));
+
+        $this->assertSame(401, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertStringNotContainsString('secret-bytes', (string) $response->getContent());
     }
 }

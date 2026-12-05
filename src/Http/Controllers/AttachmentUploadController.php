@@ -539,9 +539,10 @@ class AttachmentUploadController extends Controller
         try {
             $this->authorizeAction($table, $action);
         } catch (HttpResponseException $httpResponseException) {
+            /** @var JsonResponse $response authorizeAction always throws RecordApiResponseService::errorWrapped(). */
             $response = $httpResponseException->getResponse();
 
-            return $response instanceof JsonResponse ? $response : response()->json(['message' => 'Forbidden'], Response::HTTP_FORBIDDEN);
+            return $response;
         }
 
         return null;
