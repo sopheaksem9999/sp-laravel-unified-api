@@ -26,6 +26,7 @@ final readonly class AttachmentMcpSettings
         AttachmentGetTool::class,
         AttachmentListTool::class,
         AttachmentReadTool::class,
+        AttachmentUploadTool::class,
     ];
 
     private function __construct(

@@ -50,4 +50,42 @@ class AttachmentStorageService
             $path
         );
     }
+
+    /**
+     * Whether an upload of this extension or sniffed type is refused: the
+     * configured block list (and allow list), then the executable and script
+     * types. The one rule the HTTP upload and the MCP upload both apply.
+     */
+    public function isBlockedUpload(string $extension, string $mimeType): bool
+    {
+        $defaultBlockedExtensions = [
+            'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'sh', 'bash', 'exe',
+            'bat', 'cmd', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx', 'pht', 'phps',
+        ];
+        $blockedExtensions = (array) config('attachments.blocked_extensions', $defaultBlockedExtensions);
+        $allowedExtensions = config('attachments.allowed_extensions');
+
+        if (in_array($extension, $blockedExtensions, true)) {
+            return true;
+        }
+
+        if (is_array($allowedExtensions) && !empty($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
+            return true;
+        }
+
+        $blockedMimes = [
+            'application/x-php',
+            'text/x-php',
+            'application/x-httpd-php',
+            'application/x-httpd-php-source',
+            'application/x-sh',
+            'text/x-shellscript',
+            'application/x-executable',
+            'application/x-msdownload',
+            'application/x-bat',
+            'application/x-csh',
+        ];
+
+        return in_array($mimeType, $blockedMimes, true);
+    }
 }
