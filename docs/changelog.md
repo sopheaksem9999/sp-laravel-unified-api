@@ -17,6 +17,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 - **MCP attachment tools** (SPAPI-102). Six opt-in tools (`attachment_list`, `attachment_get`, `attachment_read`, `attachment_upload`, `attachment_create_upload_url`, `attachment_complete_upload`) behind `record.mcp.attachments.enabled` (`SP_MCP_ATTACHMENTS`, default off). They need `mcp:read`/`mcp:write` plus `attachment:read`/`attachment:write`, the `view:attachment` permission (and `create:attachment`, `delete:attachment` for writes), and return metadata only, never a storage location. File content is returned with an untrusted-data notice. Direct-upload completion copies to a fresh key, re-detects the type and works once per token. Shared test vectors live in `tests/Fixtures/mcp-attachment-vectors.json`. See the MCP guide, "Attachment Tools".
 
+### Security
+
+- **`GET .../record/{table}/{record_id}` now requires `view:attachment`** (SPAPI-105). The route returned a record's attachment links and metadata to any authenticated caller, without the permission the generic `sp_attachments` list and show enforce. It now refuses a caller without `view:attachment` with the same `403` as those routes, before the `record_authorizer` or any query. Users who relied on the looser behaviour need `view:attachment` granted. The route also no longer fails with a 500 when a record has links.
+
 ## [2.0.0] - 2026-12-04
 
 ### Changed
