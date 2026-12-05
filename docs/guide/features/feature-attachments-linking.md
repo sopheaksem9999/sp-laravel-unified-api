@@ -25,6 +25,8 @@ The file-serving functions `GET .../{id}/view` and `GET .../{id}/download` need 
 
 The upload functions need `create:attachment`: `upload`, `clone-temp`, `create-upload-url`, `complete-upload` and the four multipart functions (`create-multipart-upload`, `sign-multipart-part`, `complete-multipart-upload`, `abort-multipart-upload`). When `replace_old=true` is sent, `delete:attachment` is needed as well. A caller without the permission gets `403 Forbidden` (`401` when unauthenticated) before any validation, query or storage call.
 
+Folder and link functions follow the generic `sp_attachment_folders` and `sp_attachment_links` endpoints (permission names use the `attachment` resource): `GET .../folders` needs `view:attachment`, `POST .../folders` and `POST .../record/{table}/{record_id}` need `create:attachment`, `PUT/PATCH .../folders/{id}` needs `update:attachment`, and `DELETE .../folders/{id}` and `DELETE .../record/{table}/{record_id}/{attachment_id}` need `delete:attachment`. The `record_authorizer` still applies to link and unlink on top of the permission.
+
 ## Link Model
 
 Links are stored in `sp_attachment_links` using:

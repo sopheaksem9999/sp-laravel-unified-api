@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature;
 
+use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use DateTimeInterface;
@@ -43,7 +44,7 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         $app['config']->set('record.id_type', 'uuid');
         $tables = (require __DIR__ . '/../../config/sp-attachments.php')['tables'];
-        foreach (['sp_attachments', 'sp_attachment_links'] as $name) {
+        foreach (['sp_attachments', 'sp_attachment_links', 'sp_attachment_folders'] as $name) {
             $tables[$name]->columns['tenant_id'] = new RecordColumnType(type: RecordColumnTypeEnum::STRING);
         }
 
@@ -59,6 +60,7 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         Schema::dropIfExists('sp_attachments');
         Schema::dropIfExists('sp_attachment_links');
+        Schema::dropIfExists('sp_attachment_folders');
         Schema::create('sp_attachments', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('tenant_id')->nullable();
@@ -82,6 +84,18 @@ class AttachmentEndpointPermissionTest extends TestCase
             $table->string('record_id');
             $table->string('record_type');
             $table->string('collection_name')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('sp_attachment_folders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('tenant_id')->nullable();
+            $table->string('name');
+            $table->string('parent_id')->nullable();
+            $table->string('scope')->default('internal');
+            $table->string('visibility')->default('private');
+            $table->string('owner_type')->nullable();
+            $table->string('owner_id')->nullable();
+            $table->text('metadata')->nullable();
             $table->timestamps();
         });
         SchemaRegistryUtils::refresh();
@@ -520,10 +534,184 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         return ['key' => $created['key'], 'upload_id' => $created['upload_id'], 'visibility' => 'private', 'upload_token' => $created['upload_token'], 'expires_at' => $created['expires_at'], 'parts' => [['part_number' => 1, 'etag' => '"e"']]];
     }
+
+    /**
+     * Folder and link functions: case => [permission the generic endpoint needs].
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function folderAndLinkCases(): array
+    {
+        return [
+            'list folders' => ['list-folders', 'view:attachment'],
+            'create folder' => ['create-folder', 'create:attachment'],
+            'update folder' => ['update-folder', 'update:attachment'],
+            'delete folder' => ['delete-folder', 'delete:attachment'],
+            'link' => ['link', 'create:attachment'],
+            'unlink' => ['unlink', 'delete:attachment'],
+        ];
+    }
+
+    private function foldersAndLinks(): string
+    {
+        return json_encode([DB::table('sp_attachment_folders')->get(), DB::table('sp_attachment_links')->get()], JSON_THROW_ON_ERROR);
+    }
+
+    private function seedFolder(string $tenant, string $name = 'Docs'): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('sp_attachment_folders')->insert(['id' => $id, 'tenant_id' => $tenant, 'name' => $name, 'scope' => 'internal', 'visibility' => 'private', 'created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00']);
+
+        return $id;
+    }
+
+    private function seedLink(string $tenant, string $attachmentId): void
+    {
+        DB::table('sp_attachment_links')->insert(['tenant_id' => $tenant, 'attachment_id' => $attachmentId, 'record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs']);
+    }
+
+    /**
+     * @param array<string, mixed> $body overrides the default valid payload when not null
+     */
+    private function callFolderOrLink(string $case, string $folderId, string $attachmentId, string $tenant = self::TENANT_A, ?array $body = null): TestResponse
+    {
+        $headers = $this->tenantHeader($tenant) + ['Accept' => 'application/json'];
+
+        return match ($case) {
+            'list-folders' => $this->get($this->collectionUri('folders'), $headers),
+            'create-folder' => $this->post($this->collectionUri('folders'), $body ?? ['name' => 'New folder'], $headers),
+            'update-folder' => $this->put($this->collectionUri('folders/' . $folderId), $body ?? ['name' => 'Renamed'], $headers),
+            'delete-folder' => $this->delete($this->collectionUri('folders/' . $folderId), [], $headers),
+            'link' => $this->post($this->collectionUri('record/users/1'), $body ?? ['attachment_id' => $attachmentId, 'collection_name' => 'docs'], $headers),
+            default => $this->delete($this->collectionUri('record/users/1/' . $attachmentId), [], $headers),
+        };
+    }
+
+    #[DataProvider('folderAndLinkCases')]
+    public function test_folder_and_link_actions_refused_without_permission(string $case, string $needed): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        $this->seedLink(self::TENANT_A, $attachmentId);
+        $this->granted = [];
+        $calls = 0;
+        config(['attachments.access.record_authorizer' => function () use (&$calls): bool {
+            ++$calls;
+
+            return true;
+        }]);
+        $before = $this->foldersAndLinks();
+
+        $response = $this->callFolderOrLink($case, $folderId, $attachmentId);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $generic = $this->getJson('/api/sp_attachments', $this->tenantHeader(self::TENANT_A));
+        $this->assertSame($this->withoutRequestId($generic->json()), $this->withoutRequestId($response->json()));
+        $this->assertSame($before, $this->foldersAndLinks(), 'no folder or link row changed');
+        $this->assertSame(0, $calls, 'record authorizer not reached');
+    }
+
+    #[DataProvider('folderAndLinkCases')]
+    public function test_folder_and_link_guard_runs_before_validation(string $case, string $needed): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        $this->granted = [];
+
+        // Empty payload: would be a 422 for create-folder and link if validation ran first.
+        $response = $this->callFolderOrLink($case, $folderId, $attachmentId, self::TENANT_A, []);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    #[DataProvider('folderAndLinkCases')]
+    public function test_folder_and_link_actions_refused_with_only_other_permissions(string $case, string $needed): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        $this->seedLink(self::TENANT_A, $attachmentId);
+        $this->granted = array_values(array_diff(['view:attachment', 'create:attachment', 'update:attachment', 'delete:attachment'], [$needed]));
+        $before = $this->foldersAndLinks();
+
+        $response = $this->callFolderOrLink($case, $folderId, $attachmentId);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame($before, $this->foldersAndLinks());
+    }
+
+    #[DataProvider('folderAndLinkCases')]
+    public function test_folder_and_link_unauthenticated_is_401(string $case, string $needed): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        auth('api')->forgetUser();
+
+        $this->assertSame(401, $this->callFolderOrLink($case, $folderId, $attachmentId)->getStatusCode());
+    }
+
+    #[DataProvider('folderAndLinkCases')]
+    public function test_folder_and_link_actions_allowed_with_exactly_the_mapped_permission(string $case, string $needed): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        $this->granted = [$needed];
+        if ('unlink' === $case) {
+            $this->seedLink(self::TENANT_A, $attachmentId);
+        }
+
+        $response = $this->callFolderOrLink($case, $folderId, $attachmentId);
+
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        match ($case) {
+            'list-folders' => $this->assertStringContainsString('Docs', (string) $response->getContent()),
+            'create-folder' => $this->assertTrue(DB::table('sp_attachment_folders')->where('name', 'New folder')->where('tenant_id', self::TENANT_A)->exists()),
+            'update-folder' => $this->assertSame('Renamed', DB::table('sp_attachment_folders')->where('id', $folderId)->value('name')),
+            'delete-folder' => $this->assertFalse(DB::table('sp_attachment_folders')->where('id', $folderId)->exists()),
+            'link' => $this->assertTrue(DB::table('sp_attachment_links')->where('attachment_id', $attachmentId)->where('tenant_id', self::TENANT_A)->exists()),
+            default => $this->assertSame(0, DB::table('sp_attachment_links')->count()),
+        };
+    }
+
+    public function test_allowed_link_and_unlink_still_checked_by_the_record_authorizer(): void
+    {
+        $attachmentId = $this->seedAttachment(self::TENANT_A, 'a.txt');
+        $this->seedLink(self::TENANT_A, $attachmentId);
+        $this->granted = ['create:attachment', 'delete:attachment'];
+        config(['attachments.access.record_authorizer' => fn (): bool => false]);
+        $linksBefore = DB::table('sp_attachment_links')->count();
+
+        $link = $this->callFolderOrLink('link', '', $attachmentId);
+        $unlink = $this->callFolderOrLink('unlink', '', $attachmentId);
+
+        $this->assertSame(403, $link->getStatusCode(), (string) $link->getContent());
+        $this->assertSame(403, $unlink->getStatusCode(), (string) $unlink->getContent());
+        $this->assertSame('Attachment access denied', $link->json('message'));
+        $this->assertSame($linksBefore, DB::table('sp_attachment_links')->count());
+    }
+
+    public function test_folder_actions_still_tenant_scoped(): void
+    {
+        $theirs = $this->seedFolder(self::TENANT_B, 'Theirs');
+        $this->granted = ['view:attachment', 'update:attachment', 'delete:attachment'];
+
+        $list = $this->callFolderOrLink('list-folders', '', '');
+        $this->assertSame(200, $list->getStatusCode());
+        $this->assertStringNotContainsString('Theirs', (string) $list->getContent());
+
+        $this->callFolderOrLink('update-folder', $theirs, '');
+        $this->callFolderOrLink('delete-folder', $theirs, '');
+
+        $this->assertSame('Theirs', DB::table('sp_attachment_folders')->where('id', $theirs)->value('name'), 'other tenant folder untouched');
+    }
 }
 
 class PermissionTestMultipartDriver implements AttachmentMultipartDriver
 {
+    /**
+     * @var mixed[]|string[]
+     */
+    public $granted;
+
     public function supports(FilesystemAdapter $disk): bool
     {
         return true;

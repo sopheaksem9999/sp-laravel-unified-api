@@ -446,6 +446,11 @@ class AttachmentUploadController extends Controller
 
     public function getFolders(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         $result = RecordService::executeGetByFilter('sp_attachment_folders', $request->query(), $tenantId);
 
@@ -454,6 +459,11 @@ class AttachmentUploadController extends Controller
 
     public function createFolder(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|string',
@@ -492,6 +502,11 @@ class AttachmentUploadController extends Controller
 
     public function updateFolder(Request $request, string $id): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'update');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'parent_id' => 'nullable|string',
@@ -519,6 +534,11 @@ class AttachmentUploadController extends Controller
 
     public function deleteFolder(Request $request, string $id): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'delete');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->canDeleteFolder($id, $tenantId)) {
             return RecordApiResponseService::errorWrapped('Folder is not empty', Response::HTTP_CONFLICT);
@@ -606,6 +626,11 @@ class AttachmentUploadController extends Controller
 
     public function linkToRecord(Request $request, string $table, string $recordId): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_links', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'attachment_id' => 'required_without:attachment_ids|nullable|string',
             'attachment_ids' => 'required_without:attachment_id|nullable|array|min:1',
@@ -707,6 +732,11 @@ class AttachmentUploadController extends Controller
 
     public function unlinkFromRecord(Request $request, string $table, string $recordId, string $attachmentId): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_links', 'delete');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->targetRecordAuthorized($request, 'unlink', $table, $recordId, $tenantId)) {
             return response()->json(['message' => 'Attachment access denied'], Response::HTTP_FORBIDDEN);
@@ -734,7 +764,8 @@ class AttachmentUploadController extends Controller
             return response()->json(['message' => 'Link not found'], 404);
         }
 
-        foreach ($existingLinks['data'] as $link) {
+        // RecordService rows may be stdClass objects.
+        foreach ($this->normalizeRecordList((array) $existingLinks['data']) as $link) {
             RecordService::executeDelete('sp_attachment_links', $link['id'], [], $tenantId);
         }
 
