@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sopheak\Core\Mcp\Attachments;
 
 use Exception;
-use finfo;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
@@ -15,6 +14,7 @@ use RuntimeException;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolError;
 use Sopheak\Core\Services\AttachmentAccessService;
+use Sopheak\Core\Services\AttachmentStorageService;
 use Sopheak\Core\Services\RecordApiResponseService;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
@@ -279,9 +279,7 @@ final class AttachmentToolSupport
 
     public static function sniff(string $bytes): string
     {
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
-
-        return is_string($mime) && '' !== $mime ? strtolower($mime) : 'application/octet-stream';
+        return app(AttachmentStorageService::class)->sniffMimeType($bytes);
     }
 
     /**

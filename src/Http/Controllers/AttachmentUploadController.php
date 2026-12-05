@@ -6,11 +6,13 @@ namespace Sopheak\Core\Http\Controllers;
 
 use Exception;
 use RuntimeException;
+use Throwable;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Carbon;
@@ -162,6 +164,52 @@ class AttachmentUploadController extends Controller
     private function storageDisk(string $disk): FilesystemAdapter
     {
         return Storage::disk($disk);
+    }
+
+    /**
+     * Refuse a direct upload whose declared filename extension or content type is blocked, with the same
+     * refusal the multipart-form `upload` action gives. Runs before anything is presigned or looked up.
+     */
+    private function refuseBlockedDeclaration(Request $request): ?JsonResponse
+    {
+        $extension = strtolower(trim(pathinfo((string) $request->input('filename'), PATHINFO_EXTENSION)));
+        $contentType = strtolower(trim((string) $request->input('content_type', '')));
+
+        if ($this->storageService()->isBlockedUpload($extension, $contentType)) {
+            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return null;
+    }
+
+    /**
+     * Re-check a stored direct-upload object by its key extension and by what its bytes sniff as (the
+     * declared type is the client's word). A blocked object is deleted and the refusal returned, so no
+     * attachment row is created for it. An object whose bytes cannot be read is judged by its key alone.
+     */
+    private function refuseBlockedStoredObject(string $diskName, string $path): ?JsonResponse
+    {
+        $storage = $this->storageService();
+        $disk = $this->storageDisk($diskName);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        $blocked = $storage->isBlockedUpload($extension, '');
+        if (!$blocked) {
+            $head = $storage->readHead($disk, $path);
+            $blocked = is_string($head) && $storage->isBlockedUpload($extension, $storage->sniffMimeType($head));
+        }
+
+        if (!$blocked) {
+            return null;
+        }
+
+        try {
+            $disk->delete($path);
+        } catch (Throwable $throwable) {
+            Log::warning('Blocked attachment upload could not be removed.', ['exception' => $throwable::class]);
+        }
+
+        return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     private function resolveTenantId(Request $request): mixed
@@ -1045,6 +1093,11 @@ class AttachmentUploadController extends Controller
             'folder_id' => 'nullable|string',
         ]);
 
+        $blocked = $this->refuseBlockedDeclaration($request);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->folderExists($request->input('folder_id'), $tenantId)) {
             return RecordApiResponseService::errorWrapped('Folder not found', Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -1191,6 +1244,11 @@ class AttachmentUploadController extends Controller
             }
         }
 
+        $blocked = $this->refuseBlockedStoredObject($disk, $path);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
+
         $tenantColumn = RecordConfigService::tenantColumn();
         $attachmentPayload = [
             'folder_id' => $request->input('folder_id'),
@@ -1236,6 +1294,11 @@ class AttachmentUploadController extends Controller
             'visibility' => 'nullable|in:private,public,temp_private,temp_public',
             'folder_id' => 'nullable|string',
         ]);
+
+        $blocked = $this->refuseBlockedDeclaration($request);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
 
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->folderExists($request->input('folder_id'), $tenantId)) {
@@ -1456,6 +1519,11 @@ class AttachmentUploadController extends Controller
 
         if (null === $metadata) {
             return RecordApiResponseService::errorWrapped('Multipart upload is not supported for this disk', 422);
+        }
+
+        $blocked = $this->refuseBlockedStoredObject($disk, $path);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
         }
 
         $tenantColumn = RecordConfigService::tenantColumn();
