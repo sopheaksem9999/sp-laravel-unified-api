@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sopheak\Core\Tests\Feature;
+
+use InvalidArgumentException;
+use Sopheak\Core\Mcp\Attachments\AttachmentMcpSettings;
+use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Tests\TestCase;
+
+class McpAttachmentToolsRegistrationTest extends TestCase
+{
+    public function test_defaults(): void
+    {
+        $settings = AttachmentMcpSettings::fromConfig();
+
+        $this->assertFalse($settings->enabled());
+        $this->assertSame(262144, $settings->maxInlineReadBytes());
+        $this->assertSame(1048576, $settings->maxInlineUploadBytes());
+        $this->assertSame('attachment:read', $settings->readScope());
+        $this->assertSame('attachment:write', $settings->writeScope());
+    }
+
+    public function test_tools_absent_when_flag_off(): void
+    {
+        config(['record.mcp.attachments.enabled' => false]);
+
+        $this->assertSame([], AttachmentMcpSettings::registeredToolClasses());
+        $this->assertSame([], McpExtensions::tools());
+    }
+
+    public function test_flag_off_validates_nothing(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => false,
+            'record.mcp.attachments.max_inline_read_bytes' => 1,
+            'attachments.enabled' => false,
+        ]);
+
+        $this->assertFalse(AttachmentMcpSettings::fromConfig()->enabled());
+        $this->assertSame([], McpExtensions::tools());
+    }
+
+    public function test_enabled_lists_registered_attachment_tools(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true]);
+
+        $registered = AttachmentMcpSettings::registeredToolClasses();
+        $listed = array_map(static fn (object $tool): string => $tool::class, array_values(McpExtensions::tools()));
+
+        $this->assertSame($registered, $listed);
+    }
+
+    public function test_boot_fails_when_cap_below_1024(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.max_inline_read_bytes' => 1023]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('max_inline_read_bytes');
+        McpExtensions::tools();
+    }
+
+    public function test_boot_fails_when_upload_cap_below_1024(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.max_inline_upload_bytes' => 10]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('max_inline_upload_bytes');
+        AttachmentMcpSettings::fromConfig();
+    }
+
+    public function test_boot_fails_when_enabled_without_attachments_module(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => false]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('attachments module');
+        McpExtensions::tools();
+    }
+
+    public function test_boot_fails_when_cap_exceeds_max_upload(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => true,
+            'attachments.enabled' => true,
+            'attachments.max_upload_size' => 2, // KB => 2048 bytes
+            'record.mcp.attachments.max_inline_upload_bytes' => 4096,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('max_upload_size');
+        McpExtensions::tools();
+    }
+
+    public function test_caps_equal_to_max_upload_are_accepted(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => true,
+            'attachments.enabled' => true,
+            'attachments.max_upload_size' => 2,
+            'record.mcp.attachments.max_inline_read_bytes' => 2048,
+            'record.mcp.attachments.max_inline_upload_bytes' => 2048,
+        ]);
+
+        $this->assertSame(2048, AttachmentMcpSettings::fromConfig()->maxInlineUploadBytes());
+    }
+}
