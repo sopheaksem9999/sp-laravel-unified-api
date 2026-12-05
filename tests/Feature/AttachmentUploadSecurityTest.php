@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,18 @@ use Sopheak\Core\Tests\TestCase;
 
 class AttachmentUploadSecurityTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $attachments = require __DIR__ . '/../../config/sp-attachments.php';
+        config(['attachments.tables' => $attachments['tables'], 'attachments.enabled' => true]);
+
+        // The upload functions now need create:attachment (and delete:attachment for replace_old) themselves.
+        config(['record.authorization' => fn (mixed $user, string $permission): bool => in_array($permission, ['create:attachment', 'delete:attachment'], true)]);
+        auth('api')->setUser(new GenericUser(['id' => 7]));
+    }
+
     /** @test */
     public function it_rejects_dangerous_file_extensions(): void
     {

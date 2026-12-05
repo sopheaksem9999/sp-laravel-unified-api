@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,9 @@ use Illuminate\Support\Str;
 use Mockery;
 use Sopheak\Core\Services\AttachmentPreviewUrlService;
 use Sopheak\Core\Services\RecordConfigService;
+use Sopheak\Core\Enums\RecordColumnTypeEnum;
 use Sopheak\Core\Tests\TestCase;
+use Sopheak\Core\Types\RecordColumnType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
@@ -37,9 +40,14 @@ class AttachmentEndpointPermissionTest extends TestCase
         parent::getEnvironmentSetUp($app);
 
         $app['config']->set('record.id_type', 'uuid');
-        $attachments = require __DIR__ . '/../../config/sp-attachments.php';
-        $app['config']->set('attachments.tables', $attachments['tables']);
+        $tables = (require __DIR__ . '/../../config/sp-attachments.php')['tables'];
+        foreach (['sp_attachments', 'sp_attachment_links'] as $name) {
+            $tables[$name]->columns['tenant_id'] = new RecordColumnType(type: RecordColumnTypeEnum::STRING);
+        }
+
+        $app['config']->set('attachments.tables', $tables);
         $app['config']->set('attachments.enabled', true);
+        $app['config']->set('attachments.direct_upload.enabled', true);
         $app['config']->set('record.enable_tenant_id', true);
     }
 
@@ -235,5 +243,184 @@ class AttachmentEndpointPermissionTest extends TestCase
 
         $this->assertSame(401, $response->getStatusCode(), (string) $response->getContent());
         $this->assertStringNotContainsString('secret-bytes', (string) $response->getContent());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function uploadFamilyFunctions(): array
+    {
+        return [
+            'upload' => ['upload'],
+            'clone-temp' => ['clone-temp'],
+            'create-upload-url' => ['create-upload-url'],
+            'complete-upload' => ['complete-upload'],
+            'create-multipart-upload' => ['create-multipart-upload'],
+            'sign-multipart-part' => ['sign-multipart-part'],
+            'abort-multipart-upload' => ['abort-multipart-upload'],
+            'complete-multipart-upload' => ['complete-multipart-upload'],
+        ];
+    }
+
+    private function collectionUri(string $function): string
+    {
+        $rpc = RecordConfigService::rpcPrefix();
+
+        return '/' . RecordConfigService::apiPrefix() . '/sp_attachments/' . ('' !== $rpc ? $rpc . '/' : '') . $function;
+    }
+
+    /**
+     * Minimal payload per function. A refused call never reads it; it just has to look like a real request.
+     *
+     * @return array<string, mixed>
+     */
+    private function uploadPayload(string $function): array
+    {
+        $record = ['record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs'];
+
+        return match ($function) {
+            'upload' => ['file' => UploadedFile::fake()->create('new.txt', 1, 'text/plain'), 'visibility' => 'private'] + $record,
+            'clone-temp' => ['attachment_id' => 'any'] + $record,
+            'create-upload-url' => ['filename' => 'a.txt', 'content_type' => 'text/plain'],
+            'complete-upload' => ['key' => 'attachments/private/x.txt', 'upload_token' => 't', 'expires_at' => 4102444800],
+            default => ['key' => 'attachments/private/x.txt', 'upload_id' => 'u', 'part_number' => 1, 'upload_token' => 't', 'expires_at' => 4102444800],
+        };
+    }
+
+    /**
+     * @return array{int, int, list<string>}
+     */
+    private function stateSnapshot(): array
+    {
+        return [
+            DB::table('sp_attachments')->count(),
+            DB::table('sp_attachment_links')->count(),
+            Storage::disk('local')->allFiles(),
+        ];
+    }
+
+    #[DataProvider('uploadFamilyFunctions')]
+    public function test_upload_family_refused_without_create_attachment(string $function): void
+    {
+        $this->seedAttachment(self::TENANT_A, 'existing.txt');
+        $this->granted = [];
+        $before = $this->stateSnapshot();
+        $spy = $this->spyDisk();
+
+        $response = $this->post($this->collectionUri($function), $this->uploadPayload($function), $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $generic = $this->getJson('/api/sp_attachments', $this->tenantHeader(self::TENANT_A));
+        $this->assertSame($this->withoutRequestId($generic->json()), $this->withoutRequestId($response->json()), 'same refusal envelope as the generic endpoints');
+        foreach (['put', 'putFile', 'putFileAs', 'writeStream', 'copy', 'move', 'delete', 'exists', 'get', 'size', 'mimeType', 'temporaryUploadUrl'] as $method) {
+            $spy->shouldNotHaveReceived($method);
+        }
+
+        Storage::set('local', Storage::fake('local'));
+        $this->assertSame($before[0], DB::table('sp_attachments')->count(), 'no attachment row created');
+        $this->assertSame($before[1], DB::table('sp_attachment_links')->count(), 'links untouched');
+    }
+
+    #[DataProvider('uploadFamilyFunctions')]
+    public function test_upload_family_refused_with_only_view_attachment(string $function): void
+    {
+        $this->granted = ['view:attachment', 'update:attachment'];
+
+        $response = $this->post($this->collectionUri($function), $this->uploadPayload($function), $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame(0, DB::table('sp_attachments')->count());
+    }
+
+    #[DataProvider('uploadFamilyFunctions')]
+    public function test_upload_family_unauthenticated_is_401(string $function): void
+    {
+        auth('api')->forgetUser();
+
+        $response = $this->post($this->collectionUri($function), $this->uploadPayload($function), $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(401, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    public function test_upload_allowed_with_create_attachment(): void
+    {
+        $this->granted = ['create:attachment'];
+
+        $response = $this->post($this->collectionUri('upload'), $this->uploadPayload('upload'), $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame(1, DB::table('sp_attachments')->count());
+        $this->assertSame(1, DB::table('sp_attachment_links')->count());
+    }
+
+    public function test_create_upload_url_and_complete_upload_allowed_with_create_attachment(): void
+    {
+        config(['attachments.disk_private' => 'local']);
+        $this->granted = ['create:attachment'];
+        $headers = $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json'];
+
+        $issued = $this->post($this->collectionUri('create-upload-url'), ['filename' => 'a.txt', 'content_type' => 'text/plain'], $headers);
+        $this->assertSame(200, $issued->getStatusCode(), (string) $issued->getContent());
+
+        $data = (array) $issued->json('data');
+        $completed = $this->post($this->collectionUri('complete-upload'), [
+            'key' => $data['key'],
+            'upload_token' => $data['upload_token'],
+            'expires_at' => $data['expires_at'],
+            'visibility' => 'private',
+            'file' => UploadedFile::fake()->create('a.txt', 1, 'text/plain'),
+        ], $headers);
+
+        $this->assertSame(200, $completed->getStatusCode(), (string) $completed->getContent());
+        $this->assertSame(1, DB::table('sp_attachments')->count());
+    }
+
+    public function test_upload_replace_old_requires_delete_attachment(): void
+    {
+        $oldId = $this->seedAttachment(self::TENANT_A, 'old.txt');
+        DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => $oldId, 'record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs']);
+        $headers = $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json'];
+        $payload = ['replace_old' => 'true'] + $this->uploadPayload('upload');
+
+        $this->granted = ['create:attachment'];
+        $before = $this->stateSnapshot();
+        $refused = $this->post($this->collectionUri('upload'), $payload, $headers);
+
+        $this->assertSame(403, $refused->getStatusCode(), (string) $refused->getContent());
+        $this->assertSame($before, $this->stateSnapshot(), 'nothing stored, deleted or linked');
+        $this->assertTrue(DB::table('sp_attachment_links')->where('attachment_id', $oldId)->exists());
+
+        $this->granted = ['create:attachment', 'delete:attachment'];
+        $allowed = $this->post($this->collectionUri('upload'), ['replace_old' => 'true'] + $this->uploadPayload('upload'), $headers);
+
+        $this->assertSame(200, $allowed->getStatusCode(), (string) $allowed->getContent());
+        $this->assertFalse(DB::table('sp_attachment_links')->where('attachment_id', $oldId)->exists());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function replaceOldFunctions(): array
+    {
+        return [
+            'upload' => ['upload'],
+            'clone-temp' => ['clone-temp'],
+            'complete-upload' => ['complete-upload'],
+            'complete-multipart-upload' => ['complete-multipart-upload'],
+        ];
+    }
+
+    #[DataProvider('replaceOldFunctions')]
+    public function test_every_replace_old_function_requires_delete_attachment(string $function): void
+    {
+        $oldId = $this->seedAttachment(self::TENANT_A, 'old.txt');
+        DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => $oldId, 'record_type' => 'users', 'record_id' => '1', 'collection_name' => 'docs']);
+        $this->granted = ['create:attachment'];
+        $before = $this->stateSnapshot();
+
+        $response = $this->post($this->collectionUri($function), ['replace_old' => 'true'] + $this->uploadPayload($function), $this->tenantHeader(self::TENANT_A) + ['Accept' => 'application/json']);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame($before, $this->stateSnapshot(), 'nothing stored, deleted or linked');
     }
 }

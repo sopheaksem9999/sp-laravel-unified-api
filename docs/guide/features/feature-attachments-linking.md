@@ -23,6 +23,8 @@ keywords:
 
 The file-serving functions `GET .../{id}/view` and `GET .../{id}/download` need `view:attachment` too (`403 Forbidden` without it, before any lookup or file read). `GET .../{id}/preview` is not affected: it stays public and is protected by its signed URL.
 
+The upload functions need `create:attachment`: `upload`, `clone-temp`, `create-upload-url`, `complete-upload` and the four multipart functions (`create-multipart-upload`, `sign-multipart-part`, `complete-multipart-upload`, `abort-multipart-upload`). When `replace_old=true` is sent, `delete:attachment` is needed as well. A caller without the permission gets `403 Forbidden` (`401` when unauthenticated) before any validation, query or storage call.
+
 ## Link Model
 
 Links are stored in `sp_attachment_links` using:

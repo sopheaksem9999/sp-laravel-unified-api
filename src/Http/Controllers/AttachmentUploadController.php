@@ -743,10 +743,23 @@ class AttachmentUploadController extends Controller
 
     public function upload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $maxSize = config('attachments.max_upload_size', 10240);
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
 
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
 
         $request->validate([
             'file' => 'required|file|max:' . $maxSize,
@@ -873,9 +886,22 @@ class AttachmentUploadController extends Controller
 
     public function cloneTemp(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
 
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
 
         $request->validate([
             'attachment_id' => 'required|string',
@@ -972,6 +998,11 @@ class AttachmentUploadController extends Controller
 
     public function createUploadUrl(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', Response::HTTP_NOT_FOUND);
         }
@@ -1023,6 +1054,11 @@ class AttachmentUploadController extends Controller
 
     public function completeUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', Response::HTTP_NOT_FOUND);
         }
@@ -1030,6 +1066,15 @@ class AttachmentUploadController extends Controller
         $maxSize = config('attachments.max_upload_size', 10240);
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
+
         $request->validate([
             'key' => 'required|string',
             'upload_token' => 'required|string',
@@ -1145,6 +1190,11 @@ class AttachmentUploadController extends Controller
 
     public function createMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1191,6 +1241,11 @@ class AttachmentUploadController extends Controller
 
     public function signMultipartPart(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1243,6 +1298,11 @@ class AttachmentUploadController extends Controller
 
     public function abortMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1286,12 +1346,26 @@ class AttachmentUploadController extends Controller
 
     public function completeMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
 
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
+
         $request->validate([
             'key' => 'required|string',
             'upload_id' => 'required|string',
