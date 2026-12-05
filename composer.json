@@ -3,7 +3,7 @@
   "description": "Core utilities for Laravel apps: standardized API responses, request ID middleware, and CLI helpers.",
   "type": "library",
   "license": "MIT",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "require": {
     "php": "^8.3|^8.4|^8.5",
     "intervention/image": "^3.0|^4.0",
