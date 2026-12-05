@@ -37,8 +37,6 @@ final class AttachmentCompleteUploadTool implements McpTool
 
     private const string NOT_FOUND = 'File not found';
 
-    private const int SNIFF_BYTES = 524288;
-
     private const array ARGUMENTS = ['key', 'upload_token', 'expires_at', 'title', 'record_type', 'record_id', 'collection_name', 'folder_id'];
 
     public function name(): string
@@ -286,25 +284,7 @@ final class AttachmentCompleteUploadTool implements McpTool
      */
     private function head(Filesystem $disk, string $path): ?string
     {
-        $stream = null;
-        try {
-            $stream = $disk->readStream($path);
-            if (!is_resource($stream)) {
-                return null;
-            }
-
-            $bytes = fread($stream, self::SNIFF_BYTES);
-
-            return is_string($bytes) ? $bytes : null;
-        } catch (Throwable $throwable) {
-            Log::warning('MCP attachment upload failed.', ['exception' => $throwable::class]);
-
-            return null;
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-        }
+        return app(AttachmentStorageService::class)->readHead($disk, $path);
     }
 
     /**

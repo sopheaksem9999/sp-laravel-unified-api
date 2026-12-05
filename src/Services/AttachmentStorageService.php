@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Services;
 
+use finfo;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AttachmentStorageService
 {
+    /** How much of a stored object is read to sniff its type. */
+    public const int SNIFF_BYTES = 524288;
+
     public function resolveDiskFromVisibility(string $visibility): string
     {
         return in_array($visibility, ['public', 'temp_public'], true)
@@ -102,5 +109,43 @@ class AttachmentStorageService
         }
 
         return strtolower(trim($type, " \t\r\n"));
+    }
+
+    /**
+     * The media type of the bytes by content (never the declared one), lowercased.
+     * The one sniff the HTTP direct upload and the MCP uploads share.
+     */
+    public function sniffMimeType(string $bytes): string
+    {
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+
+        return is_string($mime) && '' !== $mime ? strtolower($mime) : 'application/octet-stream';
+    }
+
+    /**
+     * The first SNIFF_BYTES of a stored object, or null when it cannot be read. A failure is logged by
+     * class only.
+     */
+    public function readHead(Filesystem $disk, string $path): ?string
+    {
+        $stream = null;
+        try {
+            $stream = $disk->readStream($path);
+            if (!is_resource($stream)) {
+                return null;
+            }
+
+            $bytes = fread($stream, self::SNIFF_BYTES);
+
+            return is_string($bytes) ? $bytes : null;
+        } catch (Throwable $throwable) {
+            Log::warning('Attachment head read failed.', ['exception' => $throwable::class]);
+
+            return null;
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
     }
 }

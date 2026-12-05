@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -22,6 +23,10 @@ class AttachmentDirectUploadContractTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The upload functions now need create:attachment (and delete:attachment for replace_old) themselves.
+        config(['record.authorization' => fn (mixed $user, string $permission): bool => in_array($permission, ['create:attachment', 'delete:attachment'], true)]);
+        auth('api')->setUser(new GenericUser(['id' => 7]));
 
         Config::set('attachments.direct_upload.enabled', true);
         Config::set('attachments.disk_private', 'local');
