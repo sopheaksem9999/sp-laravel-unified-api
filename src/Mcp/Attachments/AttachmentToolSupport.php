@@ -7,6 +7,7 @@ namespace Sopheak\Core\Mcp\Attachments;
 use Exception;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolError;
@@ -110,12 +111,14 @@ final class AttachmentToolSupport
     }
 
     /**
-     * Who the caller may see: everything when they hold the attachment view
-     * permission, else only their own uploads. Unauthenticated is -32001.
+     * The attachment view permission, decided as the HTTP reads decide it
+     * (`PermissionUtils::actionDecision` on the table): without it every row is
+     * refused, the caller's own included. Unauthenticated is -32001; a caller
+     * without the permission gets false.
      *
      * @throws ToolError
      */
-    public static function viewsAll(): bool
+    public static function canView(): bool
     {
         $decision = PermissionUtils::actionDecision(self::user(), self::TABLE, 'read');
 
@@ -134,22 +137,6 @@ final class AttachmentToolSupport
     }
 
     /**
-     * The uploader column of a row, when the app keeps one (`created_by`).
-     *
-     * @param array<string, mixed> $row
-     */
-    public static function isUploader(array $row): bool
-    {
-        $user = self::user();
-        $by = $row['created_by'] ?? null;
-
-        return $user instanceof Authenticatable
-            && null !== $by
-            && '' !== (string) $by
-            && (string) $user->getAuthIdentifier() === (string) $by;
-    }
-
-    /**
      * The visible row by id: tenant scoped, and only for a caller who may see
      * it. A missing row, another tenant's row and a row the caller may not see
      * all answer the same fixed message.
@@ -160,7 +147,7 @@ final class AttachmentToolSupport
      */
     public static function findVisible(string $id): array
     {
-        $viewsAll = self::viewsAll();
+        $viewsAll = self::canView();
         $tenantId = self::tenantId();
 
         try {
@@ -168,11 +155,14 @@ final class AttachmentToolSupport
             $link = [] === $row ? [] : (self::linksFor([$id], $tenantId)[$id] ?? []);
         } catch (ToolError $toolError) {
             throw $toolError;
-        } catch (Exception) {
-            throw new RuntimeException(self::NOT_FOUND);
+        } catch (Exception $exception) {
+            // The tool result stays the fixed text; the cause goes to the log only.
+            Log::warning('MCP attachment lookup failed.', ['exception' => $exception::class]);
+
+            throw new RuntimeException(self::NOT_FOUND, $exception->getCode(), $exception);
         }
 
-        if ([] === $row || (string) ($row['id'] ?? '') !== $id || (!$viewsAll && !self::isUploader($row))) {
+        if (!$viewsAll || [] === $row || (string) ($row['id'] ?? '') !== $id) {
             throw new RuntimeException(self::NOT_FOUND);
         }
 
@@ -219,7 +209,7 @@ final class AttachmentToolSupport
 
     /**
      * The `AttachmentMeta` of a row: no path, disk, URL or thumbnail.
-     * `created_by` only for the uploader or a holder of the view permission.
+     * `created_by` only for a holder of the view permission (the table has no uploader column, so the uploader case cannot apply).
      *
      * @param array<string, mixed> $row
      * @return array<string, mixed>
@@ -245,7 +235,7 @@ final class AttachmentToolSupport
         $meta['created_at'] = self::timestamp($row['created_at'] ?? null);
 
         $by = $row['created_by'] ?? null;
-        if (null !== $by && '' !== (string) $by && (self::isUploader($row) || self::canViewAll())) {
+        if (null !== $by && '' !== (string) $by && self::canView()) {
             $meta['created_by'] = (string) $by;
         }
 
@@ -297,11 +287,6 @@ final class AttachmentToolSupport
         }
 
         return is_array($data) ? $data : [];
-    }
-
-    private static function canViewAll(): bool
-    {
-        return PermissionUtils::DECISION_ALLOWED === PermissionUtils::actionDecision(self::user(), self::TABLE, 'read');
     }
 
     private static function timestamp(mixed $value): ?string

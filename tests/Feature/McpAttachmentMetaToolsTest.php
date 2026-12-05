@@ -337,25 +337,19 @@ class McpAttachmentMetaToolsTest extends TestCase
         $this->assertSame(-32602, $this->rpc('attachment_list', ['cursor' => 5])['error']['code']);
     }
 
-    public function test_private_row_hidden_without_view_permission(): void
+    public function test_row_hidden_without_view_permission_even_for_the_uploader(): void
     {
         $this->granted = [];
         $secret = $this->row(['created_by' => '99']);
-
-        $get = $this->rpc('attachment_get', ['id' => $secret]);
-        $this->assertTrue($get['result']['isError']);
-        $this->assertSame('Attachment not found', $get['result']['content'][0]['text']);
-        $this->assertSame([], $this->ok('attachment_list', [])['data']);
-    }
-
-    public function test_uploader_sees_their_own_row_without_view_permission(): void
-    {
-        $this->granted = [];
         $own = $this->row(['created_by' => '7']);
-        $this->row(['created_by' => '99']);
 
-        $this->assertSame($own, $this->ok('attachment_get', ['id' => $own])['id']);
-        $this->assertSame([$own], array_column($this->ok('attachment_list', [])['data'], 'id'));
+        foreach ([$secret, $own] as $id) {
+            $get = $this->rpc('attachment_get', ['id' => $id]);
+            $this->assertTrue($get['result']['isError']);
+            $this->assertSame('Attachment not found', $get['result']['content'][0]['text']);
+        }
+
+        $this->assertSame(-32002, $this->rpc('attachment_list', [])['error']['code']);
     }
 
     public function test_unauthenticated_caller_gets_32001(): void
@@ -411,21 +405,15 @@ class McpAttachmentMetaToolsTest extends TestCase
         $this->assertSame('99', $this->ok('attachment_get', ['id' => $theirs])['created_by']);
     }
 
-    public function test_created_by_shown_for_uploader_and_hidden_for_others(): void
+    public function test_created_by_shown_only_to_a_view_permission_holder(): void
     {
-        $this->granted = [];
         $base = ['id' => 'x', 'filename' => 'a.txt', 'mime_type' => 'text/plain', 'size' => 1, 'visibility' => 'private', 'created_at' => 'now'];
 
-        $this->assertSame('7', AttachmentToolSupport::meta($base + ['created_by' => '7'])['created_by'], 'uploader');
-        $this->assertSame('7', AttachmentToolSupport::meta($base + ['created_by' => 7])['created_by'], 'uploader, integer column');
-        $this->assertArrayNotHasKey('created_by', AttachmentToolSupport::meta($base + ['created_by' => '99']), 'someone else');
-
         $this->granted = ['view:attachment'];
-        $this->assertSame('99', AttachmentToolSupport::meta($base + ['created_by' => '99'])['created_by'], 'view:attachment holder');
+        $this->assertSame('7', AttachmentToolSupport::meta($base + ['created_by' => 7])['created_by']);
 
-        auth('api')->forgetUser();
         $this->granted = [];
-        $this->assertArrayNotHasKey('created_by', AttachmentToolSupport::meta($base + ['created_by' => '99']), 'no user');
+        $this->assertArrayNotHasKey('created_by', AttachmentToolSupport::meta($base + ['created_by' => '7']));
     }
 
     public function test_created_by_omitted_when_the_row_has_none(): void
@@ -469,12 +457,33 @@ class McpAttachmentMetaToolsTest extends TestCase
         $this->assertSame($expected, $seen);
     }
 
-    public function test_own_rows_listing_is_tenant_scoped(): void
+    public function test_list_for_a_record_honours_the_record_authorizer(): void
     {
-        $this->granted = [];
-        $mine = $this->row(['created_by' => '7']);
-        $this->row(['created_by' => '7', 'tenant_id' => self::TENANT_B]);
+        $id = $this->row();
+        $this->link($id, 'invoices', 'inv-1');
+        $calls = [];
 
-        $this->assertSame([$mine], array_column($this->ok('attachment_list', [])['data'], 'id'));
+        config(['attachments.access.record_authorizer' => static function (mixed $request, string $action, ?string $table, mixed $recordId) use (&$calls): bool {
+            $calls[] = [$action, $table, $recordId];
+
+            return false;
+        }]);
+        $denied = $this->rpc('attachment_list', ['record_type' => 'invoices', 'record_id' => 'inv-1']);
+        $this->assertTrue($denied['result']['isError']);
+        $this->assertSame('Attachment not found', $denied['result']['content'][0]['text']);
+        $this->assertSame([['read', 'invoices', 'inv-1']], $calls);
+
+        config(['attachments.access.record_authorizer' => static fn (): bool => true]);
+        $this->assertSame([$id], array_column($this->ok('attachment_list', ['record_type' => 'invoices', 'record_id' => 'inv-1'])['data'], 'id'));
+    }
+
+    public function test_list_for_a_record_that_does_not_exist_is_not_found_when_validation_is_on(): void
+    {
+        config(['attachments.access.validate_record_exists' => true]);
+
+        $response = $this->rpc('attachment_list', ['record_type' => 'sp_attachments', 'record_id' => (string) Str::uuid()]);
+
+        $this->assertTrue($response['result']['isError']);
+        $this->assertSame('Attachment not found', $response['result']['content'][0]['text']);
     }
 }

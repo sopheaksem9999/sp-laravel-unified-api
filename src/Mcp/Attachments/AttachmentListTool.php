@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp\Attachments;
 
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Sopheak\Core\Mcp\Contracts\McpTool;
 use Sopheak\Core\Mcp\ToolError;
+use RuntimeException;
+use Sopheak\Core\Services\AttachmentAccessService;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 
@@ -47,7 +45,7 @@ final class AttachmentListTool implements McpTool
                 'folder_id' => ['type' => 'string'],
                 'collection_name' => ['type' => 'string'],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_LIMIT, 'default' => self::DEFAULT_LIMIT],
-                'cursor' => ['type' => 'string', 'description' => 'The next_cursor of the previous page.'],
+                'cursor' => ['type' => 'string', 'description' => 'The next_cursor of the previous page (ascending id order).'],
             ],
             'additionalProperties' => false,
         ];
@@ -98,8 +96,20 @@ final class AttachmentListTool implements McpTool
             throw new ToolError('Argument "record_type" is required with "record_id".', -32602);
         }
 
-        $viewsAll = AttachmentToolSupport::viewsAll();
+        // HTTP refuses the whole read (403) without the view permission.
+        if (!AttachmentToolSupport::canView()) {
+            throw new ToolError('Forbidden', -32002);
+        }
+
         $tenantId = AttachmentToolSupport::tenantId();
+
+        if (null !== $recordType) {
+            // The same two checks HTTP getForRecord makes; a denial and an unknown record are indistinguishable.
+            $access = app(AttachmentAccessService::class);
+            if (!$access->targetRecordAuthorized(request(), 'read', $recordType, $recordId, $tenantId) || !$access->targetRecordExists($recordType, $recordId, $tenantId)) {
+                throw new RuntimeException(AttachmentToolSupport::NOT_FOUND);
+            }
+        }
 
         $filters = [];
         if (null !== $folderId) {
@@ -126,9 +136,7 @@ final class AttachmentListTool implements McpTool
             'sortby' => 'id',
         ];
 
-        $rows = $viewsAll
-            ? AttachmentToolSupport::records(RecordService::executeGetByFilter(AttachmentToolSupport::TABLE, $params, $tenantId, true, 'id'))
-            : $this->ownRows($params, $tenantId);
+        $rows = AttachmentToolSupport::records(RecordService::executeGetByFilter(AttachmentToolSupport::TABLE, $params, $tenantId, true, 'id'));
 
         $more = count($rows) > $pageSize;
         $rows = array_slice($rows, 0, $pageSize);
@@ -140,36 +148,6 @@ final class AttachmentListTool implements McpTool
         }
 
         return ['data' => $data, 'next_cursor' => $more && [] !== $rows ? (string) $rows[count($rows) - 1]['id'] : null];
-    }
-
-    /**
-     * The caller's own uploads, for a caller without the view permission. The
-     * uploader column is the app's (`created_by`), not part of the built-in
-     * table schema, so the filter goes on the query itself; with no such
-     * column nothing is theirs.
-     *
-     * @param array<string, mixed> $params
-     * @return list<array<string, mixed>>
-     */
-    private function ownRows(array $params, mixed $tenantId): array
-    {
-        $user = AttachmentToolSupport::user();
-        if (!$user instanceof Authenticatable || !Schema::hasColumn(AttachmentToolSupport::TABLE, 'created_by')) {
-            return [];
-        }
-
-        $request = Request::create(uri: '/', method: 'GET', parameters: $params);
-        if (null !== $tenantId) {
-            $request->attributes->set('resolved_tenant_id', $tenantId);
-        }
-
-        $builder = DB::table(AttachmentToolSupport::TABLE)->where('created_by', (string) $user->getAuthIdentifier());
-        if (null !== $tenantId) {
-            // A raw builder carries no tenant scope of its own.
-            $builder->where(RecordConfigService::tenantColumn(), $tenantId);
-        }
-
-        return AttachmentToolSupport::records(RecordService::applyRequestFilters($request, $builder, $tenantId, true, 'id'));
     }
 
     /**
