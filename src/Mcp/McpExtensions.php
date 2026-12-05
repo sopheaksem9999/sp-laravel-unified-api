@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sopheak\Core\Mcp;
 
 use InvalidArgumentException;
+use Sopheak\Core\Mcp\Attachments\AttachmentMcpSettings;
 use Sopheak\Core\Mcp\Contracts\McpPrompt;
 use Sopheak\Core\Mcp\Contracts\McpResource;
 use Sopheak\Core\Mcp\Contracts\McpTool;
@@ -32,7 +33,9 @@ final class McpExtensions
     {
         $tools = [];
 
-        foreach ((array) config('record.mcp.tools', []) as $class) {
+        $classes = array_merge((array) config('record.mcp.tools', []), AttachmentMcpSettings::registeredToolClasses());
+
+        foreach ($classes as $class) {
             $tool = self::resolve($class, McpTool::class, 'record.mcp.tools');
             $name = $tool->name();
 

@@ -6,10 +6,13 @@ namespace Sopheak\Core\Http\Controllers;
 
 use Exception;
 use RuntimeException;
+use Throwable;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Carbon;
@@ -23,6 +26,7 @@ use Intervention\Image\Encoders\PngEncoder;
 use Intervention\Image\Encoders\GifEncoder;
 use Intervention\Image\Interfaces\EncoderInterface;
 use Intervention\Image\Interfaces\ImageInterface;
+use Sopheak\Core\Http\Controllers\Concerns\AuthorizesTableAction;
 use Sopheak\Core\Services\AttachmentAccessService;
 use Sopheak\Core\Services\AttachmentStorageService;
 use Sopheak\Core\Services\AttachmentPresignService;
@@ -34,6 +38,8 @@ use Sopheak\Core\Services\RecordApiResponseService;
 
 class AttachmentUploadController extends Controller
 {
+    use AuthorizesTableAction;
+
     private function extractRecordPayload(mixed $result): array
     {
         if (is_array($result) && array_key_exists('data', $result)) {
@@ -160,6 +166,58 @@ class AttachmentUploadController extends Controller
         return Storage::disk($disk);
     }
 
+    /**
+     * Refuse a direct upload whose declared filename extension or content type is blocked, with the same
+     * refusal the multipart-form `upload` action gives. Runs before anything is presigned or looked up.
+     */
+    private function refuseBlockedDeclaration(Request $request): ?JsonResponse
+    {
+        $extension = strtolower(trim(pathinfo((string) $request->input('filename'), PATHINFO_EXTENSION)));
+        $contentType = strtolower(trim((string) $request->input('content_type', '')));
+
+        if ($this->storageService()->isBlockedUpload($extension, $contentType)) {
+            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return null;
+    }
+
+    /**
+     * Re-check a stored direct-upload object by its key extension and by what its bytes sniff as (the
+     * declared type is the client's word). A blocked object is deleted and the refusal returned, so no
+     * attachment row is created for it. The key extension and the display filename's extension are both checked. An object whose bytes cannot be read is judged by those extensions alone.
+     */
+    private function refuseBlockedStoredObject(string $diskName, string $path, ?string $displayName = null): ?JsonResponse
+    {
+        $storage = $this->storageService();
+        $disk = $this->storageDisk($diskName);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        $blocked = $storage->isBlockedUpload($extension, '');
+
+        // The display name is what a download is served as: `evil.php` must not hide behind a `.txt` key.
+        if (!$blocked && null !== $displayName && '' !== trim($displayName)) {
+            $blocked = $storage->isBlockedUpload(strtolower(pathinfo(basename($displayName), PATHINFO_EXTENSION)), '');
+        }
+
+        if (!$blocked) {
+            $head = $storage->readHead($disk, $path);
+            $blocked = is_string($head) && $storage->isBlockedUpload($extension, $storage->sniffMimeType($head));
+        }
+
+        if (!$blocked) {
+            return null;
+        }
+
+        try {
+            $disk->delete($path);
+        } catch (Throwable $throwable) {
+            Log::warning('Blocked attachment upload could not be removed.', ['exception' => $throwable::class]);
+        }
+
+        return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
     private function resolveTenantId(Request $request): mixed
     {
         if (!RecordConfigService::enableTenantId()) {
@@ -174,6 +232,10 @@ class AttachmentUploadController extends Controller
             ?? $request->header(RecordConfigService::tenantHeader());
     }
 
+    /**
+     * @param array<string, mixed> $attachment
+     * @return array<string, mixed>
+     */
     private function appendUrlToAttachment(array $attachment): array
     {
         return $this->urlService()->appendUrls($attachment);
@@ -384,38 +446,15 @@ class AttachmentUploadController extends Controller
         $tenantColumn = RecordConfigService::tenantColumn();
 
         if ($request->boolean('replace_old')) {
-            $existingLinks = RecordService::executeGetByFilter('sp_attachment_links', [
-                'record_id' => 'eq.' . $request->input('record_id'),
-                'record_type' => 'eq.' . $request->input('record_type'),
-                'collection_name' => 'eq.' . $collectionName,
-            ], $tenantId);
-
-            if (!empty($existingLinks['data'])) {
-                foreach ($this->normalizeRecordList($existingLinks['data']) as $oldLink) {
-                    RecordService::executeDelete('sp_attachment_links', $oldLink['id'], [], $tenantId);
-
-                    if (!empty($oldLink['attachment_id'])) {
-                        $hasOtherLinks = $this->accessService()->attachmentHasOtherLinks(
-                            (string) $oldLink['attachment_id'],
-                            $oldLink['id'] ?? null,
-                            $tenantId
-                        );
-                        if ($hasOtherLinks) {
-                            continue;
-                        }
-
-                        $oldAttachments = RecordService::executeGetByFilter('sp_attachments', [
-                            'id' => 'eq.' . $oldLink['attachment_id'],
-                        ], $tenantId);
-
-                        if (!empty($oldAttachments['data'][0])) {
-                            $oldAttachment = $this->normalizeRecord($oldAttachments['data'][0]);
-                            Storage::disk($oldAttachment['disk'])->delete($oldAttachment['path']);
-                            RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
-                        }
-                    }
+            $this->accessService()->replaceOldLinks(
+                (string) $request->input('record_type'),
+                $request->input('record_id'),
+                (string) $collectionName,
+                $tenantId,
+                static function (string $disk, string $path): void {
+                    Storage::disk($disk)->delete($path);
                 }
-            }
+            );
         }
 
         $linkPayload = [
@@ -461,6 +500,11 @@ class AttachmentUploadController extends Controller
 
     public function getFolders(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         $result = RecordService::executeGetByFilter('sp_attachment_folders', $request->query(), $tenantId);
 
@@ -469,6 +513,11 @@ class AttachmentUploadController extends Controller
 
     public function createFolder(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|string',
@@ -507,6 +556,11 @@ class AttachmentUploadController extends Controller
 
     public function updateFolder(Request $request, string $id): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'update');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'parent_id' => 'nullable|string',
@@ -534,6 +588,11 @@ class AttachmentUploadController extends Controller
 
     public function deleteFolder(Request $request, string $id): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_folders', 'delete');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->canDeleteFolder($id, $tenantId)) {
             return RecordApiResponseService::errorWrapped('Folder is not empty', Response::HTTP_CONFLICT);
@@ -544,8 +603,33 @@ class AttachmentUploadController extends Controller
         return RecordApiResponseService::success();
     }
 
+    /**
+     * Run the generic endpoints' permission decision for an equivalent operation. Returns the refusal
+     * response, or null when allowed. The function dispatcher turns a thrown HttpResponseException into a
+     * 500, so the response is returned instead. Call this first, before any lookup or storage access.
+     */
+    private function refuseUnless(string $table, string $action): ?JsonResponse
+    {
+        try {
+            $this->authorizeAction($table, $action);
+        } catch (HttpResponseException $httpResponseException) {
+            /** @var JsonResponse $response authorizeAction always throws RecordApiResponseService::errorWrapped(). */
+            $response = $httpResponseException->getResponse();
+
+            return $response;
+        }
+
+        return null;
+    }
+
     public function getForRecord(Request $request, string $table, string $recordId): JsonResponse
     {
+        // Same `view:attachment` decision as the generic sp_attachments list/show, before any other work.
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->targetRecordAuthorized($request, 'read', $table, $recordId, $tenantId)) {
             return response()->json(['message' => 'Attachment access denied'], Response::HTTP_FORBIDDEN);
@@ -572,7 +656,9 @@ class AttachmentUploadController extends Controller
             return RecordApiResponseService::success([]);
         }
 
-        $attachmentIds = array_column($linksResult['data'], 'attachment_id');
+        // RecordService rows may be stdClass objects.
+        $links = $this->normalizeRecordList((array) $linksResult['data']);
+        $attachmentIds = array_column($links, 'attachment_id');
 
         $attachmentsResult = RecordService::executeGetByFilter('sp_attachments', [
             'id' => 'in.' . implode(',', $attachmentIds),
@@ -580,20 +666,25 @@ class AttachmentUploadController extends Controller
 
         $attachmentsById = [];
         if (!empty($attachmentsResult['data'])) {
-            foreach ($attachmentsResult['data'] as $attachment) {
+            foreach ($this->normalizeRecordList((array) $attachmentsResult['data']) as $attachment) {
                 $attachmentsById[$attachment['id']] = $this->appendUrlToAttachment($attachment);
             }
         }
 
-        foreach ($linksResult['data'] as &$link) {
+        foreach ($links as &$link) {
             $link['attachment'] = $attachmentsById[$link['attachment_id']] ?? null;
         }
 
-        return RecordApiResponseService::success($linksResult['data']);
+        return RecordApiResponseService::success($links);
     }
 
     public function linkToRecord(Request $request, string $table, string $recordId): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_links', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $request->validate([
             'attachment_id' => 'required_without:attachment_ids|nullable|string',
             'attachment_ids' => 'required_without:attachment_id|nullable|array|min:1',
@@ -695,6 +786,11 @@ class AttachmentUploadController extends Controller
 
     public function unlinkFromRecord(Request $request, string $table, string $recordId, string $attachmentId): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachment_links', 'delete');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->targetRecordAuthorized($request, 'unlink', $table, $recordId, $tenantId)) {
             return response()->json(['message' => 'Attachment access denied'], Response::HTTP_FORBIDDEN);
@@ -722,7 +818,8 @@ class AttachmentUploadController extends Controller
             return response()->json(['message' => 'Link not found'], 404);
         }
 
-        foreach ($existingLinks['data'] as $link) {
+        // RecordService rows may be stdClass objects.
+        foreach ($this->normalizeRecordList((array) $existingLinks['data']) as $link) {
             RecordService::executeDelete('sp_attachment_links', $link['id'], [], $tenantId);
         }
 
@@ -731,10 +828,23 @@ class AttachmentUploadController extends Controller
 
     public function upload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $maxSize = config('attachments.max_upload_size', 10240);
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
 
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
 
         $request->validate([
             'file' => 'required|file|max:' . $maxSize,
@@ -767,35 +877,7 @@ class AttachmentUploadController extends Controller
         $extension = strtolower(trim((string) $file->getClientOriginalExtension()));
         $mimeType = strtolower(trim((string) $file->getMimeType()));
 
-        $defaultBlockedExtensions = [
-            'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'sh', 'bash', 'exe',
-            'bat', 'cmd', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx', 'pht', 'phps',
-        ];
-        $blockedExtensions = (array) config('attachments.blocked_extensions', $defaultBlockedExtensions);
-        $allowedExtensions = config('attachments.allowed_extensions');
-
-        if (in_array($extension, $blockedExtensions, true)) {
-            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        if (is_array($allowedExtensions) && !empty($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-            return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $blockedMimes = [
-            'application/x-php',
-            'text/x-php',
-            'application/x-httpd-php',
-            'application/x-httpd-php-source',
-            'application/x-sh',
-            'text/x-shellscript',
-            'application/x-executable',
-            'application/x-msdownload',
-            'application/x-bat',
-            'application/x-csh',
-        ];
-
-        if (in_array($mimeType, $blockedMimes, true)) {
+        if ($this->storageService()->isBlockedUpload($extension, $mimeType)) {
             return RecordApiResponseService::errorWrapped('File type not allowed for upload', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -889,9 +971,22 @@ class AttachmentUploadController extends Controller
 
     public function cloneTemp(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
 
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
 
         $request->validate([
             'attachment_id' => 'required|string',
@@ -988,6 +1083,11 @@ class AttachmentUploadController extends Controller
 
     public function createUploadUrl(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', Response::HTTP_NOT_FOUND);
         }
@@ -998,6 +1098,11 @@ class AttachmentUploadController extends Controller
             'visibility' => 'nullable|in:private,public,temp_private,temp_public',
             'folder_id' => 'nullable|string',
         ]);
+
+        $blocked = $this->refuseBlockedDeclaration($request);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
 
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->folderExists($request->input('folder_id'), $tenantId)) {
@@ -1039,6 +1144,11 @@ class AttachmentUploadController extends Controller
 
     public function completeUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', Response::HTTP_NOT_FOUND);
         }
@@ -1046,6 +1156,15 @@ class AttachmentUploadController extends Controller
         $maxSize = config('attachments.max_upload_size', 10240);
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
+
         $request->validate([
             'key' => 'required|string',
             'upload_token' => 'required|string',
@@ -1131,6 +1250,11 @@ class AttachmentUploadController extends Controller
             }
         }
 
+        $blocked = $this->refuseBlockedStoredObject($disk, $path, $request->input('filename') ? (string) $request->input('filename') : null);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
+
         $tenantColumn = RecordConfigService::tenantColumn();
         $attachmentPayload = [
             'folder_id' => $request->input('folder_id'),
@@ -1161,6 +1285,11 @@ class AttachmentUploadController extends Controller
 
     public function createMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1171,6 +1300,11 @@ class AttachmentUploadController extends Controller
             'visibility' => 'nullable|in:private,public,temp_private,temp_public',
             'folder_id' => 'nullable|string',
         ]);
+
+        $blocked = $this->refuseBlockedDeclaration($request);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
 
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->folderExists($request->input('folder_id'), $tenantId)) {
@@ -1207,6 +1341,11 @@ class AttachmentUploadController extends Controller
 
     public function signMultipartPart(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1259,6 +1398,11 @@ class AttachmentUploadController extends Controller
 
     public function abortMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
@@ -1302,12 +1446,26 @@ class AttachmentUploadController extends Controller
 
     public function completeMultipartUpload(Request $request): JsonResponse
     {
+        $refused = $this->refuseUnless('sp_attachments', 'create');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         if (!$this->directUploadEnabled()) {
             return RecordApiResponseService::errorWrapped('Direct upload is disabled', 404);
         }
 
         $maxTempTimeoutMinutes = (int) config('attachments.max_temp_timeout_minutes', 43200);
         $this->normalizeBooleanInputs($request, ['replace_old', 'as_temp']);
+
+        // replace_old deletes the older attachments in the collection, so it needs `delete:attachment` too.
+        if ($request->boolean('replace_old')) {
+            $refused = $this->refuseUnless('sp_attachments', 'delete');
+            if ($refused instanceof JsonResponse) {
+                return $refused;
+            }
+        }
+
         $request->validate([
             'key' => 'required|string',
             'upload_id' => 'required|string',
@@ -1369,6 +1527,11 @@ class AttachmentUploadController extends Controller
             return RecordApiResponseService::errorWrapped('Multipart upload is not supported for this disk', 422);
         }
 
+        $blocked = $this->refuseBlockedStoredObject($disk, $path, $request->input('filename') ? (string) $request->input('filename') : null);
+        if ($blocked instanceof JsonResponse) {
+            return $blocked;
+        }
+
         $tenantColumn = RecordConfigService::tenantColumn();
         $payload = [
             'folder_id' => $request->input('folder_id'),
@@ -1398,11 +1561,21 @@ class AttachmentUploadController extends Controller
 
     public function view(Request $request, string $id): StreamedResponse|JsonResponse|Response
     {
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         return $this->serveFile($request, $id, true);
     }
 
     public function download(Request $request, string $id): StreamedResponse|JsonResponse|Response
     {
+        $refused = $this->refuseUnless('sp_attachments', 'read');
+        if ($refused instanceof JsonResponse) {
+            return $refused;
+        }
+
         return $this->serveFile($request, $id, false);
     }
 

@@ -536,6 +536,15 @@ return [
         // The app's own MCP tools, resources and prompts: lists of class names that
         // implement Sopheak\Core\Mcp\Contracts\McpTool / McpResource / McpPrompt.
         'tools' => [],
+        // Built-in attachment tools (attachment_list, attachment_get, ...). Off by
+        // default; needs the attachments module. Caps are bytes, at least 1024 and
+        // at most attachments.max_upload_size. Scopes apply to a key's McpPrincipal.
+        'attachments' => [
+            'enabled' => env('SP_MCP_ATTACHMENTS', false),
+            'max_inline_read_bytes' => env('SP_MCP_ATTACHMENTS_MAX_INLINE_READ_BYTES', 262144),
+            'max_inline_upload_bytes' => env('SP_MCP_ATTACHMENTS_MAX_INLINE_UPLOAD_BYTES', 1048576),
+            'scopes' => ['read' => 'attachment:read', 'write' => 'attachment:write'],
+        ],
         'resources' => [],
         'prompts' => [],
         // Server instructions: the text, or a class with __invoke(): string.

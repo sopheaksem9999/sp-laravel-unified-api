@@ -21,6 +21,8 @@ keywords:
 - `PUT|PATCH /{api_prefix}/{attachment_prefix}/folders/{id}`
 - `DELETE /{api_prefix}/{attachment_prefix}/folders/{id}`
 
+These need the same permissions as the generic `sp_attachment_folders` endpoints: `view:attachment` to list, `create:attachment` to create, `update:attachment` to update and `delete:attachment` to delete. A caller without the permission gets `403 Forbidden` (`401` when unauthenticated) before any validation or query.
+
 ## Data Model
 
 Folders are stored in `sp_attachment_folders` (renamed from `sp_document_folders`) with:
