@@ -7,6 +7,7 @@ namespace Sopheak\Core\Tests\Feature;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Sopheak\Core\Mcp\Attachments\AttachmentToolSupport;
@@ -485,5 +486,20 @@ class McpAttachmentMetaToolsTest extends TestCase
 
         $this->assertTrue($response['result']['isError']);
         $this->assertSame('Attachment not found', $response['result']['content'][0]['text']);
+    }
+
+    public function test_a_database_error_in_the_lookup_gives_the_fixed_not_found_and_logs_without_the_message(): void
+    {
+        Log::spy();
+        Schema::drop('sp_attachments');
+
+        $response = $this->rpc('attachment_get', ['id' => (string) Str::uuid()]);
+
+        $this->assertTrue($response['result']['isError']);
+        $this->assertSame('Attachment not found', $response['result']['content'][0]['text']);
+        Log::shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => 'MCP attachment lookup failed.' === $message
+            && [] !== $context
+            && ['exception'] === array_keys($context)
+            && !str_contains(json_encode($context, JSON_THROW_ON_ERROR), 'sp_attachments'));
     }
 }

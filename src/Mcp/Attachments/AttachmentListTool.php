@@ -144,7 +144,7 @@ final class AttachmentListTool implements McpTool
 
         $data = [];
         foreach ($rows as $row) {
-            $data[] = AttachmentToolSupport::meta($row + ($links[(string) $row['id']] ?? []));
+            $data[] = AttachmentToolSupport::meta($row + ($links[(string) $row['id']] ?? []), true);
         }
 
         return ['data' => $data, 'next_cursor' => $more && [] !== $rows ? (string) $rows[count($rows) - 1]['id'] : null];

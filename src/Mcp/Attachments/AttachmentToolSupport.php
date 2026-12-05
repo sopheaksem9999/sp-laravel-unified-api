@@ -150,6 +150,8 @@ final class AttachmentToolSupport
         $viewsAll = self::canView();
         $tenantId = self::tenantId();
 
+        $failed = false;
+
         try {
             $row = self::firstRecord(RecordService::executeGetById(table: self::TABLE, id: $id, queryParams: [], tenantId: $tenantId));
             $link = [] === $row ? [] : (self::linksFor([$id], $tenantId)[$id] ?? []);
@@ -158,11 +160,11 @@ final class AttachmentToolSupport
         } catch (Exception $exception) {
             // The tool result stays the fixed text; the cause goes to the log only.
             Log::warning('MCP attachment lookup failed.', ['exception' => $exception::class]);
-
-            throw new RuntimeException(self::NOT_FOUND, $exception->getCode(), $exception);
+            $failed = true;
         }
 
-        if (!$viewsAll || [] === $row || (string) ($row['id'] ?? '') !== $id) {
+        // Not chained to the cause: a database exception in the chain would replace the fixed text.
+        if ($failed || !$viewsAll || [] === $row || (string) ($row['id'] ?? '') !== $id) {
             throw new RuntimeException(self::NOT_FOUND);
         }
 
@@ -212,9 +214,10 @@ final class AttachmentToolSupport
      * `created_by` only for a holder of the view permission (the table has no uploader column, so the uploader case cannot apply).
      *
      * @param array<string, mixed> $row
+     * @param bool|null $canView the caller's view decision when the caller already has it, to skip deciding per row
      * @return array<string, mixed>
      */
-    public static function meta(array $row): array
+    public static function meta(array $row, ?bool $canView = null): array
     {
         $meta = [
             'id' => (string) ($row['id'] ?? ''),
@@ -235,7 +238,7 @@ final class AttachmentToolSupport
         $meta['created_at'] = self::timestamp($row['created_at'] ?? null);
 
         $by = $row['created_by'] ?? null;
-        if (null !== $by && '' !== (string) $by && self::canView()) {
+        if (null !== $by && '' !== (string) $by && ($canView ?? self::canView())) {
             $meta['created_by'] = (string) $by;
         }
 
