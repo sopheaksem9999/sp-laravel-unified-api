@@ -209,13 +209,19 @@ final class AttachmentReadTool implements McpTool
      */
     private function disk(string $name): Filesystem
     {
+        $disk = null;
         try {
-            return Storage::disk($name);
+            $disk = Storage::disk($name);
         } catch (Throwable $throwable) {
             Log::warning('MCP attachment read failed.', ['exception' => $throwable::class]);
-
-            throw new RuntimeException(AttachmentToolSupport::NOT_FOUND, $throwable->getCode(), $throwable);
         }
+
+        // Thrown outside the catch and not chained: the cause message names the disk.
+        if (!$disk instanceof Filesystem) {
+            throw new RuntimeException(AttachmentToolSupport::NOT_FOUND);
+        }
+
+        return $disk;
     }
 
     /**

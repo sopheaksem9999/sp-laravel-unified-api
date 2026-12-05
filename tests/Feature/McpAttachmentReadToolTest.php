@@ -399,6 +399,7 @@ class McpAttachmentReadToolTest extends TestCase
         ]);
 
         gc_collect_cycles();
+        memory_reset_peak_usage();
         $before = memory_get_usage();
         $out = $this->ok(['id' => $id, 'offset' => $big - 1, 'length' => 10]);
         $peak = memory_get_peak_usage() - $before;
