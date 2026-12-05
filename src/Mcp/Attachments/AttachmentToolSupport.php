@@ -165,7 +165,7 @@ final class AttachmentToolSupport
             $link = [] === $row ? [] : (self::linksFor([$id], $tenantId)[$id] ?? []);
         } catch (ToolError $toolError) {
             throw $toolError;
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
             // The tool result stays the fixed text; the cause goes to the log only.
             Log::warning('MCP attachment lookup failed.', ['exception' => $exception::class]);
             $failed = true;

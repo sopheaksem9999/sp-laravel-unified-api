@@ -290,8 +290,4 @@ final class AttachmentUploadTool implements McpTool
             throw new RuntimeException(self::FAILED);
         }
     }
-
-
-
-
 }

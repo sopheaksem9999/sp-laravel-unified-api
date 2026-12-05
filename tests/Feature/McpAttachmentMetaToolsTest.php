@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Feature;
 
+use TypeError;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -501,5 +502,37 @@ class McpAttachmentMetaToolsTest extends TestCase
             && [] !== $context
             && ['exception'] === array_keys($context)
             && !str_contains(json_encode($context, JSON_THROW_ON_ERROR), 'sp_attachments'));
+    }
+
+    public function test_an_error_that_is_not_an_exception_gives_the_fixed_not_found_and_logs_the_class_only(): void
+    {
+        Log::spy();
+        DB::listen(static function (): void {
+            throw new TypeError('secret internal detail');
+        });
+
+        $response = $this->rpc('attachment_get', ['id' => (string) Str::uuid()]);
+
+        $this->assertTrue($response['result']['isError']);
+        $this->assertSame('Attachment not found', $response['result']['content'][0]['text']);
+        Log::shouldHaveReceived('warning')->once()->with('MCP attachment lookup failed.', ['exception' => TypeError::class]);
+    }
+
+    public function test_links_of_another_tenant_never_show_in_the_metadata(): void
+    {
+        $id = $this->row();
+        // The other tenant's link comes first, so an unscoped lookup would pick it.
+        $this->link($id, 'secrets', 'other-1', 'private-box', self::TENANT_B);
+
+        $get = $this->ok('attachment_get', ['id' => $id]);
+        $this->assertArrayNotHasKey('record_type', $get);
+        $this->assertArrayNotHasKey('record_id', $get);
+        $this->assertArrayNotHasKey('collection_name', $get);
+        $this->assertArrayNotHasKey('record_type', $this->ok('attachment_list', [])['data'][0]);
+
+        $this->link($id, 'invoices', 'inv-1', 'scans');
+
+        $this->assertSame('invoices', $this->ok('attachment_get', ['id' => $id])['record_type']);
+        $this->assertSame('invoices', $this->ok('attachment_list', [])['data'][0]['record_type']);
     }
 }
