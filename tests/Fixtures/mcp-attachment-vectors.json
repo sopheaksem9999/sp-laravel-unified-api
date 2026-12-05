@@ -21,7 +21,8 @@
       "Tenancy on; caller tenant is 'tenant-a' (the tenant of every attachment unless the catalog says otherwise).",
       "The caller is user '7', authenticated, with no MCP principal (no scope restriction) and these permissions: view:attachment, create:attachment, delete:attachment.",
       "Folder, target-record and record-authorizer checks are off (they are opt-in config), so no vector depends on them.",
-      "Storage is an empty in-memory disk that can store objects; a private-visibility key lives under 'attachments/private/'. Never put a path, disk or token in this file.",
+      "The table sp_attachments is exposed to MCP agents in every action (exposure mode all).",
+      "Storage is an empty in-memory disk; the presign step of direct upload works on it. A private-visibility key lives under 'attachments/private/'. This file never holds a path, disk name or token.",
       "The clock is frozen at 2026-06-01T12:00:00Z for the whole vector.",
       "Attachment rows have no uploader column, so 'created_by' is never in a result."
     ],
@@ -41,6 +42,11 @@
       "upload:issued_without_put:<ref>": "Like upload:issued but nothing is PUT.",
       "upload:issued_http:<ref>:<content>": "Like upload:issued, but the key and token come from the HTTP create-upload-url endpoint (same key layout, HTTP token with no caller context).",
       "upload:put_again:<ref>:<content>": "PUT the bytes of upload_contents.<content> to the key kept under <ref> again (a client rewriting its object after a completion; the presigned PUT URL is still valid until its expiry).",
+      "exposure:hidden": "sp_attachments is kept from MCP agents (table mcp=false).",
+      "exposure:allowlist": "MCP exposure mode is allowlist and sp_attachments is not opted in.",
+      "exposure:allowlist_opt_in": "MCP exposure mode is allowlist and sp_attachments is opted in (mcp=true).",
+      "exposure:actions=<a,b>": "Only these table actions of sp_attachments are exposed to MCP agents (mcpActions). Tool to action: attachment_list=list, attachment_get and attachment_read=read, the three write tools=create.",
+      "storage:private_disk_unavailable": "The private disk the upload key would use cannot be resolved (an unconfigured disk).",
       "upload:complete_attempt:<ref>": "Call attachment_complete_upload with the issued key, token and expires_at and ignore the outcome.",
       "upload:completed:<ref>": "Call attachment_complete_upload with the issued key, token and expires_at (must succeed)."
     },
@@ -2878,6 +2884,907 @@
       ],
       "expect": {
         "error_code": -32001
+      }
+    },
+    {
+      "name": "exposure_hidden_attachment_get",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_hidden_attachment_list",
+      "tool": "attachment_list",
+      "arguments": {},
+      "setup": [
+        "attachment:small_text",
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_hidden_attachment_read",
+      "tool": "attachment_read",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_hidden_attachment_upload",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_hidden_attachment_create_upload_url",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": "text/plain",
+        "size": 5
+      },
+      "setup": [
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_hidden_attachment_complete_upload",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "$u1.key",
+        "upload_token": "$u1.upload_token",
+        "expires_at": "$u1.expires_at"
+      },
+      "setup": [
+        "upload:issued:u1:text_hello",
+        "exposure:hidden"
+      ],
+      "expect": {
+        "error_code": -32601
+      },
+      "note": "sp_attachments is kept from MCP agents: the tool is not listed and a call is -32601"
+    },
+    {
+      "name": "exposure_allowlist_without_opt_in_hides_get",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:allowlist"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "exposure_allowlist_with_opt_in_exposes_get",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:allowlist_opt_in"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "exposure_read_actions_only_keeps_get",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:actions=list,read"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "exposure_read_actions_only_keeps_list",
+      "tool": "attachment_list",
+      "arguments": {},
+      "setup": [
+        "attachment:small_text",
+        "exposure:actions=list,read"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ]
+      }
+    },
+    {
+      "name": "exposure_read_actions_only_hides_upload",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "exposure:actions=list,read"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "exposure_create_only_hides_list",
+      "tool": "attachment_list",
+      "arguments": {},
+      "setup": [
+        "attachment:small_text",
+        "exposure:actions=create"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "exposure_create_only_hides_get",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "exposure:actions=create"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "exposure_create_only_keeps_upload",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "exposure:actions=create"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "exposure_create_only_hides_complete",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "$u1.key",
+        "upload_token": "$u1.upload_token",
+        "expires_at": "$u1.expires_at"
+      },
+      "setup": [
+        "upload:issued:u1:text_hello",
+        "exposure:actions=list,read"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "upload_title_255_ok",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "title": {
+          "$repeat": "t",
+          "times": 255
+        }
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "upload_title_256_refused",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "title": {
+          "$repeat": "t",
+          "times": 256
+        }
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "title"
+      }
+    },
+    {
+      "name": "upload_title_not_string",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "title": 5
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "title"
+      }
+    },
+    {
+      "name": "upload_title_blank_is_absent",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "title": "   "
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "title": null
+        }
+      }
+    },
+    {
+      "name": "upload_title_kept_as_given",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "title": " T "
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "title": " T "
+        }
+      }
+    },
+    {
+      "name": "upload_collection_name_256_refused",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "collection_name": {
+          "$repeat": "c",
+          "times": 256
+        }
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "collection_name"
+      }
+    },
+    {
+      "name": "upload_record_type_256_refused",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "record_type": {
+          "$repeat": "r",
+          "times": 256
+        },
+        "record_id": "1"
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "record_type"
+      }
+    },
+    {
+      "name": "upload_blank_record_type_and_id_are_absent",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "record_type": "  ",
+        "record_id": ""
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "upload_blank_record_id_with_record_type_is_missing_pair",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "record_type": "invoices",
+        "record_id": "  "
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "record_id"
+      }
+    },
+    {
+      "name": "upload_blank_folder_id_is_absent",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "folder_id": " "
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "folder_id": null
+        }
+      }
+    },
+    {
+      "name": "upload_file_name_trimmed_both_ends",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "  a.txt  ",
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "file_name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_file_name_trailing_dots_and_spaces_removed",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "note.txt.. ",
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "file_name": "note.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_file_name_backslash_directory_dropped",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "dir\\sub\\x.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "file_name": "x.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_file_name_control_characters_removed",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "a\tb\nc.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "file_name": "abc.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_file_name_255_ok",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": {
+          "$repeat": "a",
+          "times": 251,
+          "suffix": ".txt"
+        },
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "upload_file_name_256_refused",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": {
+          "$repeat": "a",
+          "times": 252,
+          "suffix": ".txt"
+        },
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "file_name"
+      }
+    },
+    {
+      "name": "upload_file_name_only_dots_refused",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "...",
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "file_name"
+      }
+    },
+    {
+      "name": "upload_file_name_not_string",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": 5,
+        "content_base64": "aGVsbG8="
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "file_name"
+      }
+    },
+    {
+      "name": "create_upload_url_title_like_args_over_255_refused",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": "text/plain",
+        "size": 5,
+        "folder_id": {
+          "$repeat": "f",
+          "times": 256
+        }
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "folder_id"
+      }
+    },
+    {
+      "name": "create_upload_url_blank_record_type_is_absent",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": "text/plain",
+        "size": 5,
+        "record_type": " "
+      },
+      "expect": {
+        "result_keys": [
+          "expires_at",
+          "headers",
+          "key",
+          "method",
+          "upload_token",
+          "upload_url"
+        ]
+      }
+    },
+    {
+      "name": "create_upload_url_content_type_256_refused",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": {
+          "$repeat": "c",
+          "times": 256
+        },
+        "size": 5
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "content_type"
+      }
+    },
+    {
+      "name": "create_upload_url_content_type_blank_refused",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": "  ",
+        "size": 5
+      },
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "content_type"
+      }
+    },
+    {
+      "name": "create_upload_url_unreadable_disk_is_not_available",
+      "tool": "attachment_create_upload_url",
+      "arguments": {
+        "file_name": "note.txt",
+        "content_type": "text/plain",
+        "size": 5
+      },
+      "setup": [
+        "storage:private_disk_unavailable"
+      ],
+      "expect": {
+        "is_error": true,
+        "error_text": "Direct upload is not available for this storage."
+      }
+    },
+    {
+      "name": "complete_upload_title_256_refused",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "$u1.key",
+        "upload_token": "$u1.upload_token",
+        "expires_at": "$u1.expires_at",
+        "title": {
+          "$repeat": "t",
+          "times": 256
+        }
+      },
+      "setup": [
+        "upload:issued:u1:text_hello"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "title"
+      }
+    },
+    {
+      "name": "complete_upload_blank_title_is_absent",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "$u1.key",
+        "upload_token": "$u1.upload_token",
+        "expires_at": "$u1.expires_at",
+        "title": " "
+      },
+      "setup": [
+        "upload:issued:u1:text_hello"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "title": null
+        }
+      }
+    },
+    {
+      "name": "complete_upload_key_empty_refused",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "",
+        "upload_token": "$u1.upload_token",
+        "expires_at": "$u1.expires_at"
+      },
+      "setup": [
+        "upload:issued:u1:text_hello"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "key"
+      }
+    },
+    {
+      "name": "complete_upload_token_over_1024_refused",
+      "tool": "attachment_complete_upload",
+      "arguments": {
+        "key": "$u1.key",
+        "upload_token": {
+          "$repeat": "a",
+          "times": 1025
+        },
+        "expires_at": "$u1.expires_at"
+      },
+      "setup": [
+        "upload:issued:u1:text_hello"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "upload_token"
+      }
+    },
+    {
+      "name": "list_empty_record_type_refused",
+      "tool": "attachment_list",
+      "arguments": {
+        "record_type": ""
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "record_type"
+      }
+    },
+    {
+      "name": "list_empty_folder_id_refused",
+      "tool": "attachment_list",
+      "arguments": {
+        "folder_id": ""
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "folder_id"
+      }
+    },
+    {
+      "name": "list_empty_collection_name_refused",
+      "tool": "attachment_list",
+      "arguments": {
+        "collection_name": ""
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "collection_name"
+      }
+    },
+    {
+      "name": "list_empty_cursor_refused",
+      "tool": "attachment_list",
+      "arguments": {
+        "cursor": ""
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "cursor"
+      }
+    },
+    {
+      "name": "list_cursor_not_a_string",
+      "tool": "attachment_list",
+      "arguments": {
+        "cursor": 5
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "cursor"
+      }
+    },
+    {
+      "name": "list_cursor_past_every_id_is_an_empty_page",
+      "tool": "attachment_list",
+      "arguments": {
+        "cursor": "00000000-0000-4000-8000-0000000000ff"
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_values": {
+          "next_cursor": null
+        },
+        "result_lengths": {
+          "data": 0
+        }
+      }
+    },
+    {
+      "name": "list_cursor_is_exclusive_and_compares_ids_as_text",
+      "tool": "attachment_list",
+      "arguments": {
+        "cursor": "$second_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_values": {
+          "next_cursor": null
+        },
+        "result_lengths": {
+          "data": 0
+        }
+      }
+    },
+    {
+      "name": "list_cursor_before_every_id_returns_all",
+      "tool": "attachment_list",
+      "arguments": {
+        "cursor": "0"
+      },
+      "setup": [
+        "attachment:small_text",
+        "attachment:second_text"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 2
+        }
       }
     }
   ]

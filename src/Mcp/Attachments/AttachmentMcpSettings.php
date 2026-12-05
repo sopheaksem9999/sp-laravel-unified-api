@@ -6,6 +6,9 @@ namespace Sopheak\Core\Mcp\Attachments;
 
 use InvalidArgumentException;
 use Sopheak\Core\Mcp\Contracts\McpTool;
+use Sopheak\Core\Mcp\McpExposure;
+use Sopheak\Core\Types\RecordTableType;
+use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
  * The `record.mcp.attachments` settings, validated.
@@ -29,6 +32,21 @@ final readonly class AttachmentMcpSettings
         AttachmentUploadTool::class,
         AttachmentCreateUploadUrlTool::class,
         AttachmentCompleteUploadTool::class,
+    ];
+
+    /**
+     * The table action whose MCP exposure (`mcp`, `mcp_actions` of `sp_attachments`) decides each tool,
+     * as it does for the generated tools: the read tools follow `list` and `read`, the write tools `create`.
+     *
+     * @var array<class-string<McpTool>, string>
+     */
+    private const array EXPOSURE_ACTION = [
+        AttachmentListTool::class => 'list',
+        AttachmentGetTool::class => 'read',
+        AttachmentReadTool::class => 'read',
+        AttachmentUploadTool::class => 'create',
+        AttachmentCreateUploadUrlTool::class => 'create',
+        AttachmentCompleteUploadTool::class => 'create',
     ];
 
     private function __construct(
@@ -62,7 +80,21 @@ final readonly class AttachmentMcpSettings
      */
     public static function registeredToolClasses(): array
     {
-        return self::fromConfig()->enabled() ? self::TOOLS : [];
+        if (!self::fromConfig()->enabled()) {
+            return [];
+        }
+
+        // A table kept from MCP agents keeps its attachment tools away too. An unknown table is left to
+        // the tools themselves (they refuse the call).
+        $table = SchemaRegistryUtils::getTable(AttachmentToolSupport::TABLE);
+        if (!$table instanceof RecordTableType) {
+            return self::TOOLS;
+        }
+
+        return array_values(array_filter(
+            self::TOOLS,
+            static fn (string $class): bool => McpExposure::allows($table, self::EXPOSURE_ACTION[$class]),
+        ));
     }
 
     public function enabled(): bool

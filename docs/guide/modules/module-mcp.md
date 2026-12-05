@@ -420,6 +420,7 @@ Without a principal there is no scope restriction, as for the other tools. A key
 
 ### Access rules
 
+- **Table exposure:** the tools follow the [MCP exposure](#controlling-what-agents-see) of the `sp_attachments` table (`mcp`, `mcp_actions`, `record.mcp.mode`). If the table is hidden from agents none of the six tools is listed and a call is `-32601`. With per-action exposure, `attachment_list` needs `list`, `attachment_get` and `attachment_read` need `read`, and the three write tools need `create`.
 - **Reading** needs the `view:attachment` permission, as the HTTP reads do. Without it `attachment_list` answers `-32002`, and `attachment_get` and `attachment_read` answer the tool error `Attachment not found` for every row, the caller's own included.
 - A missing id, another tenant's id, an expired `temp_*` file (read only) and a row the caller may not see all give the same `Attachment not found` result, so an id cannot be probed.
 - **Writing** is stricter than HTTP: the `create:attachment` permission is required for the three upload tools, and `delete:attachment` as well for `replace_old`.

@@ -18,6 +18,7 @@ use Sopheak\Core\Services\AttachmentPresignService;
 use Sopheak\Core\Services\AttachmentStorageService;
 use Sopheak\Core\Services\McpServerService;
 use Sopheak\Core\Tests\TestCase;
+use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /** A presign service for a disk that can presign (the fake local disk cannot). */
@@ -38,7 +39,7 @@ class VectorsPresignService extends AttachmentPresignService
 }
 
 /**
- * Replays tests/fixtures/mcp-attachment-vectors.json through the MCP server.
+ * Replays tests/Fixtures/mcp-attachment-vectors.json through the MCP server.
  *
  * The fixture is language neutral and is copied byte for byte by the Rust crate: it holds symbolic setup steps
  * (documented in its `setup_vocabulary`) that each implementation turns into its own fixtures. This class is the
@@ -220,8 +221,39 @@ class McpAttachmentVectorsTest extends TestCase
             'tenant' === $parts[0] => request()->attributes->set('resolved_tenant_id', $parts[1]),
             'clock' === $parts[0] && 'advance_seconds' === $parts[1] => Carbon::setTestNow(Carbon::now()->addSeconds((int) $parts[2])),
             'upload' === $parts[0] => $this->upload($parts),
+            'exposure' === $parts[0] => $this->exposure($parts[1]),
+            'storage:private_disk_unavailable' === $step => $this->unavailableDisk(),
             default => throw new RuntimeException('Unknown setup step: ' . $step),
         };
+    }
+
+    private function exposure(string $how): void
+    {
+        // The config object is the source the schema registry is rebuilt from.
+        $table = config('attachments.tables')['sp_attachments'];
+        $this->assertInstanceOf(RecordTableType::class, $table);
+
+        match (true) {
+            'hidden' === $how => $table->mcp = false,
+            'allowlist' === $how => config(['record.mcp.mode' => 'allowlist']),
+            'allowlist_opt_in' === $how => $this->optIn($table),
+            str_starts_with($how, 'actions=') => $table->mcpActions = explode(',', substr($how, strlen('actions='))),
+            default => throw new RuntimeException('Unknown exposure step: ' . $how),
+        };
+
+        SchemaRegistryUtils::refresh();
+    }
+
+    private function optIn(RecordTableType $table): void
+    {
+        config(['record.mcp.mode' => 'allowlist']);
+        $table->mcp = true;
+    }
+
+    private function unavailableDisk(): void
+    {
+        config(['attachments.disk_private' => 'unconfigured-disk']);
+        $this->app->bind(AttachmentPresignService::class, AttachmentPresignService::class);
     }
 
     private function createAttachment(string $name): void
