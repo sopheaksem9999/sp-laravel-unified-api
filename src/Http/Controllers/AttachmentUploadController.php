@@ -384,38 +384,15 @@ class AttachmentUploadController extends Controller
         $tenantColumn = RecordConfigService::tenantColumn();
 
         if ($request->boolean('replace_old')) {
-            $existingLinks = RecordService::executeGetByFilter('sp_attachment_links', [
-                'record_id' => 'eq.' . $request->input('record_id'),
-                'record_type' => 'eq.' . $request->input('record_type'),
-                'collection_name' => 'eq.' . $collectionName,
-            ], $tenantId);
-
-            if (!empty($existingLinks['data'])) {
-                foreach ($this->normalizeRecordList($existingLinks['data']) as $oldLink) {
-                    RecordService::executeDelete('sp_attachment_links', $oldLink['id'], [], $tenantId);
-
-                    if (!empty($oldLink['attachment_id'])) {
-                        $hasOtherLinks = $this->accessService()->attachmentHasOtherLinks(
-                            (string) $oldLink['attachment_id'],
-                            $oldLink['id'] ?? null,
-                            $tenantId
-                        );
-                        if ($hasOtherLinks) {
-                            continue;
-                        }
-
-                        $oldAttachments = RecordService::executeGetByFilter('sp_attachments', [
-                            'id' => 'eq.' . $oldLink['attachment_id'],
-                        ], $tenantId);
-
-                        if (!empty($oldAttachments['data'][0])) {
-                            $oldAttachment = $this->normalizeRecord($oldAttachments['data'][0]);
-                            Storage::disk($oldAttachment['disk'])->delete($oldAttachment['path']);
-                            RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
-                        }
-                    }
+            $this->accessService()->replaceOldLinks(
+                (string) $request->input('record_type'),
+                $request->input('record_id'),
+                (string) $collectionName,
+                $tenantId,
+                static function (string $disk, string $path): void {
+                    Storage::disk($disk)->delete($path);
                 }
-            }
+            );
         }
 
         $linkPayload = [

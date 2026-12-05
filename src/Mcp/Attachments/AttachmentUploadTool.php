@@ -91,6 +91,11 @@ final class AttachmentUploadTool implements McpTool
         return null;
     }
 
+    /**
+     * HTTP counterpart: AttachmentUploadController::upload(). It is bound to UploadedFile and Request, so this is
+     * a separate pipeline (stricter: name sanitising, create permission, hooks). A fix to the file rules, storage
+     * layout or link handling there must be applied here too, and the other way round.
+     */
     public function handle(array $arguments): array
     {
         AttachmentToolSupport::requireScope('write');
@@ -132,12 +137,6 @@ final class AttachmentUploadTool implements McpTool
             throw new RuntimeException(self::NOT_ALLOWED);
         }
 
-        $bytes = $this->decode($encoded);
-        $mime = $this->sniff($bytes);
-        if ($storage->isBlockedUpload($extension, $mime)) {
-            throw new RuntimeException(self::NOT_ALLOWED);
-        }
-
         $access = app(AttachmentAccessService::class);
         if (!$access->folderExists($folderId, $tenantId)) {
             throw new RuntimeException('Folder not found');
@@ -151,6 +150,12 @@ final class AttachmentUploadTool implements McpTool
             if (!$access->targetRecordExists($recordType, $recordId, $tenantId)) {
                 throw new RuntimeException('Target record not found');
             }
+        }
+
+        $bytes = $this->decode($encoded);
+        $mime = $this->sniff($bytes);
+        if ($storage->isBlockedUpload($extension, $mime)) {
+            throw new RuntimeException(self::NOT_ALLOWED);
         }
 
         $diskName = $storage->resolveDiskFromVisibility($visibility);
@@ -188,7 +193,7 @@ final class AttachmentUploadTool implements McpTool
                 if ($linked) {
                     $name = $collection ?? 'default';
                     if ($replaceOld) {
-                        $replaced = $this->removeOldLinks((string) $recordType, (string) $recordId, $name, $tenantId);
+                        $replaced = app(AttachmentAccessService::class)->replaceOldLinks((string) $recordType, $recordId, $name, $tenantId);
                     }
 
                     $link = ['attachment_id' => (string) $created['id'], 'record_id' => $recordId, 'record_type' => $recordType, 'collection_name' => $name];
@@ -410,46 +415,6 @@ final class AttachmentUploadTool implements McpTool
     }
 
     /**
-     * Drop the links the record has in the collection, and the attachments only those links used.
-     * The files are removed after the commit.
-     *
-     * @return list<array{disk: string, path: string}>
-     */
-    private function removeOldLinks(string $recordType, string $recordId, string $collection, mixed $tenantId): array
-    {
-        $access = app(AttachmentAccessService::class);
-        $links = RecordService::executeGetByFilter(AttachmentToolSupport::LINK_TABLE, [
-            'record_id' => 'eq.' . $recordId,
-            'record_type' => 'eq.' . $recordType,
-            'collection_name' => 'eq.' . $collection,
-        ], $tenantId);
-
-        $files = [];
-        foreach (AttachmentToolSupport::records($links) as $link) {
-            RecordService::executeDelete(AttachmentToolSupport::LINK_TABLE, $link['id'], [], $tenantId);
-
-            $attachmentId = (string) ($link['attachment_id'] ?? '');
-            if ('' === $attachmentId) {
-                continue;
-            }
-
-            if ($access->attachmentHasOtherLinks($attachmentId, $link['id'] ?? null, $tenantId)) {
-                continue;
-            }
-
-            $found = AttachmentToolSupport::records(RecordService::executeGetByFilter(AttachmentToolSupport::TABLE, ['id' => 'eq.' . $attachmentId], $tenantId));
-            if ([] === $found) {
-                continue;
-            }
-
-            $files[] = ['disk' => (string) ($found[0]['disk'] ?? ''), 'path' => (string) ($found[0]['path'] ?? '')];
-            RecordService::executeDelete(AttachmentToolSupport::TABLE, $attachmentId, [], $tenantId);
-        }
-
-        return $files;
-    }
-
-    /**
      * The after-create hooks of the table and the global ones (webhooks go through them), as the MCP data
      * tools run them. The upload is committed by now: a hook that fails is logged by class and does not undo it.
      *
@@ -459,7 +424,7 @@ final class AttachmentUploadTool implements McpTool
     {
         try {
             $schema = SchemaRegistryUtils::getTable(AttachmentToolSupport::TABLE);
-            $data = RecordService::stripHiddenColumns($row, $schema);
+            $data = array_diff_key(RecordService::stripHiddenColumns($row, $schema), array_flip(['path', 'disk']));
 
             app(RecordService::class)->processAfterWriteHooks(request(), AttachmentToolSupport::TABLE, 'create', [
                 'id' => $row['id'] ?? null,

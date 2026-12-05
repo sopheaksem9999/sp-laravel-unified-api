@@ -525,6 +525,22 @@ class McpAttachmentUploadToolTest extends TestCase
         $this->assertSame(0, DB::table('sp_attachment_links')->where(['attachment_id' => $old['id'], 'record_id' => '1'])->count());
     }
 
+    public function test_replace_old_never_touches_another_tenants_links_rows_or_files(): void
+    {
+        $idB = '9b1f0c52-0000-4000-8000-00000000000b';
+        $pathB = 'attachments/private/tenant-b-file.txt';
+        Storage::disk('local')->put($pathB, 'b-content');
+        DB::table('sp_attachments')->insert(['id' => $idB, 'tenant_id' => 'tenant-b', 'disk' => 'local', 'path' => $pathB, 'filename' => 'b.txt', 'mime_type' => 'text/plain', 'size' => 9, 'visibility' => 'private', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sp_attachment_links')->insert(['tenant_id' => 'tenant-b', 'attachment_id' => $idB, 'record_type' => 'users', 'record_id' => '1', 'collection_name' => 'avatar']);
+
+        $new = $this->ok($this->args('new', 'new.txt', ['record_type' => 'users', 'record_id' => '1', 'collection_name' => 'avatar', 'replace_old' => true]));
+
+        $this->assertSame(1, DB::table('sp_attachments')->where('id', $idB)->count());
+        $this->assertTrue(Storage::disk('local')->exists($pathB));
+        $this->assertSame(1, DB::table('sp_attachment_links')->where(['attachment_id' => $idB, 'tenant_id' => 'tenant-b'])->count());
+        $this->assertSame(1, DB::table('sp_attachment_links')->where('attachment_id', $new['id'])->count());
+    }
+
     public function test_unauthorized_record_link_refused(): void
     {
         $seen = [];
@@ -644,6 +660,35 @@ class McpAttachmentUploadToolTest extends TestCase
         $this->assertCount(1, $attachmentEvents);
         $this->assertSame($out['id'], $attachmentEvents[0]['context']['id']);
         $this->assertSame(self::TENANT_A, $attachmentEvents[0]['context']['tenant_id']);
+    }
+
+    public function test_hook_context_carries_no_storage_location(): void
+    {
+        config(['record.global_triggers' => ['afterCreate' => new RecordTableTriggerType(UploadHookSpy::class, 'afterCreate')]]);
+
+        $out = $this->ok($this->args('abc', 'a.txt', ['record_type' => 'users', 'record_id' => '1']));
+        $path = (string) $this->row($out['id'])['path'];
+
+        $this->assertNotSame([], UploadHookSpy::$created);
+        foreach (UploadHookSpy::$created as $event) {
+            if ('sp_attachments' !== $event['table']) {
+                continue;
+            }
+
+            $keys = [];
+            array_walk_recursive($event['context'], static function (mixed $value, mixed $key) use (&$keys): void {
+                $keys[] = (string) $key;
+            });
+            $this->assertNotContains('path', $keys);
+            $this->assertNotContains('disk', $keys);
+            // The response is a JsonResponse: look inside it too.
+            $json = json_encode($event['context'], JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR);
+            $this->assertStringNotContainsString($path, $json);
+            $response = $event['context']['response'];
+            $this->assertStringNotContainsString($path, (string) $response->getContent());
+            $this->assertStringNotContainsString('"disk"', (string) $response->getContent());
+            $this->assertStringNotContainsString('"path"', (string) $response->getContent());
+        }
     }
 
     public function test_a_failing_after_hook_does_not_undo_the_upload_or_leak(): void
