@@ -262,6 +262,7 @@
     "result_values": "Map of path -> value that must equal the result. A path is dot separated; a numeric part indexes a list. null means the key is present and null. Values may use '$<name>' references.",
     "result_lengths": "Map of path -> length of the list at that path."
   },
+  "matrix_vocabulary": "A vector with \"cases\" is a matrix: for each case run tool with base_arguments merged with the case arguments (the case wins), after the vector setup, on a fresh instance per case, and compare with the case expect. A case is named <vector name>/<label>. Vectors without \"cases\" use \"arguments\" and \"expect\" directly.",
   "vectors": [
     {
       "name": "get_ok",
@@ -3785,6 +3786,1027 @@
         "result_lengths": {
           "data": 2
         }
+      }
+    },
+    {
+      "name": "block_list_extensions_upload",
+      "tool": "attachment_upload",
+      "cases": [
+        {
+          "label": "blocked_php",
+          "arguments": {
+            "file_name": "x.php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php3",
+          "arguments": {
+            "file_name": "x.php3"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php4",
+          "arguments": {
+            "file_name": "x.php4"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php5",
+          "arguments": {
+            "file_name": "x.php5"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php7",
+          "arguments": {
+            "file_name": "x.php7"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php8",
+          "arguments": {
+            "file_name": "x.php8"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phtml",
+          "arguments": {
+            "file_name": "x.phtml"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phar",
+          "arguments": {
+            "file_name": "x.phar"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_sh",
+          "arguments": {
+            "file_name": "x.sh"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_bash",
+          "arguments": {
+            "file_name": "x.bash"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_exe",
+          "arguments": {
+            "file_name": "x.exe"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_bat",
+          "arguments": {
+            "file_name": "x.bat"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_cmd",
+          "arguments": {
+            "file_name": "x.cmd"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_cgi",
+          "arguments": {
+            "file_name": "x.cgi"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_pl",
+          "arguments": {
+            "file_name": "x.pl"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_py",
+          "arguments": {
+            "file_name": "x.py"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_jsp",
+          "arguments": {
+            "file_name": "x.jsp"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_asp",
+          "arguments": {
+            "file_name": "x.asp"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_aspx",
+          "arguments": {
+            "file_name": "x.aspx"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_pht",
+          "arguments": {
+            "file_name": "x.pht"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phps",
+          "arguments": {
+            "file_name": "x.phps"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "allowed_phpx",
+          "arguments": {
+            "file_name": "x.phpx"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_php_then_txt",
+          "arguments": {
+            "file_name": "x.php.txt"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_pxp",
+          "arguments": {
+            "file_name": "x.pxp"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_phpp",
+          "arguments": {
+            "file_name": "x.phpp"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_sht",
+          "arguments": {
+            "file_name": "x.sht"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_no_extension",
+          "arguments": {
+            "file_name": "php"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "allowed_txt",
+          "arguments": {
+            "file_name": "x.txt"
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        },
+        {
+          "label": "blocked_txt_then_php",
+          "arguments": {
+            "file_name": "x.txt.php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_uppercase_PHP",
+          "arguments": {
+            "file_name": "X.PHP"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_mixed_case_Phtml",
+          "arguments": {
+            "file_name": "x.Phtml"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_leading_dot_php",
+          "arguments": {
+            "file_name": ".php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_trailing_dot_and_space_php",
+          "arguments": {
+            "file_name": "x.php. "
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        }
+      ],
+      "note": "one case per default blocked extension (21) plus near misses; the extension is the part after the last dot, lowercased",
+      "base_arguments": {
+        "content_base64": "aGVsbG8="
+      }
+    },
+    {
+      "name": "block_list_extensions_create_upload_url",
+      "tool": "attachment_create_upload_url",
+      "cases": [
+        {
+          "label": "blocked_php",
+          "arguments": {
+            "file_name": "x.php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php3",
+          "arguments": {
+            "file_name": "x.php3"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php4",
+          "arguments": {
+            "file_name": "x.php4"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php5",
+          "arguments": {
+            "file_name": "x.php5"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php7",
+          "arguments": {
+            "file_name": "x.php7"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_php8",
+          "arguments": {
+            "file_name": "x.php8"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phtml",
+          "arguments": {
+            "file_name": "x.phtml"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phar",
+          "arguments": {
+            "file_name": "x.phar"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_sh",
+          "arguments": {
+            "file_name": "x.sh"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_bash",
+          "arguments": {
+            "file_name": "x.bash"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_exe",
+          "arguments": {
+            "file_name": "x.exe"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_bat",
+          "arguments": {
+            "file_name": "x.bat"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_cmd",
+          "arguments": {
+            "file_name": "x.cmd"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_cgi",
+          "arguments": {
+            "file_name": "x.cgi"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_pl",
+          "arguments": {
+            "file_name": "x.pl"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_py",
+          "arguments": {
+            "file_name": "x.py"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_jsp",
+          "arguments": {
+            "file_name": "x.jsp"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_asp",
+          "arguments": {
+            "file_name": "x.asp"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_aspx",
+          "arguments": {
+            "file_name": "x.aspx"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_pht",
+          "arguments": {
+            "file_name": "x.pht"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_phps",
+          "arguments": {
+            "file_name": "x.phps"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "allowed_phpx",
+          "arguments": {
+            "file_name": "x.phpx"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_php_then_txt",
+          "arguments": {
+            "file_name": "x.php.txt"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_no_extension",
+          "arguments": {
+            "file_name": "php"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        }
+      ],
+      "note": "same extension list through create_upload_url",
+      "base_arguments": {
+        "content_type": "text/plain",
+        "size": 5
+      }
+    },
+    {
+      "name": "block_list_content_types_create_upload_url",
+      "tool": "attachment_create_upload_url",
+      "cases": [
+        {
+          "label": "blocked_application_x-php",
+          "arguments": {
+            "content_type": "application/x-php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_text_x-php",
+          "arguments": {
+            "content_type": "text/x-php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-httpd-php",
+          "arguments": {
+            "content_type": "application/x-httpd-php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-httpd-php-source",
+          "arguments": {
+            "content_type": "application/x-httpd-php-source"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-sh",
+          "arguments": {
+            "content_type": "application/x-sh"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_text_x-shellscript",
+          "arguments": {
+            "content_type": "text/x-shellscript"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-executable",
+          "arguments": {
+            "content_type": "application/x-executable"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-msdownload",
+          "arguments": {
+            "content_type": "application/x-msdownload"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-bat",
+          "arguments": {
+            "content_type": "application/x-bat"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_application_x-csh",
+          "arguments": {
+            "content_type": "application/x-csh"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_uppercase_text_x-php",
+          "arguments": {
+            "content_type": "TEXT/X-PHP"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_uppercase_application_x-csh",
+          "arguments": {
+            "content_type": "APPLICATION/X-CSH"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "allowed_x_phpx",
+          "arguments": {
+            "content_type": "application/x-phpx"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_x_cshz",
+          "arguments": {
+            "content_type": "application/x-cshz"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_x_shx",
+          "arguments": {
+            "content_type": "application/x-shx"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_text_x_phps",
+          "arguments": {
+            "content_type": "text/x-phps"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_plain",
+          "arguments": {
+            "content_type": "text/plain"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_with_parameters",
+          "arguments": {
+            "content_type": "text/x-php; charset=utf-8"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_padded",
+          "arguments": {
+            "content_type": " text/x-php"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        }
+      ],
+      "note": "one case per default blocked MIME type (10); exact match on the lowercased whole string, parameters are not stripped",
+      "base_arguments": {
+        "file_name": "note.txt",
+        "size": 5
+      }
+    },
+    {
+      "name": "block_list_content_types_detected_on_upload",
+      "tool": "attachment_upload",
+      "cases": [
+        {
+          "label": "blocked_php_open_tag",
+          "arguments": {
+            "content_base64": "PD9waHAgZWNobyAxOyA/Pg=="
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_shell_script",
+          "arguments": {
+            "content_base64": "IyEvYmluL3NoCmVjaG8gaGkK"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "allowed_plain_text",
+          "arguments": {
+            "content_base64": "aGVsbG8="
+          },
+          "expect": {
+            "result_keys": [
+              "created_at",
+              "file_name",
+              "folder_id",
+              "id",
+              "mime_type",
+              "size",
+              "title",
+              "visibility"
+            ]
+          }
+        }
+      ],
+      "note": "types detected from content: a PHP open tag and a #!/bin/sh script (text/x-php, text/x-shellscript) are refused even under a .txt name",
+      "base_arguments": {
+        "file_name": "x.txt"
+      }
+    },
+    {
+      "name": "get_mcp_write_scope_satisfies_read_at_layer_1",
+      "tool": "attachment_get",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "principal:scopes=mcp:write,attachment:read"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ]
+      }
+    },
+    {
+      "name": "upload_mcp_read_scope_is_not_enough",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "principal:scopes=mcp:read,attachment:read"
+      ],
+      "expect": {
+        "error_code": -32002
+      }
+    },
+    {
+      "name": "upload_mcp_write_with_attachment_read_is_not_enough",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "principal:scopes=mcp:write,attachment:read"
+      ],
+      "expect": {
+        "error_code": -32002
+      }
+    },
+    {
+      "name": "upload_mcp_read_with_attachment_write_is_not_enough",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8="
+      },
+      "setup": [
+        "principal:scopes=mcp:read,attachment:write"
+      ],
+      "expect": {
+        "error_code": -32002
       }
     }
   ]

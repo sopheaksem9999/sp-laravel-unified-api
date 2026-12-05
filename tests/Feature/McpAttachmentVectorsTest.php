@@ -82,7 +82,16 @@ class McpAttachmentVectorsTest extends TestCase
     {
         $cases = [];
         foreach (self::load()['vectors'] as $vector) {
-            $cases[$vector['name']] = [$vector];
+            // A matrix vector expands to one case per entry of "cases": same tool and setup, the case's arguments
+            // merged over base_arguments, the case's expectation.
+            foreach ($vector['cases'] ?? [] as $case) {
+                $expanded = ['name' => $vector['name'] . '/' . $case['label'], 'tool' => $vector['tool'], 'setup' => $vector['setup'] ?? [], 'arguments' => $case['arguments'] + $vector['base_arguments'], 'expect' => $case['expect']];
+                $cases[$expanded['name']] = [$expanded];
+            }
+
+            if (!isset($vector['cases'])) {
+                $cases[$vector['name']] = [$vector];
+            }
         }
 
         return $cases;
@@ -180,6 +189,9 @@ class McpAttachmentVectorsTest extends TestCase
     {
         $names = array_column($this->fixture['vectors'], 'name');
         $this->assertSame($names, array_values(array_unique($names)), 'vector names must be unique');
+        $expanded = array_keys(self::vectors());
+        $this->assertSame($expanded, array_values(array_unique($expanded)), 'case names must be unique');
+        $this->assertGreaterThanOrEqual(31 + 10 + 5, count(array_filter($expanded, static fn (string $n): bool => str_starts_with($n, 'block_list_'))));
         $this->assertSame(1, $this->fixture['version']);
 
         $tools = array_values(array_unique(array_column($this->fixture['vectors'], 'tool')));
@@ -197,7 +209,7 @@ class McpAttachmentVectorsTest extends TestCase
             $this->assertContains($required, $names);
         }
 
-        foreach ($this->fixture['vectors'] as $vector) {
+        foreach (self::vectors() as [$vector]) {
             $expect = array_keys($vector['expect']);
             $this->assertNotSame([], array_intersect($expect, ['error_code', 'is_error', 'result_keys']), $vector['name']);
         }
