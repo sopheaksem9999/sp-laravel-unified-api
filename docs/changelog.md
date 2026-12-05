@@ -11,6 +11,12 @@ keywords:
 
 All notable changes to `sp-laravel-api` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **MCP attachment tools** (SPAPI-102). Six opt-in tools (`attachment_list`, `attachment_get`, `attachment_read`, `attachment_upload`, `attachment_create_upload_url`, `attachment_complete_upload`) behind `record.mcp.attachments.enabled` (`SP_MCP_ATTACHMENTS`, default off). They need `mcp:read`/`mcp:write` plus `attachment:read`/`attachment:write`, the `view:attachment` permission (and `create:attachment`, `delete:attachment` for writes), and return metadata only, never a storage location. File content is returned with an untrusted-data notice. Direct-upload completion copies to a fresh key, re-detects the type and works once per token. Shared test vectors live in `tests/fixtures/mcp-attachment-vectors.json`. See the MCP guide, "Attachment Tools".
+
 ## [2.0.0] - 2026-12-04
 
 ### Changed

@@ -115,6 +115,7 @@ The Data MCP is configured under `record.mcp`, the Schema MCP in `config/sp-api-
 | `record.mcp.driver` | `SP_MCP_DRIVER` | `legacy` | `legacy` (the package's own JSON-RPC server) or `laravel` (`laravel/mcp`; `composer require laravel/mcp`) |
 | `record.mcp.oauth` | `SP_MCP_OAUTH` | `false` | OAuth discovery routes; `laravel` driver and `laravel/passport` only |
 | `record.mcp.run_record_hooks` | `SP_MCP_RUN_RECORD_HOOKS` | `true` | Run record hooks, validators, after-hooks/webhooks and broadcasts for the MCP and AI SDK tools |
+| `record.mcp.attachments.enabled` | `SP_MCP_ATTACHMENTS` | `false` | Registers the six [attachment tools](/guide/module-mcp#attachment-tools); caps `SP_MCP_ATTACHMENTS_MAX_INLINE_READ_BYTES` (262144) and `SP_MCP_ATTACHMENTS_MAX_INLINE_UPLOAD_BYTES` (1048576) |
 | `record.mcp.middleware` | — | `['api', 'auth:sanctum']` | Middleware on the Data MCP routes |
 | `record.mcp.route_prefix` | `SP_MCP_ROUTE_PREFIX` | `mcp` | **Deprecated, no effect** — routes are always `/{api_prefix}/mcp/...` |
 | `sp-api-mcp.enabled` | `SP_API_MCP_ENABLED` | `false` | Registers `POST /{api_prefix}/mcp/schema` |
