@@ -698,10 +698,57 @@ class AttachmentEndpointPermissionTest extends TestCase
         $this->assertSame(200, $list->getStatusCode());
         $this->assertStringNotContainsString('Theirs', (string) $list->getContent());
 
-        $this->callFolderOrLink('update-folder', $theirs, '');
-        $this->callFolderOrLink('delete-folder', $theirs, '');
+        $update = $this->callFolderOrLink('update-folder', $theirs, '');
+        $delete = $this->callFolderOrLink('delete-folder', $theirs, '');
+        $this->assertSame(200, $update->getStatusCode(), (string) $update->getContent());
+        $this->assertSame(200, $delete->getStatusCode(), (string) $delete->getContent());
 
         $this->assertSame('Theirs', DB::table('sp_attachment_folders')->where('id', $theirs)->value('name'), 'other tenant folder untouched');
+    }
+
+    public function test_update_folder_guard_runs_before_validation_and_parent_lookup(): void
+    {
+        $folderId = $this->seedFolder(self::TENANT_A);
+        $this->granted = [];
+        $before = $this->foldersAndLinks();
+
+        // Both rules would answer 422 (name too long, parent folder missing) if the guard ran after them.
+        $response = $this->callFolderOrLink('update-folder', $folderId, '', self::TENANT_A, ['name' => str_repeat('x', 300), 'parent_id' => 'no-such-folder']);
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame($before, $this->foldersAndLinks());
+    }
+
+    public function test_delete_folder_refusal_does_not_leak_that_the_folder_is_not_empty(): void
+    {
+        config(['attachments.folder_delete_strategy' => 'restrict']);
+        $folderId = $this->seedFolder(self::TENANT_A);
+        DB::table('sp_attachment_folders')->insert(['id' => (string) Str::uuid(), 'tenant_id' => self::TENANT_A, 'name' => 'Child', 'parent_id' => $folderId, 'scope' => 'internal', 'visibility' => 'private', 'created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00']);
+        DB::table('sp_attachments')->insert(['id' => (string) Str::uuid(), 'tenant_id' => self::TENANT_A, 'folder_id' => $folderId, 'disk' => 'local', 'path' => 'p', 'filename' => 'f.txt', 'mime_type' => 'text/plain', 'size' => 1, 'visibility' => 'private', 'created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00']);
+
+        // Sanity: a permitted caller really gets the 409 on this folder, so the 403 below is the guard.
+        $this->granted = ['delete:attachment'];
+        $this->assertSame(409, $this->callFolderOrLink('delete-folder', $folderId, '')->getStatusCode());
+
+        $this->granted = [];
+        $before = $this->foldersAndLinks();
+        $response = $this->callFolderOrLink('delete-folder', $folderId, '');
+
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertStringNotContainsString('not empty', (string) $response->getContent());
+        $this->assertSame($before, $this->foldersAndLinks());
+    }
+
+    public function test_unlink_refusal_does_not_leak_link_or_record_authorizer_state(): void
+    {
+        $this->granted = [];
+        config(['attachments.access.record_authorizer' => fn (): bool => false]);
+
+        // No such link: a permitted caller would get 403 (authorizer) here; the unpermitted one must get the generic refusal.
+        $response = $this->callFolderOrLink('unlink', '', 'no-such-attachment');
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('Forbidden', $response->json('message'));
     }
 }
 
