@@ -52,7 +52,7 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         $this->assertSame($registered, $listed);
     }
 
-    public function test_boot_fails_when_cap_below_1024(): void
+    public function test_first_call_fails_when_cap_below_1024(): void
     {
         config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.max_inline_read_bytes' => 1023]);
 
@@ -61,7 +61,7 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         McpExtensions::tools();
     }
 
-    public function test_boot_fails_when_upload_cap_below_1024(): void
+    public function test_first_call_fails_when_upload_cap_below_1024(): void
     {
         config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.max_inline_upload_bytes' => 10]);
 
@@ -70,7 +70,7 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         AttachmentMcpSettings::fromConfig();
     }
 
-    public function test_boot_fails_when_enabled_without_attachments_module(): void
+    public function test_first_call_fails_when_enabled_without_attachments_module(): void
     {
         config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => false]);
 
@@ -79,7 +79,7 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         McpExtensions::tools();
     }
 
-    public function test_boot_fails_when_cap_exceeds_max_upload(): void
+    public function test_first_call_fails_when_cap_exceeds_max_upload(): void
     {
         config([
             'record.mcp.attachments.enabled' => true,
@@ -104,5 +104,67 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         ]);
 
         $this->assertSame(2048, AttachmentMcpSettings::fromConfig()->maxInlineUploadBytes());
+    }
+
+    public function test_cap_of_exactly_1024_is_accepted(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => true,
+            'attachments.enabled' => true,
+            'record.mcp.attachments.max_inline_read_bytes' => 1024,
+            'record.mcp.attachments.max_inline_upload_bytes' => 1024,
+        ]);
+
+        $settings = AttachmentMcpSettings::fromConfig();
+        $this->assertSame(1024, $settings->maxInlineReadBytes());
+        $this->assertSame(1024, $settings->maxInlineUploadBytes());
+    }
+
+    public function test_first_call_fails_when_read_cap_is_one_byte_over_max_upload(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => true,
+            'attachments.enabled' => true,
+            'attachments.max_upload_size' => 2,
+            'record.mcp.attachments.max_inline_read_bytes' => 2049,
+            'record.mcp.attachments.max_inline_upload_bytes' => 2048,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('max_inline_read_bytes');
+        AttachmentMcpSettings::fromConfig();
+    }
+
+    public function test_first_call_fails_when_upload_cap_is_one_byte_over_max_upload(): void
+    {
+        config([
+            'record.mcp.attachments.enabled' => true,
+            'attachments.enabled' => true,
+            'attachments.max_upload_size' => 2,
+            'record.mcp.attachments.max_inline_read_bytes' => 2048,
+            'record.mcp.attachments.max_inline_upload_bytes' => 2049,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('max_inline_upload_bytes');
+        AttachmentMcpSettings::fromConfig();
+    }
+
+    public function test_first_call_fails_when_read_scope_is_empty(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.scopes.read' => '']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('scopes');
+        AttachmentMcpSettings::fromConfig();
+    }
+
+    public function test_first_call_fails_when_write_scope_is_empty(): void
+    {
+        config(['record.mcp.attachments.enabled' => true, 'attachments.enabled' => true, 'record.mcp.attachments.scopes.write' => '']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('scopes');
+        AttachmentMcpSettings::fromConfig();
     }
 }
