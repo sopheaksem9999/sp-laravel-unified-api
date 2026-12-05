@@ -22,7 +22,10 @@ final readonly class AttachmentMcpSettings
      *
      * @var list<class-string<McpTool>>
      */
-    private const array TOOLS = [];
+    private const array TOOLS = [
+        AttachmentGetTool::class,
+        AttachmentListTool::class,
+    ];
 
     private function __construct(
         private bool $enabled,
