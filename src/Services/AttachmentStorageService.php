@@ -54,7 +54,8 @@ class AttachmentStorageService
     /**
      * Whether an upload of this extension or sniffed type is refused: the
      * configured block list (and allow list), then the executable and script
-     * types. The one rule the HTTP upload and the MCP upload both apply.
+     * types (the declared or sniffed type is compared without parameters,
+     * trimmed and case-insensitively). The one rule the HTTP upload and the MCP upload both apply.
      */
     public function isBlockedUpload(string $extension, string $mimeType): bool
     {
@@ -86,6 +87,20 @@ class AttachmentStorageService
             'application/x-csh',
         ];
 
-        return in_array($mimeType, $blockedMimes, true);
+        return in_array($this->normaliseContentType($mimeType), $blockedMimes, true);
+    }
+
+    /**
+     * The media type alone: cut at the first `;` (parameters such as `; charset=utf-8` go), ASCII
+     * whitespace trimmed, lowercased. The block list comparison stays exact on the result.
+     */
+    private function normaliseContentType(string $type): string
+    {
+        $semicolon = strpos($type, ';');
+        if (false !== $semicolon) {
+            $type = substr($type, 0, $semicolon);
+        }
+
+        return strtolower(trim($type, " \t\r\n"));
     }
 }

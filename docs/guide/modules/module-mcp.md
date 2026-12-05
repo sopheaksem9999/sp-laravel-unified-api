@@ -470,7 +470,7 @@ Result: `{ "data": [AttachmentMeta], "next_cursor": string|null }`.
 | `visibility` | string | `private` (default), `public`, `temp_private`, `temp_public` |
 | `replace_old` | boolean | Replace the record's files in that collection; needs `record_type` and `record_id` |
 
-The encoded length is checked before anything decodes it (at most `ceil(cap * 4 / 3) + 4` characters), then decoding is strict: characters outside the alphabet are `-32602`. The upload goes through the HTTP rules: the block list (`attachments.blocked_extensions`, `allowed_extensions`, blocked content types), the **detected** content type beats the declared one and is the one stored, and the storage key is tenant bound. Result: `AttachmentMeta`. The same after-create hooks and webhooks run as for the data tools.
+The encoded length is checked before anything decodes it (at most `ceil(cap * 4 / 3) + 4` characters), then decoding is strict: characters outside the alphabet are `-32602`. The upload goes through the HTTP rules: the block list (`attachments.blocked_extensions`, `allowed_extensions`, blocked content types, compared without parameters, trimmed and case-insensitively, so `text/x-php; charset=utf-8` is blocked like `text/x-php`), the **detected** content type beats the declared one and is the one stored, and the storage key is tenant bound. Result: `AttachmentMeta`. The same after-create hooks and webhooks run as for the data tools.
 
 **`attachment_create_upload_url`** and **`attachment_complete_upload`**: direct upload of a larger file, in two steps.
 
