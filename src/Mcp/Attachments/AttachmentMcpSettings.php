@@ -25,6 +25,7 @@ final readonly class AttachmentMcpSettings
     private const array TOOLS = [
         AttachmentGetTool::class,
         AttachmentListTool::class,
+        AttachmentReadTool::class,
     ];
 
     private function __construct(
