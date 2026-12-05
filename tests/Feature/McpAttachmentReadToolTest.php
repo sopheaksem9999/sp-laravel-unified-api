@@ -398,15 +398,18 @@ class McpAttachmentReadToolTest extends TestCase
             'created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-01 10:00:00',
         ]);
 
-        gc_collect_cycles();
-        memory_reset_peak_usage();
-        $before = memory_get_usage();
-        $out = $this->ok(['id' => $id, 'offset' => $big - 1, 'length' => 10]);
-        $peak = memory_get_peak_usage() - $before;
+        // Tail read (a seek past 40 MB) and head read (a read-to-EOF mutant loads ~40 MB here).
+        foreach ([[$big - 1, 1, 'Z'], [0, 10, "\0\0\0\0\0\0\0\0\0\0"]] as [$offset, $expected, $bytes]) {
+            gc_collect_cycles();
+            memory_reset_peak_usage();
+            $before = memory_get_usage();
+            $out = $this->ok(['id' => $id, 'offset' => $offset, 'length' => 10]);
+            $peak = memory_get_peak_usage() - $before;
 
-        $this->assertSame(1, $out['range']['length']);
-        $this->assertSame('Z', base64_decode((string) $out['content'], true));
-        $this->assertLessThan(8 * 1024 * 1024, $peak, 'a range must not load the whole object');
+            $this->assertLessThan(8 * 1024 * 1024, $peak, 'a range must not load the whole object (offset ' . $offset . ')');
+            $this->assertSame($expected, $out['range']['length']);
+            $this->assertSame($bytes, base64_decode((string) $out['content'], true));
+        }
     }
 
     public function test_no_path_disk_or_token_in_any_result_or_error(): void
