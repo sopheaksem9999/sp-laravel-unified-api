@@ -8,7 +8,6 @@ use Throwable;
 use Exception;
 use InvalidArgumentException;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +19,6 @@ use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Utilities\NestedWriteAuthorizer;
 use Sopheak\Core\Types\RecordTableType;
-use Sopheak\Core\Utilities\PermissionUtils;
 use Sopheak\Core\Utilities\RecordUtils;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 use Sopheak\Core\Utilities\TableValidatorRunner;
@@ -31,6 +29,8 @@ use Sopheak\Core\Utilities\TenantScopedIncludes;
  */
 trait HasControllerHelpers
 {
+    use AuthorizesTableAction;
+
     /**
      * Run a callable inside a DB transaction, rolling back on any exception.
      */
@@ -181,26 +181,6 @@ trait HasControllerHelpers
             throw $e;
         } catch (Exception) {
             return null;
-        }
-    }
-
-    /**
-     * Authorize the action for the given table.
-     */
-    private function authorizeAction(string $table, string $action): void
-    {
-        $decision = PermissionUtils::actionDecision(auth(RecordConfigService::authGuard())->user(), $table, $action);
-
-        if (PermissionUtils::DECISION_UNAUTHENTICATED === $decision) {
-            throw new HttpResponseException(
-                RecordApiResponseService::errorWrapped('Unauthenticated', RecordApiJsonResponseEnum::UNAUTHORIZED->value)
-            );
-        }
-
-        if (PermissionUtils::DECISION_FORBIDDEN === $decision) {
-            throw new HttpResponseException(
-                RecordApiResponseService::errorWrapped('Forbidden', RecordApiJsonResponseEnum::FORBIDDEN->value)
-            );
         }
     }
 

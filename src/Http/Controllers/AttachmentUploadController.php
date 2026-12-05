@@ -7,6 +7,7 @@ namespace Sopheak\Core\Http\Controllers;
 use Exception;
 use RuntimeException;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -23,6 +24,7 @@ use Intervention\Image\Encoders\PngEncoder;
 use Intervention\Image\Encoders\GifEncoder;
 use Intervention\Image\Interfaces\EncoderInterface;
 use Intervention\Image\Interfaces\ImageInterface;
+use Sopheak\Core\Http\Controllers\Concerns\AuthorizesTableAction;
 use Sopheak\Core\Services\AttachmentAccessService;
 use Sopheak\Core\Services\AttachmentStorageService;
 use Sopheak\Core\Services\AttachmentPresignService;
@@ -34,6 +36,8 @@ use Sopheak\Core\Services\RecordApiResponseService;
 
 class AttachmentUploadController extends Controller
 {
+    use AuthorizesTableAction;
+
     private function extractRecordPayload(mixed $result): array
     {
         if (is_array($result) && array_key_exists('data', $result)) {
@@ -174,6 +178,10 @@ class AttachmentUploadController extends Controller
             ?? $request->header(RecordConfigService::tenantHeader());
     }
 
+    /**
+     * @param array<string, mixed> $attachment
+     * @return array<string, mixed>
+     */
     private function appendUrlToAttachment(array $attachment): array
     {
         return $this->urlService()->appendUrls($attachment);
@@ -523,6 +531,14 @@ class AttachmentUploadController extends Controller
 
     public function getForRecord(Request $request, string $table, string $recordId): JsonResponse
     {
+        // Same `view:attachment` decision as the generic sp_attachments list/show, before any other work.
+        // The function dispatcher turns a thrown HttpResponseException into a 500, so return its response.
+        try {
+            $this->authorizeAction('sp_attachments', 'read');
+        } catch (HttpResponseException $httpResponseException) {
+            return $httpResponseException->getResponse();
+        }
+
         $tenantId = $this->resolveTenantId($request);
         if (!$this->accessService()->targetRecordAuthorized($request, 'read', $table, $recordId, $tenantId)) {
             return response()->json(['message' => 'Attachment access denied'], Response::HTTP_FORBIDDEN);
@@ -549,7 +565,9 @@ class AttachmentUploadController extends Controller
             return RecordApiResponseService::success([]);
         }
 
-        $attachmentIds = array_column($linksResult['data'], 'attachment_id');
+        // RecordService rows may be stdClass objects.
+        $links = $this->normalizeRecordList((array) $linksResult['data']);
+        $attachmentIds = array_column($links, 'attachment_id');
 
         $attachmentsResult = RecordService::executeGetByFilter('sp_attachments', [
             'id' => 'in.' . implode(',', $attachmentIds),
@@ -557,16 +575,16 @@ class AttachmentUploadController extends Controller
 
         $attachmentsById = [];
         if (!empty($attachmentsResult['data'])) {
-            foreach ($attachmentsResult['data'] as $attachment) {
+            foreach ($this->normalizeRecordList((array) $attachmentsResult['data']) as $attachment) {
                 $attachmentsById[$attachment['id']] = $this->appendUrlToAttachment($attachment);
             }
         }
 
-        foreach ($linksResult['data'] as &$link) {
+        foreach ($links as &$link) {
             $link['attachment'] = $attachmentsById[$link['attachment_id']] ?? null;
         }
 
-        return RecordApiResponseService::success($linksResult['data']);
+        return RecordApiResponseService::success($links);
     }
 
     public function linkToRecord(Request $request, string $table, string $recordId): JsonResponse

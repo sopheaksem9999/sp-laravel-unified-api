@@ -8,6 +8,12 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 - **MCP attachment tools** (SPAPI-102). Six opt-in tools (`attachment_list`, `attachment_get`, `attachment_read`, `attachment_upload`, `attachment_create_upload_url`, `attachment_complete_upload`) behind `record.mcp.attachments.enabled` (`SP_MCP_ATTACHMENTS`, default off). They need `mcp:read`/`mcp:write` plus `attachment:read`/`attachment:write`, the `view:attachment` permission (and `create:attachment`, `delete:attachment` for writes), and return metadata only, never a storage location. File content is returned with an untrusted-data notice. Direct-upload completion copies to a fresh key, re-detects the type and works once per token. Shared test vectors live in `tests/Fixtures/mcp-attachment-vectors.json`. See the MCP guide, "Attachment Tools".
 
+### Security
+
+- **`GET .../record/{table}/{record_id}` now requires `view:attachment`** (SPAPI-105). The route returned a record's attachment links and metadata to any authenticated caller, without the permission the generic `sp_attachments` list and show enforce. It now refuses a caller without `view:attachment` with the same `403` as those routes, before the `record_authorizer` or any query. Users who relied on the looser behaviour need `view:attachment` granted. The route also no longer fails with a 500 when a record has links.
+
+- **The blocked content type check normalises the declared type** (SPAPI-105). `AttachmentStorageService::isBlockedUpload()` compared the type exactly, so `text/x-php; charset=utf-8`, ` text/x-php` (padded) or an upper-case spelling passed the declared-type check of `attachment_create_upload_url` and only the content sniff at completion caught it. The type is now cut at the first `;`, trimmed of space, tab, CR and LF, and lowercased before it is compared with the (unchanged) block list, so those spellings are refused with `File type not allowed for upload`. `text/x-phpx` and `text/plain; charset=utf-8` stay allowed. The shared MCP vectors fixture changes accordingly.
+
 ## [2.0.0] - 2026-12-04
 
 ### Changed

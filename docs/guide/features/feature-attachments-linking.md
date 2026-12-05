@@ -19,6 +19,8 @@ keywords:
 - `POST /{api_prefix}/{attachment_prefix}/record/{table}/{record_id}`
 - `DELETE /{api_prefix}/{attachment_prefix}/record/{table}/{record_id}/{attachment_id}`
 
+`GET` needs the `view:attachment` permission, the same as listing attachments. A caller without it gets `403 Forbidden` (`401` when unauthenticated). The `record_authorizer` check still applies on top of it.
+
 ## Link Model
 
 Links are stored in `sp_attachment_links` using:

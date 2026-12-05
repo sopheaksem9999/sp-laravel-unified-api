@@ -4658,9 +4658,89 @@
           }
         },
         {
-          "label": "allowed_with_parameters",
+          "label": "blocked_with_parameters",
           "arguments": {
             "content_type": "text/x-php; charset=utf-8"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_padded",
+          "arguments": {
+            "content_type": " text/x-php"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_with_parameters_no_space",
+          "arguments": {
+            "content_type": "text/x-php;charset=utf-8"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_bare_semicolon",
+          "arguments": {
+            "content_type": "text/x-php;"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_padded_both_sides_tab_crlf",
+          "arguments": {
+            "content_type": "\t text/x-php \r\n"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_uppercase_padded_with_parameters",
+          "arguments": {
+            "content_type": " TEXT/X-PHP ; Charset=UTF-8"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_sh_with_parameters",
+          "arguments": {
+            "content_type": "application/x-sh;x=y"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "blocked_csh_space_before_semicolon",
+          "arguments": {
+            "content_type": "application/x-csh ; q=1"
+          },
+          "expect": {
+            "is_error": true,
+            "error_text": "File type not allowed for upload"
+          }
+        },
+        {
+          "label": "allowed_plain_with_parameters",
+          "arguments": {
+            "content_type": "text/plain; charset=utf-8"
           },
           "expect": {
             "result_keys": [
@@ -4674,9 +4754,25 @@
           }
         },
         {
-          "label": "allowed_padded",
+          "label": "allowed_x_phps_with_parameters",
           "arguments": {
-            "content_type": " text/x-php"
+            "content_type": "text/x-phps; charset=utf-8"
+          },
+          "expect": {
+            "result_keys": [
+              "expires_at",
+              "headers",
+              "key",
+              "method",
+              "upload_token",
+              "upload_url"
+            ]
+          }
+        },
+        {
+          "label": "allowed_blocked_name_only_after_semicolon",
+          "arguments": {
+            "content_type": "text/plain; x=text/x-php"
           },
           "expect": {
             "result_keys": [
@@ -4690,7 +4786,7 @@
           }
         }
       ],
-      "note": "one case per default blocked MIME type (10); exact match on the lowercased whole string, parameters are not stripped",
+      "note": "one case per default blocked MIME type (10); the declared type is normalised before the comparison (cut at the first ';' so parameters are stripped, space/tab/CR/LF trimmed at both ends, lowercased) and the result must then equal a blocked type exactly: text/x-phpx and application/x-cshz stay allowed",
       "base_arguments": {
         "file_name": "note.txt",
         "size": 5
