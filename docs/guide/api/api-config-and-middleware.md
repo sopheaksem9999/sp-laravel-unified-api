@@ -76,6 +76,12 @@ you set on a column is preserved; columns that no longer exist in the database a
 `sp-api:generate-all-configs` only syncs the files it has just created (one `--table` run each)
 and never rewrites an existing config.
 
+Both commands skip the package's own tables (`sp_*` permission, webhook, attachment, document-folder
+and audit tables), Laravel's (`migrations`, `jobs`, `failed_jobs`, `queue_jobs`, `sessions`, `cache`, ...),
+OAuth tables and pivot tables whose name contains `_has_`. The list is
+`SchemaRegistryUtils::ignoredTables()`. On PostgreSQL only the connection's schema
+(`current_schema()`, the first schema of its `search_path`) is scanned.
+
 The sync writes each column as `new RecordColumnType(type: RecordColumnTypeEnum::…)`
 in `RecordTableType`'s canonical constructor parameter order, reuses any matching
 backed enum already defined under `app/Enums/`, and otherwise generates a backed

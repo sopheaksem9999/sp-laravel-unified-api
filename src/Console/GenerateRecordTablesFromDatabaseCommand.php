@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sopheak\Core\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Sopheak\Core\Services\RecordConfigService;
@@ -48,47 +47,8 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
         $created = 0;
         $createdTables = [];
 
-        $ignoredTables = [
-            // Internal Package Tables
-            'sp_attachments',
-            'sp_attachment_links',
-            'sp_attachment_folders',
-            'sp_webhook_endpoints',
-            'sp_webhook_subscriptions',
-            'sp_webhook_deliveries',
-            'sp_roles',
-            'sp_permissions',
-            'sp_model_has_roles',
-            'sp_model_has_permissions',
-            'sp_audit_logs',
-            'audit_logs',
-
-            // Standard Laravel Tables
-            'migrations',
-            'failed_jobs',
-            'jobs',
-            'job_batches',
-            'password_resets',
-            'password_reset_tokens',
-            'personal_access_tokens',
-            'sessions',
-            'cache',
-            'cache_locks',
-
-            // Laravel Passport / OAuth
-            'oauth_auth_codes',
-            'oauth_access_tokens',
-            'oauth_clients',
-            'oauth_personal_access_clients',
-            'oauth_refresh_tokens',
-        ];
-
         foreach ($allTables as $tableName) {
-            if (str_contains((string) $tableName, '_has')) {
-                continue;
-            }
-
-            if (in_array($tableName, $ignoredTables, true)) {
+            if (SchemaRegistryUtils::isIgnoredTable($tableName)) {
                 continue;
             }
 
@@ -151,31 +111,7 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
      */
     private function getDatabaseTables(): array
     {
-        $driver = DB::getDriverName();
-
-        if ($driver === 'sqlite') {
-            $rows = DB::select("SELECT name AS table_name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
-
-            return array_map(static fn ($row): string => (string) $row->table_name, $rows);
-        }
-
-        if ($driver === 'pgsql') {
-            $rows = DB::select("SELECT tablename AS table_name FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')");
-
-            return array_map(static fn ($row): string => (string) $row->table_name, $rows);
-        }
-
-        $rows = DB::select('SHOW TABLES');
-        $tables = [];
-
-        foreach ($rows as $row) {
-            $values = array_values((array) $row);
-            if (isset($values[0])) {
-                $tables[] = (string) $values[0];
-            }
-        }
-
-        return $tables;
+        return SchemaRegistryUtils::databaseTables();
     }
 
     private function detectBelongsToRelationships(array $columns, array $allTables): array

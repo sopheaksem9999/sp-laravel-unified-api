@@ -739,7 +739,7 @@ class ValidateSetupCommand extends Command
         return match ($driver) {
             'sqlite' => "SELECT name FROM sqlite_master WHERE type='table'",
             'mysql' => "SHOW TABLES",
-            'pgsql' => "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
+            'pgsql' => 'SELECT tablename FROM pg_tables WHERE schemaname = current_schema()',
             default => "SHOW TABLES"
         };
     }

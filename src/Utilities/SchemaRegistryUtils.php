@@ -25,6 +25,99 @@ class SchemaRegistryUtils
     private static array $foreignKeysCache = [];
 
     /**
+     * Tables the config generators (`sp-api:generate-all-configs`, `sp-api:sync-record-columns`) never touch: this
+     * package's own tables (see `database/migrations`, including the names renamed from), Laravel's and OAuth's.
+     * Keep in step with `ignoredTables` in sp-api-go `commands/generate.go`.
+     *
+     * @return list<string>
+     */
+    public static function ignoredTables(): array
+    {
+        return [
+            // Package tables
+            'sp_attachments',
+            'sp_attachment_links',
+            'sp_attachment_folders',
+            'sp_document_folders',
+            'sp_webhook_endpoints',
+            'sp_webhook_subscriptions',
+            'sp_webhook_deliveries',
+            'sp_roles',
+            'sp_permissions',
+            'sp_role_permissions',
+            'sp_model_has_roles',
+            'sp_model_has_permissions',
+            'sp_model_permissions',
+            'sp_audit_logs',
+            'audit_logs',
+
+            // Standard Laravel tables
+            'migrations',
+            'failed_jobs',
+            'jobs',
+            'job_batches',
+            'password_resets',
+            'password_reset_tokens',
+            'personal_access_tokens',
+            'sessions',
+            'cache',
+            'cache_locks',
+            'queue_jobs',
+            'queue_failed_jobs',
+
+            // Laravel Passport / OAuth
+            'oauth_auth_codes',
+            'oauth_access_tokens',
+            'oauth_clients',
+            'oauth_personal_access_clients',
+            'oauth_refresh_tokens',
+        ];
+    }
+
+    /**
+     * Whether the generators skip a table: the ignore list, SQLite internals and pivot tables (`..._has_...`).
+     */
+    public static function isIgnoredTable(string $table): bool
+    {
+        return str_starts_with($table, 'sqlite_')
+            || str_contains($table, '_has_')
+            || in_array($table, self::ignoredTables(), true);
+    }
+
+    /**
+     * SQL that lists the tables of the connection's own schema. PostgreSQL is limited to `current_schema()` (the
+     * first schema of the connection's `search_path`), so tables of other schemas of the database are not scanned.
+     */
+    public static function databaseTablesSql(string $driver): string
+    {
+        return match ($driver) {
+            'sqlite' => "SELECT name AS table_name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            'pgsql' => 'SELECT tablename AS table_name FROM pg_catalog.pg_tables WHERE schemaname = current_schema()',
+            default => 'SHOW TABLES',
+        };
+    }
+
+    /**
+     * Names of the tables of the default connection (see {@see self::databaseTablesSql()}).
+     *
+     * @return list<string>
+     */
+    public static function databaseTables(): array
+    {
+        $rows = DB::select(self::databaseTablesSql(DB::getDriverName()));
+        $tables = [];
+
+        foreach ($rows as $row) {
+            $values = array_values((array) $row);
+            if (isset($values[0])) {
+                $tables[] = (string) $values[0];
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
      * Get a specific table schema.
      */
     public static function getTable(string $tableName): ?RecordTableType
