@@ -166,7 +166,22 @@ class ValidateSetupCommand extends Command
                 $this->addResult('❌', sprintf('Config file syntax error: %s - %s', $found, $e->getMessage()), 'error');
             }
         }
+
+        // Both spellings of the package's own file: sp-api.php wins every key both set, so a customised
+        // old-named file is only partly in effect (typically after `vendor:publish` of the packaged defaults).
+        if (ConfigNamespaceBridge::hasLegacyNamespaceFile() && File::exists(config_path(ConfigNamespaceBridge::NAMESPACE . '.php'))) {
+            $this->addResult('⚠️', sprintf(
+                'config/%s and config/%s both exist: config/%s takes precedence for every key both set, so values in config/%s may be ignored. Merge the values you need into config/%s and delete config/%s.',
+                LegacyNames::CONFIG_FILE,
+                ConfigNamespaceBridge::NAMESPACE . '.php',
+                ConfigNamespaceBridge::NAMESPACE . '.php',
+                LegacyNames::CONFIG_FILE,
+                ConfigNamespaceBridge::NAMESPACE . '.php',
+                LegacyNames::CONFIG_FILE
+            ), 'warning');
+        }
     }
+
 
     private function validateRecordConfigDirectories(): void
     {

@@ -44,4 +44,34 @@ class LegacyNames
      * deliberately not renamed.
      */
     public const MCP_SERVER_INFO_NAME = 'sp-laravel-api-mcp';
+
+    /**
+     * The view to render for a package view that a host may have overridden.
+     *
+     * Laravel looks for an override only under the namespace a view is requested by
+     * (`resources/views/vendor/{namespace}/`), so `sp-api::name` never sees an override a host
+     * published before the SPAPI-147 rename, under `vendor/sp-laravel-api/`. An override under
+     * the new name wins; else one under the old name is used; else the packaged view.
+     */
+    public static function view(string $name): string
+    {
+        $paths = (array) config('view.paths', []);
+        $overridden = static function (string $namespace) use ($paths, $name): bool {
+            foreach ($paths as $path) {
+                foreach (['.blade.php', '.php'] as $extension) {
+                    if (is_file(rtrim((string) $path, '/\\') . '/vendor/' . $namespace . '/' . str_replace('.', '/', $name) . $extension)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        };
+
+        if (!$overridden('sp-api') && $overridden(self::VIEW_NAMESPACE)) {
+            return self::VIEW_NAMESPACE . '::' . $name;
+        }
+
+        return 'sp-api::' . $name;
+    }
 }

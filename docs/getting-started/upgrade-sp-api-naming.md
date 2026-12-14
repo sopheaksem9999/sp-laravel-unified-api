@@ -38,7 +38,16 @@ Notes:
   `config(['sp-laravel-api.x' => 1])` inside a test) is not folded into `sp-api`; set `sp-api.x`.
 - The legacy tags still publish the same files, so existing scripts keep working. Publishing
   writes `config/sp-api.php` with the packaged defaults, which then wins over a customised
-  `config/sp-laravel-api.php`; `sp-api:setup` refuses to do this unless you pass `--force`.
+  `config/sp-laravel-api.php`; `sp-api:setup` refuses to do this unless you pass `--force`, and
+  so does a direct `php artisan vendor:publish --tag=sp-api-config` (or `--tag=sp-laravel-api-config`):
+  while an old-named config (`config/sp-laravel-api.php`, `config/record.php`, ...) is present, the
+  sp-* file that would shadow it is skipped with a warning, the other files are published, and
+  `--force` publishes everything. Only `--tag` and `--provider` runs of `vendor:publish` from the command
+  line are guarded; copying the file by hand is not.
+- `sp-api:validate` warns when `config/sp-laravel-api.php` and `config/sp-api.php` both exist,
+  because the latter wins every key both set.
+- With `php artisan config:cache` the merged result is what is cached: the packaged defaults are not
+  merged again at runtime, so run `config:cache` again after upgrading the package or changing either file.
 - `sp-api:validate` reports `Deprecated config filename: config/sp-laravel-api.php` once per run.
   Nothing is logged on requests.
 - Environment variables are unchanged (`SP_LARAVEL_API_AUTH_GUARD`, `SP_SUPPRESS_CONFIG_RENAME_NOTICE`, ...).
@@ -65,7 +74,8 @@ the old ones are still there.
 
 The stdio server handles (`php artisan mcp:inspector sp-api` and `sp-api-schema`) are registered
 under the old names too, and the `/api-docs` view is also available under the `sp-laravel-api::` view
-namespace.
+namespace. A host override of that page at `resources/views/vendor/sp-laravel-api/scalar.blade.php` is
+still used by `/api-docs`; an override at `resources/views/vendor/sp-api/scalar.blade.php` wins when both exist.
 
 ## What did not change
 

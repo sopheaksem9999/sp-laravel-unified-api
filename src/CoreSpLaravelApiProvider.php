@@ -23,6 +23,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\ServiceProvider;
 use Sopheak\Core\Console\CleanAuditLogsCommand;
 use Sopheak\Core\Console\ExportOpenApiCommand;
@@ -160,6 +161,8 @@ class CoreSpLaravelApiProvider extends ServiceProvider
 
         // Each group is published under its sp-api-* tag and, unchanged, under
         // the pre-SPAPI-147 legacy-prefixed tag so existing scripts keep working.
+        $this->guardDirectConfigPublish();
+
         $this->publishesUnderBothTags([
             __DIR__ . '/../config/sp-api.php' => config_path('sp-api.php'),
             __DIR__ . '/../config/sp-audit.php' => config_path('sp-audit.php'),
@@ -309,6 +312,72 @@ class CoreSpLaravelApiProvider extends ServiceProvider
     {
         $this->publishes($paths, 'sp-api-' . $suffix);
         $this->publishes($paths, LegacyNames::PUBLISH_TAG_PREFIX . $suffix);
+    }
+
+    /**
+     * `vendor:publish --tag=sp-api-config` (or the legacy tag) writes the packaged DEFAULTS to the sp-* names, and
+     * an sp-* file wins every key it shares with its old-named counterpart, so it would silently shadow a host's
+     * customised pre-rename config file (the old package file, `config/record.php`, ...) while that file stays untouched.
+     * `sp-api:setup` guards against this itself; this covers the direct publish.
+     *
+     * Laravel cannot veto a command from an event, so just before `vendor:publish` runs the shadowing files are
+     * dropped from the packaged publish map (unless `--force` is given) and a warning names them. Only files whose
+     * sp-* target does not exist yet are dropped; an existing target is left to vendor:publish's own rule.
+     */
+    private function guardDirectConfigPublish(): void
+    {
+        if (!$this->app->runningInConsole()) {
+            return;
+        }
+
+        $this->app['events']->listen(CommandStarting::class, function (CommandStarting $event): void {
+            if ('vendor:publish' !== $event->command) {
+                return;
+            }
+
+            $input = $event->input;
+            if ($input->hasParameterOption('--force')) {
+                return;
+            }
+
+            $oldNamed = ConfigNamespaceBridge::deprecatedFiles();
+            if (ConfigNamespaceBridge::hasLegacyNamespaceFile()) {
+                $oldNamed[LegacyNames::CONFIG_FILE] = ConfigNamespaceBridge::NAMESPACE . '.php';
+            }
+
+            $blocked = [];
+            foreach ($oldNamed as $old => $new) {
+                if (!is_file(config_path($new))) {
+                    $blocked[$old] = $new;
+                }
+            }
+
+            if ([] === $blocked) {
+                return;
+            }
+
+            $targets = array_map(config_path(...), $blocked);
+            $dropped = [];
+            foreach (array_keys(static::$publishes[static::class] ?? []) as $from) {
+                if (in_array(static::$publishes[static::class][$from], $targets, true)) {
+                    $dropped[] = $from;
+                }
+            }
+
+            foreach ($dropped as $from) {
+                unset(static::$publishes[static::class][$from]);
+                foreach (array_keys(static::$publishGroups) as $group) {
+                    unset(static::$publishGroups[$group][$from]);
+                }
+            }
+
+            $event->output->writeln('<comment>sp-api: NOT published, an old-named config is still present and the sp-* file would take precedence over it for every key both set:</comment>');
+            foreach ($blocked as $old => $new) {
+                $event->output->writeln(sprintf('<comment>    config/%s  ->  config/%s</comment>', $old, $new));
+            }
+
+            $event->output->writeln('<comment>Rename your file (git mv config/OLD config/NEW) or pass --force to publish the packaged defaults anyway.</comment>');
+        });
     }
 
     /**

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Sopheak\Core\Enums\RecordApiJsonResponseEnum;
 use Sopheak\Core\Services\OpenApiService;
+use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /*
@@ -22,7 +23,7 @@ use Sopheak\Core\Utilities\SchemaRegistryUtils;
 */
 
 // Custom Scalar documentation route using our custom template
-Route::get('/api-docs', fn (): View|Factory => view('sp-api::scalar'));
+Route::get('/api-docs', fn (): View|Factory => view(LegacyNames::view('scalar')));
 
 Route::post('/api-docs/auth/login', function (Request $request) {
     $configuredEndpoint = trim((string) config('record.api_docs.login_api', '/api/login'));
