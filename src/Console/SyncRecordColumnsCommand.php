@@ -12,6 +12,7 @@ use ReflectionParameter;
 use Sopheak\Core\Enums\RecordColumnTypeEnum;
 use Sopheak\Core\Interfaces\RecordResourceInterface;
 use Sopheak\Core\Services\RecordConfigService;
+use Sopheak\Core\Support\RecordConfigLoader;
 use Sopheak\Core\Types\RecordColumnType;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
@@ -19,7 +20,7 @@ use Throwable;
 
 class SyncRecordColumnsCommand extends Command
 {
-    protected $signature = 'sp-api:sync-record-columns {--force : Force regeneration even if columns already exist} {--table= : Sync columns only for the specified table} {--no-enums : Write enum values as a list instead of generating PHP enum classes} {--enum-path= : Directory for generated enum classes (default: app/Enums/Records)} {--enum-namespace= : Namespace for generated enum classes (default: App\\Enums\\Records)}';
+    protected $signature = 'sp-api:sync-record-columns {--force : Regenerate columns of configs that already have some (hand-set keys such as description, enumClass or hidden are kept)} {--table= : Sync columns only for the specified table} {--no-enums : Write enum values as a list instead of generating PHP enum classes} {--enum-path= : Directory for generated enum classes (default: app/Enums/Records)} {--enum-namespace= : Namespace for generated enum classes (default: App\\Enums\\Records)}';
 
     /**
      * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
@@ -30,7 +31,13 @@ class SyncRecordColumnsCommand extends Command
      */
     protected $aliases = ['sp-laravel-api:sync-record-columns'];
 
-    protected $description = 'Populate RecordTableType columns in config/records/tables PHP files based on DB schema';
+    protected $description = 'Populate RecordTableType columns in config/records/tables PHP files based on DB schema (only empty ones unless --force)';
+
+    /**
+     * Keys of a column array that come from the database; a regeneration takes them from the schema.
+     * Every other key of an existing column (description, example, enumClass, cast, hidden, readOnly, ...) is hand-set and kept.
+     */
+    private const array DATABASE_COLUMN_KEYS = ['type', 'nullable', 'default', 'key', 'extra', 'udt_name', 'udt_schema', 'enum', 'compositeFields', 'composite_fields', 'compositeType', 'composite_type'];
 
     public function handle(): int
     {
@@ -74,6 +81,8 @@ class SyncRecordColumnsCommand extends Command
                 return self::SUCCESS;
             }
 
+            // The loader memoizes the config files per process; a file written since (generate-all-configs) must be seen.
+            RecordConfigLoader::flush();
             $tables = RecordConfigService::getTableConfig();
 
             if ($tableFilter !== '') {
@@ -151,6 +160,11 @@ class SyncRecordColumnsCommand extends Command
                     continue;
                 }
 
+                if (!$force && [] !== (array) $config->columns) {
+                    $this->line(sprintf('Skipping table %s: columns already set (use --force to regenerate; hand-set keys are kept).', $tableName));
+                    continue;
+                }
+
                 $actualTableName = $config->table ?? $tableName;
                 $this->line(sprintf('Processing table: %s (%s)', $actualTableName, $tableName));
 
@@ -165,6 +179,11 @@ class SyncRecordColumnsCommand extends Command
                 $this->info('  - Found ' . count($columns) . ' columns.');
 
                 foreach ($columns as $colName => &$colMeta) {
+                    $existing = $config->columns[$colName] ?? null;
+                    if (is_array($existing)) {
+                        $colMeta = array_replace($colMeta, array_diff_key($existing, array_flip(self::DATABASE_COLUMN_KEYS)));
+                    }
+
                     if (!isset($colMeta['enum']) && isset($colMeta['type']) && is_string($colMeta['type'])) {
                         $parsed = SchemaRegistryUtils::parseEnumValues($colMeta['type']);
                         if (!empty($parsed)) {

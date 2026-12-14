@@ -58,9 +58,23 @@ This creates `config/records/tables/customers.php` with a basic `RecordTableType
 # Create configs for all tables in your database (ignores system/package tables)
 php artisan sp-api:generate-record-tables-from-db
 
-# Sync columns from database into existing config files (ignores system/package tables)
+# Fill the columns of configs that have none yet (ignores system/package tables)
+php artisan sp-api:sync-record-columns
+
+# Regenerate the columns of configs that already have some; hand-set keys
+# (description, example, enumClass, cast, hidden, readOnly, ...) are kept
 php artisan sp-api:sync-record-columns --force
+
+# Limit to one table
+php artisan sp-api:sync-record-columns --table=customers --force
 ```
+
+`sp-api:sync-record-columns` without `--force` only fills configs whose `columns` are empty and
+leaves customised ones untouched. With `--force` it re-reads the database schema: the database
+facts (`type`, `nullable`, `default`, primary key, enum values) are refreshed and any other key
+you set on a column is preserved; columns that no longer exist in the database are dropped.
+`sp-api:generate-all-configs` only syncs the files it has just created (one `--table` run each)
+and never rewrites an existing config.
 
 The sync writes each column as `new RecordColumnType(type: RecordColumnTypeEnum::…)`
 in `RecordTableType`'s canonical constructor parameter order, reuses any matching

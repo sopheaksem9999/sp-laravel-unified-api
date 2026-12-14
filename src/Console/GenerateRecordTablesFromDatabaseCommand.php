@@ -46,6 +46,7 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
         }
 
         $created = 0;
+        $createdTables = [];
 
         $ignoredTables = [
             // Internal Package Tables
@@ -127,6 +128,7 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
 
             $this->info('Created RecordTableType config: ' . $this->relativePath($filePath));
             $created++;
+            $createdTables[] = $configKey;
         }
 
         $this->newLine();
@@ -134,8 +136,11 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
 
         if ($created > 0) {
             $this->newLine();
-            $this->info('Running sp-api:sync-record-columns --force to populate columns for generated configs...');
-            $this->call('sp-api:sync-record-columns', ['--force' => true]);
+            $this->info('Running sp-api:sync-record-columns for the generated configs...');
+            // Only the files created above: existing configs are never regenerated here.
+            foreach ($createdTables as $createdTable) {
+                $this->call('sp-api:sync-record-columns', ['--table' => $createdTable]);
+            }
         }
 
         return self::SUCCESS;

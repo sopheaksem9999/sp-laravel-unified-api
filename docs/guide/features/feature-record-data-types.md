@@ -118,7 +118,7 @@ MySQL 1364).
 This bites hardest when scaffolding against a SQLite development database.
 SQLite has no native uuid type, so introspection reports a uuid column as a
 bare `varchar`, and `sp-api:sync-record-columns` writes that verbatim.
-`sp-api:generate-all-configs` chains into the same sync, so it produces
+`sp-api:generate-all-configs` chains into the same sync (for the files it creates), so it produces
 the same result. The written config then silently disables key generation on
 **every** driver, including the MySQL or PostgreSQL you deploy to. After
 generating or syncing against SQLite, change uuid primary keys to
