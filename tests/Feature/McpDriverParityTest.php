@@ -130,6 +130,69 @@ class McpDriverParityTest extends TestCase
     }
 
     /** @test */
+    public function the_read_plan_runs_with_the_same_permissions_and_result_on_both_drivers(): void
+    {
+        config(['record.mcp.read_plan' => [
+            'enabled' => true, 'allowlist' => ['list_widgets', 'read_widgets'], 'max_rows' => 2,
+        ]]);
+        $this->granted = ['view:widget'];
+        $arguments = [
+            'version' => 1,
+            'steps' => [
+                ['id' => 'first', 'tool' => 'list_widgets', 'arguments' => ['queryParams' => ['limit' => 1]]],
+                ['id' => 'second', 'tool' => 'read_widgets', 'bindings' => [
+                    ['target' => ['id'], 'step' => 'first', 'path' => [0, 'id']],
+                ]],
+            ],
+            'output' => ['step' => 'second', 'op' => 'value', 'path' => ['name']],
+        ];
+        $legacy = (new McpServerService())->handleRequest([
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'sp_api_run_plan', 'arguments' => json_decode(json_encode($arguments, JSON_THROW_ON_ERROR))],
+        ]);
+        $laravel = $this->laravel('tools/call', ['name' => 'sp_api_run_plan', 'arguments' => $arguments]);
+
+        $laravel->assertOk()->assertJsonPath('result.structuredContent.value', 'ONE')
+            ->assertJsonPath('result.structuredContent.complete', false)
+            ->assertJsonPath('result.structuredContent.incompleteSteps', ['first']);
+        $this->assertSame($legacy['result'], $laravel->json('result'));
+
+        $this->granted = [];
+        $this->laravel('tools/call', ['name' => 'sp_api_run_plan', 'arguments' => $arguments])
+            ->assertOk()->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', '{"version":1,"error":{"code":"read_failed","step":"first"}}');
+    }
+
+    /** @test */
+    public function the_read_plan_is_hidden_without_an_eligible_tool_and_refused_on_schema_mcp(): void
+    {
+        config(['record.mcp.read_plan' => ['enabled' => true, 'allowlist' => ['list_missing']]]);
+        $params = ['name' => 'sp_api_run_plan', 'arguments' => (object) []];
+        $this->laravel('tools/call', $params)->assertJsonPath('error.code', -32601);
+        $this->assertNotContains('sp_api_run_plan', array_column($this->legacy('tools/list')['result']['tools'], 'name'));
+
+        config(['record.mcp.read_plan.allowlist' => ['list_widgets']]);
+        $this->assertContains('sp_api_run_plan', array_column($this->legacy('tools/list')['result']['tools'], 'name'));
+        $names = array_column($this->laravel('tools/list')->assertOk()->json('result.tools'), 'name');
+        $this->assertContains('sp_api_run_plan', $names);
+
+        $this->granted = ['view:widget'];
+        $params['arguments'] = [
+            'version' => 1,
+            'steps' => [['id' => 'one', 'tool' => 'list_widgets', 'arguments' => []]],
+            'output' => ['step' => 'one', 'op' => 'count'],
+        ];
+        $this->laravel('tools/call', $params)->assertJsonPath('error.code', -32602);
+        $params['arguments']['steps'][0]['arguments'] = (object) [];
+        $this->laravel('tools/call', $params)->assertJsonPath('result.structuredContent.value', 1);
+
+        $schema = (new McpServerService(true))->handleRequest([
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => $params,
+        ]);
+        $this->assertSame(-32601, $schema['error']['code']);
+    }
+
+    /** @test */
     public function a_record_failure_is_the_same_is_error_result(): void
     {
         $this->granted = ['create:widget'];

@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp\Servers;
 
+use Laravel\Mcp\Exceptions\JsonRpcException;
 use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\ServerContext;
+use Laravel\Mcp\Transport\JsonRpcRequest;
+use Laravel\Mcp\Transport\JsonRpcResponse;
 use Sopheak\Core\Mcp\Contracts\McpPrompt;
 use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Mcp\ReadPlan;
+use Sopheak\Core\Mcp\ToolError;
+use Sopheak\Core\Mcp\ToolExecutor;
 use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\Prompts\CatalogPrompt;
@@ -31,6 +38,8 @@ abstract class CatalogServer extends Server
 
     protected bool $schemaOnly = false;
 
+    private ?string $rawMessage = null;
+
     /**
      * The legacy driver returns the whole catalog in one response, and a client
      * that ignores `nextCursor` would silently miss tools if this stayed at
@@ -52,7 +61,34 @@ abstract class CatalogServer extends Server
     {
         app(CacheRequestContext::class)->reset();
 
-        parent::handle($rawMessage);
+        $previous = $this->rawMessage;
+        $this->rawMessage = $rawMessage;
+
+        try {
+            parent::handle($rawMessage);
+        } finally {
+            $this->rawMessage = $previous;
+        }
+    }
+
+    /** @return iterable<JsonRpcResponse>|JsonRpcResponse */
+    protected function runMethodHandle(JsonRpcRequest $request, ServerContext $context): iterable|JsonRpcResponse
+    {
+        if ('tools/call' !== $request->method || ReadPlan::TOOL !== $request->name() || null === $this->rawMessage) {
+            return parent::runMethodHandle($request, $context);
+        }
+
+        app()->instance('mcp.request', $request->toRequest());
+        try {
+            $result = (new ToolExecutor($this->schemaOnly))
+                ->callReadPlan(ReadPlan::argumentsFromMessage($this->rawMessage));
+        } catch (ToolError $toolError) {
+            throw new JsonRpcException($toolError->getMessage(), $toolError->getCode(), $request->id);
+        } finally {
+            app()->forgetInstance('mcp.request');
+        }
+
+        return JsonRpcResponse::result($request->id, $result->toWireArray());
     }
 
     protected function boot(): void

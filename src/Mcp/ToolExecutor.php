@@ -101,6 +101,10 @@ final readonly class ToolExecutor
             throw new ToolError('Tool not found: ' . $name, -32601);
         }
 
+        if (ReadPlan::TOOL === $name) {
+            return $this->callReadPlan((object) $args);
+        }
+
         // The app's own tools are an MCP surface: an in-process caller (the AI SDK record tools)
         // never names one, so a mistake in `record.mcp.tools` must not reach it.
         $custom = $this->honourReadOnly ? (McpExtensions::tools()[$name] ?? null) : null;
@@ -114,6 +118,28 @@ final readonly class ToolExecutor
             return $this->callFunctionTool($function, $args);
         }
 
+        return $this->dispatchRecord($name, $args);
+    }
+
+    public function callReadPlan(mixed $arguments): ToolResult
+    {
+        $settings = $this->schemaOnly || !$this->honourReadOnly ? null : ReadPlanSettings::load();
+        $tools = $settings instanceof ReadPlanSettings ? (new ToolCatalog())->planTools($settings) : [];
+        if (!$settings instanceof ReadPlanSettings || [] === $tools) {
+            throw new ToolError('Tool not found: ' . ReadPlan::TOOL, -32601);
+        }
+
+        $this->requireScope(write: false);
+
+        return (new ReadPlanExecution($settings))->run($arguments, $tools, $this->dispatchRecord(...));
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     * @param null|callable(array<string, mixed>): array<string, mixed> $guard
+     */
+    private function dispatchRecord(string $name, array $args, ?callable $guard = null): ToolResult
+    {
         $parts = explode('_', $name, 2);
         if (count($parts) !== 2) {
             throw new ToolError('Tool not found: ' . $name, -32601);
@@ -123,12 +149,12 @@ final readonly class ToolExecutor
         $table = $parts[1];
 
         $readOnly = config('record.mcp.read_only', true);
-        if ($this->honourReadOnly && $readOnly && in_array($action, ['create', 'update', 'delete'])) {
+        if ($this->honourReadOnly && $readOnly && in_array($action, ['create', 'update', 'delete'], true)) {
             throw new ToolError('Tool not found or read-only mode is enabled: ' . $name, -32601);
         }
 
         $validActions = ['list', 'read', 'create', 'update', 'delete'];
-        if (!in_array($action, $validActions)) {
+        if (!in_array($action, $validActions, true)) {
             throw new ToolError('Tool not found: ' . $name, -32601);
         }
 
@@ -173,7 +199,7 @@ final readonly class ToolExecutor
 
         try {
             $result = (bool) config('record.mcp.run_record_hooks', true)
-                ? $this->throughRecordHooks($action, $table, $id, $payload, (array) $queryParams, $tenantId)
+                ? $this->throughRecordHooks($action, $table, $id, $payload, (array) $queryParams, $tenantId, $guard)
                 : match ($action) {
                     'list' => RecordService::executeGetByFilter($table, $queryParams, $tenantId, true, 'id'),
                     'read' => RecordService::executeGetById($table, $id, $queryParams, $tenantId),
@@ -194,11 +220,17 @@ final readonly class ToolExecutor
             throw PermissionUtils::DECISION_UNAUTHENTICATED === $refused->decision
                 ? new ToolError('Unauthenticated', -32001)
                 : new ToolError('Forbidden', -32002);
+        } catch (ReadPlanFailure $failure) {
+            throw $failure;
         } catch (ToolError $toolError) {
             // Raised inside the hook pipeline (a beforeRead hook added a
             // tenant-scoped include): a JSON-RPC error, like the same refusal above.
             throw $toolError;
         } catch (RecordHookFailed $failed) {
+            if (null !== $guard) {
+                throw new ReadPlanFailure('read_failed', previous: $failed);
+            }
+
             report($failed->getPrevious() ?? $failed);
 
             return ToolResult::error($failed->getMessage());
@@ -207,6 +239,10 @@ final readonly class ToolExecutor
         } catch (HttpResponseException $refused) {
             return ToolResult::error($this->refusalMessage($refused));
         } catch (Exception $exception) {
+            if (null !== $guard) {
+                throw new ReadPlanFailure('read_failed', previous: $exception);
+            }
+
             return ToolResult::error($this->clientMessage($exception));
         }
     }
@@ -280,15 +316,16 @@ final readonly class ToolExecutor
 
     /**
      * @param array<string, mixed> $queryParams
+     * @param null|callable(array<string, mixed>): array<string, mixed> $guard
      * @return array<string, mixed>
      */
-    private function throughRecordHooks(string $action, string $table, mixed $id, mixed $payload, array $queryParams, mixed $tenantId): array
+    private function throughRecordHooks(string $action, string $table, mixed $id, mixed $payload, array $queryParams, mixed $tenantId, ?callable $guard = null): array
     {
         $pipeline = new RecordHookPipeline(app(RecordService::class));
 
         return match ($action) {
-            'list' => $pipeline->list($table, $queryParams, $tenantId),
-            'read' => $pipeline->read($table, $id, $queryParams, $tenantId),
+            'list' => $pipeline->list($table, $queryParams, $tenantId, $guard),
+            'read' => $pipeline->read($table, $id, $queryParams, $tenantId, $guard),
             'create' => $pipeline->create($table, (array) $payload, $queryParams, $tenantId),
             'update' => $pipeline->update($table, $id, (array) $payload, $queryParams, $tenantId),
             'delete' => $pipeline->delete($table, $id, $queryParams, $tenantId),

@@ -1,0 +1,610 @@
+{
+  "version": 1,
+  "allowlist": [
+    "read_orders",
+    "list_items"
+  ],
+  "vectors": [
+    {
+      "name": "dependent grouping preserves order and marks incomplete data",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {
+            "orderFilter": "eq.order-1"
+          },
+          "complete": true
+        },
+        {
+          "tool": "list_items",
+          "arguments": {
+            "queryParams": {
+              "order_id": "eq.order-1"
+            }
+          },
+          "data": [
+            {
+              "state": "open"
+            },
+            {
+              "state": null
+            },
+            {
+              "state": "closed"
+            },
+            {
+              "state": "open"
+            }
+          ],
+          "complete": false
+        }
+      ],
+      "result": {
+        "version": 1,
+        "value": [
+          {
+            "key": "open",
+            "count": 2
+          },
+          {
+            "key": null,
+            "count": 1
+          },
+          {
+            "key": "closed",
+            "count": 1
+          }
+        ],
+        "complete": false,
+        "incompleteSteps": [
+          "items"
+        ]
+      }
+    },
+    {
+      "name": "forward reference fails before any dispatch",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [],
+      "rpcError": -32602
+    },
+    {
+      "name": "missing reference fails after the source read",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {},
+          "complete": true
+        }
+      ],
+      "error": {
+        "code": "missing_reference",
+        "step": "items"
+      }
+    },
+    {
+      "name": "empty page counts zero",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "count"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {
+            "orderFilter": "eq.order-1"
+          },
+          "complete": true
+        },
+        {
+          "tool": "list_items",
+          "arguments": {
+            "queryParams": {
+              "order_id": "eq.order-1"
+            }
+          },
+          "data": [],
+          "complete": true
+        }
+      ],
+      "result": {
+        "version": 1,
+        "value": 0,
+        "complete": true,
+        "incompleteSteps": []
+      }
+    },
+    {
+      "name": "explicit null reaches argument type checking",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {
+            "orderFilter": null
+          },
+          "complete": true
+        }
+      ],
+      "error": {
+        "code": "invalid_arguments",
+        "step": "items"
+      }
+    },
+    {
+      "name": "array binding cannot replace a scalar filter",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {
+            "orderFilter": []
+          },
+          "complete": true
+        }
+      ],
+      "error": {
+        "code": "invalid_arguments",
+        "step": "items"
+      }
+    },
+    {
+      "name": "whole object reference can supply query parameters",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams"
+                ],
+                "step": "order",
+                "path": [
+                  "filters"
+                ]
+              }
+            ]
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "project",
+          "fields": [
+            "state",
+            "label"
+          ]
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {
+            "filters": {
+              "order_id": "eq.order-1"
+            }
+          },
+          "complete": true
+        },
+        {
+          "tool": "list_items",
+          "arguments": {
+            "queryParams": {
+              "order_id": "eq.order-1"
+            }
+          },
+          "data": [
+            {
+              "state": null,
+              "id": "item-1"
+            }
+          ],
+          "complete": true
+        }
+      ],
+      "result": {
+        "version": 1,
+        "value": [
+          {
+            "state": null
+          }
+        ],
+        "complete": true,
+        "incompleteSteps": []
+      }
+    },
+    {
+      "name": "literal and binding cannot share a target",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "items",
+            "tool": "list_items",
+            "bindings": [
+              {
+                "target": [
+                  "queryParams",
+                  "order_id"
+                ],
+                "step": "order",
+                "path": [
+                  "orderFilter"
+                ]
+              }
+            ],
+            "arguments": {
+              "queryParams": {
+                "order_id": "eq.order-2"
+              }
+            }
+          }
+        ],
+        "output": {
+          "step": "items",
+          "op": "group_count",
+          "field": "state"
+        }
+      },
+      "calls": [],
+      "rpcError": -32602
+    },
+    {
+      "name": "unknown output operation rejects boolean",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          }
+        ],
+        "output": {
+          "step": "order",
+          "op": true
+        }
+      },
+      "calls": [],
+      "rpcError": -32602
+    },
+    {
+      "name": "tenant argument rejected before any read",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1",
+              "tenantId": "other"
+            }
+          }
+        ],
+        "output": {
+          "step": "order",
+          "op": "value"
+        }
+      },
+      "calls": [],
+      "rpcError": -32602
+    },
+    {
+      "name": "a write rejects the entire plan before any reads",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          },
+          {
+            "id": "create",
+            "tool": "create_orders"
+          }
+        ],
+        "output": {
+          "step": "order",
+          "op": "value"
+        }
+      },
+      "calls": [],
+      "rpcError": -32602
+    },
+    {
+      "name": "an empty object stays distinct from an empty list",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "order",
+            "tool": "read_orders",
+            "arguments": {
+              "id": "order-1"
+            }
+          }
+        ],
+        "output": {
+          "step": "order",
+          "op": "value"
+        }
+      },
+      "calls": [
+        {
+          "tool": "read_orders",
+          "arguments": {
+            "id": "order-1"
+          },
+          "data": {},
+          "complete": true
+        }
+      ],
+      "result": {
+        "version": 1,
+        "value": {},
+        "complete": true,
+        "incompleteSteps": []
+      }
+    },
+    {
+      "name": "deadline refusal stops before subsequent reads",
+      "plan": {
+        "version": 1,
+        "steps": [
+          {
+            "id": "one",
+            "tool": "list_items"
+          },
+          {
+            "id": "two",
+            "tool": "list_items"
+          }
+        ],
+        "output": {
+          "step": "two",
+          "op": "count"
+        }
+      },
+      "calls": [
+        {
+          "tool": "list_items",
+          "arguments": {},
+          "failure": "deadline_exceeded"
+        }
+      ],
+      "error": {
+        "code": "deadline_exceeded",
+        "step": "one"
+      }
+    }
+  ]
+}

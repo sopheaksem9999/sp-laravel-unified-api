@@ -47,13 +47,15 @@ final readonly class RecordHookPipeline
 
     /**
      * @param array<string, mixed> $queryParams
+     * @param null|callable(array<string, mixed>): array<string, mixed> $guard
      * @return array<string, mixed>
      */
-    public function list(string $table, array $queryParams, mixed $tenantId): array
+    public function list(string $table, array $queryParams, mixed $tenantId, ?callable $guard = null): array
     {
         $context = ['type' => 'index', RecordConfigService::tenantColumn() => $tenantId];
         $request = $this->before('beforeRead', $this->schema($table)->beforeRead ?? null, $table, $this->request('GET', $queryParams, [], $tenantId), $context);
         $query = $request->query->all();
+        $query = null === $guard ? $query : $guard($query);
         $this->refuseTenantScopedIncludes($table, $query, $tenantId);
 
         $result = RecordService::executeGetByFilter($table, $query, $tenantId, true, 'id');
@@ -72,13 +74,15 @@ final readonly class RecordHookPipeline
 
     /**
      * @param array<string, mixed> $queryParams
+     * @param null|callable(array<string, mixed>): array<string, mixed> $guard
      * @return array<string, mixed>
      */
-    public function read(string $table, mixed $id, array $queryParams, mixed $tenantId): array
+    public function read(string $table, mixed $id, array $queryParams, mixed $tenantId, ?callable $guard = null): array
     {
         $context = ['type' => 'show', 'id' => $id, RecordConfigService::tenantColumn() => $tenantId];
         $request = $this->before('beforeRead', $this->schema($table)->beforeRead ?? null, $table, $this->request('GET', $queryParams, [], $tenantId), $context);
         $query = $request->query->all();
+        $query = null === $guard ? $query : $guard($query);
         $this->refuseTenantScopedIncludes($table, $query, $tenantId);
 
         $result = RecordService::executeGetById($table, $id, $query, $tenantId);

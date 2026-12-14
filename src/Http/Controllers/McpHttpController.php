@@ -18,7 +18,7 @@ class McpHttpController extends Controller
     public function handlePost(Request $request)
     {
         $payload = $request->json()->all();
-        $response = $this->mcpService->handleRequest($payload);
+        $response = $this->mcpService->handleRequest($payload, $request->getContent());
 
         if ($response === null) {
             return response()->noContent();

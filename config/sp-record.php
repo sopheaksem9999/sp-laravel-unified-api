@@ -533,6 +533,8 @@ return [
         'scopes' => ['read' => 'mcp:read', 'write' => 'mcp:write'],
         // Calls a minute per McpPrincipal::$rateLimitKey (null = no limit).
         'rate_limit' => ['per_minute' => env('SP_MCP_RATE_LIMIT_PER_MINUTE')],
+        // Bounded plans may compose only the generated reads listed here.
+        'read_plan' => ['enabled' => false, 'allowlist' => []],
         // The app's own MCP tools, resources and prompts: lists of class names that
         // implement Sopheak\Core\Mcp\Contracts\McpTool / McpResource / McpPrompt.
         'tools' => [],

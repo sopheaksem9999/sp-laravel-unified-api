@@ -13,6 +13,12 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-14
+
+### Added
+
+- **Read plans for the existing legacy and Laravel MCP drivers over HTTP and stdio** (SPAPI-166). Opt in to `sp_api_run_plan` with an explicit allowlist of generated record reads. Version 1 lets later steps use earlier results and return a value, projection, count, or grouped count. Each read uses the current caller and tenant, shares the principal rate limit, and is bounded by the configured row, time, and output limits. Counts from incomplete reads are marked incomplete.
+
 ## [2.2.0] - 2026-12-14
 
 ### Fixed
