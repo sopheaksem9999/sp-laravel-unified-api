@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Tests\Unit;
 
-use Sopheak\Core\Console\MigrateFromLegacyCommand;
 use Illuminate\Support\Facades\Artisan;
 use ReflectionClass;
 use Sopheak\Core\Tests\TestCase;
@@ -16,9 +15,7 @@ use Sopheak\Core\Tests\TestCase;
 class EveryCommandRegisteredTest extends TestCase
 {
     /** @var array<class-string, string> */
-    private const array EXCLUDED = [
-        MigrateFromLegacyCommand::class => 'never registered by the provider (SPAPI-151 decides its fate)',
-    ];
+    private const array EXCLUDED = [];
 
     public function test_every_console_command_class_is_registered_or_explicitly_excluded(): void
     {

@@ -44,7 +44,6 @@ class ConsoleCommandNamesTest extends TestCase
             $defaults = (new ReflectionClass($class))->getDefaultProperties();
             $name = preg_split('/\s/', trim((string) ($defaults['signature'] ?? '')), 2)[0];
 
-            // MigrateFromLegacyCommand is not registered by the provider (pre-existing); nothing to resolve.
             if (!in_array($name, $registered, true)) {
                 continue;
             }
@@ -79,7 +78,7 @@ class ConsoleCommandNamesTest extends TestCase
     {
         $names = [
             'setup', 'validate', 'list-tables', 'export-openapi', 'export-bruno', 'export-postman',
-            'enable-pgsql-rls', 'cache:status', 'clean-audit-logs', 'clean-webhook-deliveries', 'clean-temp-attachments',
+            'enable-pgsql-rls', 'cache:status', 'clean-audit-logs', 'clean-webhook-deliveries', 'migrate-from-legacy', 'clean-temp-attachments',
             'sync-record-columns', 'record', 'make-record-table',
             'generate-record-tables-from-db', 'generate-all-configs', 'make-mcp-tool',
             'make-mcp-resource', 'make-mcp-prompt', 'mcp', 'boost', 'agent', 'agent-init',
