@@ -15,16 +15,25 @@ use Sopheak\Core\Utilities\SchemaRegistryUtils;
  * discovered via PHP 8 Attribute-based config.
  *
  * Usage:
- *   php artisan sp-laravel-api:list-tables
- *   php artisan sp-laravel-api:list-tables --source=attributes
+ *   php artisan sp-api:list-tables
+ *   php artisan sp-api:list-tables --source=attributes
  */
 class ListTablesCommand extends Command
 {
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'sp-laravel-api:list-tables
+    protected $signature = 'sp-api:list-tables
                             {--source=all : Filter by source: all | file | attributes}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:list-tables'];
 
     /**
      * The console command description.

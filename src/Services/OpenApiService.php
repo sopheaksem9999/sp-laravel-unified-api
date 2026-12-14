@@ -287,7 +287,7 @@ You can configure route middleware stacks per action and per table in `config/sp
 
 ## 🚦 Rate Limits
 
-Routes are throttled via the `throttle:api-reads`, `throttle:api-writes`, and `throttle:api-functions` buckets (defined in the host application\'s `AppServiceProvider`). `record.rate_limits` in `config/sp-record.php` is a declaration only: the package reads it for `sp-laravel-api:validate` and does **not** enforce it. Set the limits of the three buckets in your application\'s `RateLimiter`. An over-limit request answers `429` in the standard error envelope with `Retry-After`. Declared shape:
+Routes are throttled via the `throttle:api-reads`, `throttle:api-writes`, and `throttle:api-functions` buckets (defined in the host application\'s `AppServiceProvider`). `record.rate_limits` in `config/sp-record.php` is a declaration only: the package reads it for `sp-api:validate` and does **not** enforce it. Set the limits of the three buckets in your application\'s `RateLimiter`. An over-limit request answers `429` in the standard error envelope with `Retry-After`. Declared shape:
 
 ```php
 "rate_limits" => [

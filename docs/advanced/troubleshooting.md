@@ -16,7 +16,7 @@ Because SP Laravel API abstracts away controllers and models, debugging requires
 
 ## Endpoint returning 404 Not Found?
 - Check `config/record.php` or `config/records/tables/*.php` to ensure the table is registered.
-- Check if you need to run `php artisan sp-laravel-api:cache-clear` (if caching is enabled).
+- Check if you need to run `php artisan sp-api:cache-clear` (if caching is enabled).
 - Ensure you have run `php artisan route:clear`.
 - Verify the table name matches the route (e.g., `api/v1/sp_audit_logs`).
 - If you're using attribute-based discovery (`#[RecordTable]`), ensure `SP_ATTRIBUTE_DISCOVERY=true` is set.
@@ -34,4 +34,4 @@ Because SP Laravel API abstracts away controllers and models, debugging requires
 
 ## Server Errors (500)
 - Look in `storage/logs/laravel.log`. The most common cause is a misconfigured `foreignKey` or `localKey` in your relationships array causing SQL syntax errors.
-- Run `php artisan sp-laravel-api:validate` to ensure your configuration passes basic health checks.
+- Run `php artisan sp-api:validate` to ensure your configuration passes basic health checks.

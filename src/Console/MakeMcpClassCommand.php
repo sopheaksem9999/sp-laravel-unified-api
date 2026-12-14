@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Shared work of the `sp-laravel-api:make-mcp-*` commands: turn a name into a
+ * Shared work of the `sp-api:make-mcp-*` commands: turn a name into a
  * class under `app/Mcp`, refuse to overwrite one, and print the config line that
  * registers it.
  */

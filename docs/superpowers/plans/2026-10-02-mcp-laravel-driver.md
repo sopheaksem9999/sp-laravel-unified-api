@@ -870,13 +870,13 @@ git commit -m "feat(mcp): register the laravel driver's HTTP routes"
 - Modify: `src/Console/McpServerCommand.php` (`handle()`)
 - Test: `tests/Feature/McpLaravelStdioTest.php` (create)
 
-- [ ] **Step 1: Write the failing test.** A process-level test, because the stdio loop owns `STDIN`/`STDOUT`: spawn `php vendor/bin/testbench sp-laravel-api:mcp` with `SP_MCP_DRIVER=laravel`, `SP_MCP_ENABLED=true` in its environment, feed two newline-delimited requests on stdin and close it, and assert on stdout lines:
+- [ ] **Step 1: Write the failing test.** A process-level test, because the stdio loop owns `STDIN`/`STDOUT`: spawn `php vendor/bin/testbench sp-api:mcp` with `SP_MCP_DRIVER=laravel`, `SP_MCP_ENABLED=true` in its environment, feed two newline-delimited requests on stdin and close it, and assert on stdout lines:
 
 ```php
     /** @test */
     public function the_stdio_command_serves_the_laravel_driver(): void
     {
-        $process = new Process([PHP_BINARY, 'vendor/bin/testbench', 'sp-laravel-api:mcp'], dirname(__DIR__, 2), ['SP_MCP_DRIVER' => 'laravel', 'SP_MCP_ENABLED' => 'true'], null, 60);
+        $process = new Process([PHP_BINARY, 'vendor/bin/testbench', 'sp-api:mcp'], dirname(__DIR__, 2), ['SP_MCP_DRIVER' => 'laravel', 'SP_MCP_ENABLED' => 'true'], null, 60);
         $process->setInput(
             json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-06-18']]) . "\n"
             . json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'sp_api_list_permissions', 'arguments' => (object) []]]) . "\n"

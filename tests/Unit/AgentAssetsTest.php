@@ -18,7 +18,7 @@ class AgentAssetsTest extends TestCase
 
         $content = (string) File::get($path);
 
-        foreach (['RecordTableType', 'sp-laravel-api:record', 'sp-laravel-api:validate', 'isAuthRead'] as $needle) {
+        foreach (['RecordTableType', 'sp-api:record', 'sp-api:validate', 'isAuthRead'] as $needle) {
             $this->assertStringContainsString($needle, $content, sprintf('Guidelines must mention [%s]', $needle));
         }
 
@@ -73,7 +73,7 @@ class AgentAssetsTest extends TestCase
 
         $body = $parts[2];
 
-        foreach (['sp-laravel-api:validate', 'sp_api_get_endpoint', 'composer format-check'] as $needle) {
+        foreach (['sp-api:validate', 'sp_api_get_endpoint', 'composer format-check'] as $needle) {
             $this->assertStringContainsString($needle, $body, sprintf('Skill body must mention [%s]', $needle));
         }
 

@@ -71,20 +71,20 @@ You can attach triggers and validators using either:
 ### Tests and Validation (1.1.0)
 
 - Every RPC function must be tenant-scoped: `use Sopheak\Core\Testing\AssertsTenantScopedFunctions;` then `assertFunctionsAreTenantScoped(fn (array $endpoint) => ['id' => $idOfAnotherTenantsRow], ['X-Tenant-ID' => $tenantA])`.
-- `php artisan sp-laravel-api:validate` reports a tenant table without RLS or the `tenant_isolation` policy when other tenant tables have it, warns about the legacy MCP driver, and warns about opted-in functions that declare `middleware`.
+- `php artisan sp-api:validate` reports a tenant table without RLS or the `tenant_isolation` policy when other tenant tables have it, warns about the legacy MCP driver, and warns about opted-in functions that declare `middleware`.
 
 ### Common Workflows
 
 #### Add a New Table
 
 1. Create config:
-   - `php artisan sp-laravel-api:record users --table=users --pms-name=user --tenant`
+   - `php artisan sp-api:record users --table=users --pms-name=user --tenant`
 2. Sync columns:
-   - `php artisan sp-laravel-api:sync-record-columns --force`
+   - `php artisan sp-api:sync-record-columns --force`
    - Writes each column as `new RecordColumnType(type: RecordColumnTypeEnum::…)` in `RecordTableType`'s canonical constructor parameter order, reuses any matching backed enum already under `app/Enums/`, and otherwise generates a backed enum in `app/Enums/Records/` for enum columns (`enum: BookingStatus::class`). Existing enum files are never overwritten. `--no-enums` keeps value lists.
    - Hand-written columns: use `RecordColumnType` with only these parameters — `type` (a `RecordColumnTypeEnum` case), `nullable`, `default`, `primary`, `autoIncrement`, `enum` (list or backed enum class), `cast`, `maxLength`, `description`, `example`, `compositeType`/`compositeFields` (PostgreSQL). Do not invent others; the array form `['type' => …]` still works.
 3. Validate setup:
-   - `php artisan sp-laravel-api:validate`
+   - `php artisan sp-api:validate`
 
 #### Add a Table Function
 

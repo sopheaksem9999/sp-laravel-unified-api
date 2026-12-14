@@ -94,7 +94,7 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(scopes: ['mc
 new RecordFunctionType(class: ..., functionName: 'preview', mcp: true, mcpDescription: 'Preview a template');
 ```
 
-- Custom tool, resource or prompt: `php artisan sp-laravel-api:make-mcp-tool|make-mcp-resource|make-mcp-prompt {name}` generates a working class under `app/Mcp` (`--write`, `--resource=` for tools); or implement `Sopheak\Core\Mcp\Contracts\McpTool` / `McpResource` / `McpPrompt`, then list the class in `record.mcp.tools` / `resources` / `prompts`. Same read-only, scope, permission and error handling as generated tools. **You own tenant scoping** inside it (`RecordUtils::resolveTenantIdFromRequest(request())`); `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
+- Custom tool, resource or prompt: `php artisan sp-api:make-mcp-tool|make-mcp-resource|make-mcp-prompt {name}` generates a working class under `app/Mcp` (`--write`, `--resource=` for tools); or implement `Sopheak\Core\Mcp\Contracts\McpTool` / `McpResource` / `McpPrompt`, then list the class in `record.mcp.tools` / `resources` / `prompts`. Same read-only, scope, permission and error handling as generated tools. **You own tenant scoping** inside it (`RecordUtils::resolveTenantIdFromRequest(request())`); `permission()` returns `['resource' => 'invoices', 'action' => 'read']` or `null`.
 - Scopes: read tools need `mcp:read` (or write), write tools need `mcp:write`, a principal with neither sees nothing, no principal means no restriction. Names live in `record.mcp.scopes`; the limit is `SP_MCP_RATE_LIMIT_PER_MINUTE`.
 - Function tools run through the same service call as HTTP (pmsName, user, tenant), but the function's own `middleware` does **not** run. A path parameter (`details/{id}`) becomes a required string argument, checked before it goes into the route. Declare `payloadSchema` / `querySchema`. In the AI SDK: `RecordTools::functions('document_templates')->only(['variables', 'preview'])`; a non-GET function asks for approval.
 - The `legacy` driver is deprecated and remains the default in 2.0.0. `SP_MCP_DRIVER=laravel` needs `laravel/mcp` in the app's own `require`.
@@ -137,7 +137,7 @@ Declare columns with `Sopheak\Core\Types\RecordColumnType` and a standard `Sophe
 'total'  => new RecordColumnType(type: RecordColumnTypeEnum::DECIMAL, nullable: false, default: 0, description: 'Grand total'),
 ```
 
-Prefer `sp-laravel-api:sync-record-columns` over writing columns by hand: it reads the real schema, inserts `columns:` in `RecordTableType`'s canonical constructor parameter order, reuses existing matching backed enums in `app/Enums/`, generates new enum classes in `app/Enums/Records/` (never overwriting them), and keeps `nativeType` where a standard type would change behaviour.
+Prefer `sp-api:sync-record-columns` over writing columns by hand: it reads the real schema, inserts `columns:` in `RecordTableType`'s canonical constructor parameter order, reuses existing matching backed enums in `app/Enums/`, generates new enum classes in `app/Enums/Records/` (never overwriting them), and keeps `nativeType` where a standard type would change behaviour.
 
 ## Typed Table Options (`permissions`, `attributes`, `searchable`)
 
@@ -152,13 +152,13 @@ Write `querySchema` / `payloadSchema` / `responseSchema` of `RecordFunctionType`
 ## Commands
 
 ```bash
-php artisan sp-laravel-api:record {name}
-php artisan sp-laravel-api:sync-record-columns --force
-php artisan sp-laravel-api:generate-record-tables-from-db
-php artisan sp-laravel-api:validate
-php artisan sp-laravel-api:export-openapi
-php artisan sp-laravel-api:export-bruno
-php artisan sp-laravel-api:export-postman
+php artisan sp-api:record {name}
+php artisan sp-api:sync-record-columns --force
+php artisan sp-api:generate-all-configs
+php artisan sp-api:validate
+php artisan sp-api:export-openapi
+php artisan sp-api:export-bruno
+php artisan sp-api:export-postman
 vendor/bin/phpunit
 ```
 
@@ -177,10 +177,10 @@ Follow this loop in order — **docs before source**:
 
 1. **Reproduce the exact request** — method, path, query params, tenant headers (`X-Tenant-ID`), payload.
 2. **Read the doc for the failing area first** (see the routing map above). The doc usually names the config key, auth order, or gotcha directly; source diving without it wastes cycles and can mislead.
-3. Run `php artisan sp-laravel-api:validate` and fix any reported config issues.
-4. Confirm the table is registered — `php artisan sp-laravel-api:list-tables` (or `cache-status` if present); stale schema registry caches are a common cause.
+3. Run `php artisan sp-api:validate` and fix any reported config issues.
+4. Confirm the table is registered — `php artisan sp-api:list-tables` (or `cache-status` if present); stale schema registry caches are a common cause.
 5. Inspect the endpoint's live schema via `sp_api_get_endpoint` (columns, relationship aliases, `isAuthRead`/`isAuthWrite`, `can*` flags).
-6. Replay via the exported collection (`sp-laravel-api:export-bruno` / `:export-postman`).
+6. Replay via the exported collection (`sp-api:export-bruno` / `:export-postman`).
 7. Check the response against the `RecordApiResponseService` contract (`success`, `error_code`, `data`, `meta`).
 8. For auth/tenant 403s: walk the permission flow (`HasControllerHelpers::authorizeAction()` order), check `sp_api_list_permissions`, verify tenant resolution precedence (request attr → `record_context.tenant_id` → `X-Tenant-ID` header).
 9. **Only now read `src/`** — for whatever the doc + schema inspection didn't answer.
@@ -198,7 +198,7 @@ $this->assertFunctionsAreTenantScoped(
 );
 ```
 
-`sp-laravel-api:validate` also reports tenant tables missing RLS or the `tenant_isolation` policy (only when other tenant tables have it), the deprecated legacy MCP driver, and opted-in functions that declare `middleware`.
+`sp-api:validate` also reports tenant tables missing RLS or the `tenant_isolation` policy (only when other tenant tables have it), the deprecated legacy MCP driver, and opted-in functions that declare `middleware`.
 
 ## Quality gates before done
 

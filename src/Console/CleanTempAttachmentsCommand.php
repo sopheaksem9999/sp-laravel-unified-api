@@ -16,10 +16,19 @@ class CleanTempAttachmentsCommand extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'sp-laravel-api:clean-temp-attachments 
+    protected $signature = 'sp-api:clean-temp-attachments 
                             {--dry-run : Show what would be deleted without actually deleting}
                             {--force : Force deletion without confirmation}
                             {--minutes= : Override retention minutes from config}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:clean-temp-attachments'];
 
     /**
      * The console command description.

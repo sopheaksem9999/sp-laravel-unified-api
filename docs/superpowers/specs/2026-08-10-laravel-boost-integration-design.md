@@ -55,7 +55,7 @@ This spec makes sp-laravel-api a first-class Boost citizen so agents
 - **Guidelines: `core` only, no version split.** The package has a single
   active convention stream (0.4.x); version-aware guidelines (`10.x`, `11.x`…)
   buy nothing here.
-- **MCP: reuse the existing stdio server.** `sp-laravel-api:mcp`
+- **MCP: reuse the existing stdio server.** `sp-api:mcp`
   (`src/Console/McpServerCommand.php`) already implements a JSON-RPC
   line-delimited stdio loop over `McpServerService`. No new transport code.
 - **stdio is local-trust.** The stdio server exposes full tools
@@ -64,12 +64,12 @@ This spec makes sp-laravel-api a first-class Boost citizen so agents
   (tinker, database query) uses. The HTTP MCP endpoints stay token-gated and
   unchanged.
 - **Installer merges, never clobbers.** `boost:install` regenerates
-  `.mcp.json` from scratch. `sp-laravel-api:boost` therefore does a
+  `.mcp.json` from scratch. `sp-api:boost` therefore does a
   read-modify-write merge that adds only the `sp-laravel-api` server entry
   and preserves every other server (Boost's `laravel-boost` entry included).
   Idempotent; safe to re-run after any `boost:install`.
 - **Backward compatible, additive only.** One new artisan command
-  (`sp-laravel-api:boost`), plus `McpServerCommand` becoming always
+  (`sp-api:boost`), plus `McpServerCommand` becoming always
   registered instead of gated on `record.mcp.enabled`. Nothing else changes.
 
 ## Components
@@ -97,10 +97,10 @@ blocks. Content, kept concise per Boost's guidance:
     permission map → custom authorizer → `Gate::forUser()->allows()`;
   - every response uses the `RecordApiResponseService` wrapper contract.
 - **Golden commands**:
-  - `php artisan sp-laravel-api:record {name}` — scaffold a table config;
-  - `php artisan sp-laravel-api:validate` — validate current config;
-  - `php artisan sp-laravel-api:export-openapi` — OpenAPI spec;
-  - `php artisan sp-laravel-api:export-bruno` / `sp-laravel-api:export-postman`
+  - `php artisan sp-api:record {name}` — scaffold a table config;
+  - `php artisan sp-api:validate` — validate current config;
+  - `php artisan sp-api:export-openapi` — OpenAPI spec;
+  - `php artisan sp-api:export-bruno` / `sp-api:export-postman`
     — API client collections.
 - **MCP pointer**: use `sp_api_list_endpoints`, `sp_api_get_endpoint`,
   `sp_api_list_permissions` for live schema/permission lookups instead of
@@ -112,7 +112,7 @@ Agent Skills format (YAML frontmatter with `name` and `description`, plus
 Markdown instructions). The skill is activated on demand — "when working
 with sp-laravel-api features". Workflows:
 
-- **Develop — scaffold a table**: run `sp-laravel-api:record {name}`, then
+- **Develop — scaffold a table**: run `sp-api:record {name}`, then
   fill in the generated config: columns, auth flags, availability flags,
   relationships (named-argument constructors, supported types), tenant
   settings. Reference snippet: a minimal `RecordTableType` config.
@@ -121,12 +121,12 @@ with sp-laravel-api features". Workflows:
   parameter implications.
 - **Debug — failing record request**: the ordered loop
   1. reproduce the exact request (method, path, query, tenant headers);
-  2. run `sp-laravel-api:validate` and fix reported config issues;
+  2. run `sp-api:validate` and fix reported config issues;
   3. confirm the table is registered (schema registry cache;
-     `sp-laravel-api:cache-status` if present);
+     `sp-api:cache-status` if present);
   4. inspect the endpoint's live schema via `sp_api_get_endpoint`;
   5. replay via the exported Bruno/Postman collection
-     (`sp-laravel-api:export-bruno` / `:export-postman`);
+     (`sp-api:export-bruno` / `:export-postman`);
   6. check the response against the `RecordApiResponseService` contract;
   7. if fixed, run the quality gates below before claiming done.
 - **Debug — auth/tenant 403s**: walk the permission flow order, check
@@ -136,19 +136,19 @@ with sp-laravel-api features". Workflows:
   ordering), with tests added for any behavior change (tenant, auth,
   filters, permission, triggers, response wrapper).
 
-### 3. MCP stdio registration (reuse `sp-laravel-api:mcp`)
+### 3. MCP stdio registration (reuse `sp-api:mcp`)
 
 - Provider change in `src/CoreSpLaravelApiProvider.php`: register
   `McpServerCommand` unconditionally alongside the other console commands;
   remove the `if (config('record.mcp.enabled', false))` gate
   (lines 98-102). HTTP MCP routes and `record.mcp.*` gating are unchanged.
 - Agents register the server per their tool's syntax, e.g.:
-  `claude mcp add -s local -t stdio sp-laravel-api -- php artisan sp-laravel-api:mcp`
+  `claude mcp add -s local -t stdio sp-laravel-api -- php artisan sp-api:mcp`
   (mirrors how Boost itself is registered).
 - `.mcp.json` entry shape written by the installer:
-  `{ "mcpServers": { "sp-laravel-api": { "command": "php", "args": ["artisan", "sp-laravel-api:mcp"] } } }`.
+  `{ "mcpServers": { "sp-laravel-api": { "command": "php", "args": ["artisan", "sp-api:mcp"] } } }`.
 
-### 4. One-command installer — `sp-laravel-api:boost`
+### 4. One-command installer — `sp-api:boost`
 
 New `src/Console/BoostInstallCommand.php`:
 
@@ -158,12 +158,12 @@ New `src/Console/BoostInstallCommand.php`:
    `mcpServers` object) when missing. Idempotent: if the entry already
    matches, leave the file untouched and say so. Fails gracefully with an
    actionable message on unparseable JSON (no destructive rewrite).
-2. **Validate**: run `sp-laravel-api:validate` via `$this->call(...)` so its
+2. **Validate**: run `sp-api:validate` via `$this->call(...)` so its
    output is visible in the install run, and summarize its outcome (pass /
    warnings / errors) in the command's final report.
 3. **Next steps output**: tell the user to run `boost:install` (or
    `boost:update --discover`) first so the guidelines + skill install, and
-   to re-run `sp-laravel-api:boost` afterwards because `boost:install`
+   to re-run `sp-api:boost` afterwards because `boost:install`
    regenerates `.mcp.json`.
 
 Registered in the provider's console command list.
@@ -176,7 +176,7 @@ Registered in the provider's console command list.
   - creates `.mcp.json` when missing;
   - idempotent (no change on re-run with identical content);
   - refuses to clobber unparseable `.mcp.json`;
-  - runs `sp-laravel-api:validate` and reports result.
+  - runs `sp-api:validate` and reports result.
 - `tests/Unit/BoostAssetsTest.php`:
   - `resources/boost/guidelines/core.blade.php` exists and contains required
     sections (`RecordTableType`, commands);
@@ -192,7 +192,7 @@ Registered in the provider's console command list.
   `guide/modules/module-boost-agentic-development.md`) following
   `docs/docs-authoring-guide.md`: what Boost is, install order
   (`composer require laravel/boost --dev` → `boost:install` →
-  `sp-laravel-api:boost`), the three integration surfaces, and the debug
+  `sp-api:boost`), the three integration surfaces, and the debug
   workflow.
 - `sp-laravel-api-docs/` stays untouched (auto-generated).
 

@@ -336,7 +336,7 @@ When `tenant_scoped = false` (default), `tenant_id` is nullable and unused — r
 If you have existing permission tables from `spatie/laravel-permission` (or any legacy system with the same structure: `permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions`), you can migrate the data:
 
 ```bash
-php artisan sp-laravel-api:migrate-from-legacy
+php artisan sp-api:migrate-from-legacy
 ```
 
 This command:
@@ -361,7 +361,7 @@ When migrating roles with duplicate names across companies (e.g., Company A and 
 Each role receives its own row in `sp_roles` with the scoped tenant column. The `key` column auto-generates unique slugs per tenant on creation.
 
 ```bash
-SP_PERMISSION_ENABLED=true SP_PERMISSION_MIGRATE_FROM_LEGACY=true php artisan sp-laravel-api:migrate-from-legacy
+SP_PERMISSION_ENABLED=true SP_PERMISSION_MIGRATE_FROM_LEGACY=true php artisan sp-api:migrate-from-legacy
 ```
 
 ### Custom Columns

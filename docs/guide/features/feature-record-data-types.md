@@ -78,7 +78,7 @@ them (MySQL `DESCRIBE`, PostgreSQL `information_schema` — `USER-DEFINED` and
 `ARRAY` columns through their `udt_name` — SQLite `PRAGMA`, and Laravel
 schema-builder names). A type it does not know stays in `nativeType`.
 
-`sp-laravel-api:sync-record-columns` writes this form in `RecordTableType`'s
+`sp-api:sync-record-columns` writes this form in `RecordTableType`'s
 canonical constructor parameter order (so running Rector does not shift argument
 positions) and adds the required `use` lines. For every column with enum values
 (PostgreSQL enum types, MySQL `enum(...)`, SQLite `CHECK … IN (...)`) it first
@@ -117,8 +117,8 @@ MySQL 1364).
 
 This bites hardest when scaffolding against a SQLite development database.
 SQLite has no native uuid type, so introspection reports a uuid column as a
-bare `varchar`, and `sp-laravel-api:sync-record-columns` writes that verbatim.
-`sp-laravel-api:generate-all-configs` chains into the same sync, so it produces
+bare `varchar`, and `sp-api:sync-record-columns` writes that verbatim.
+`sp-api:generate-all-configs` chains into the same sync, so it produces
 the same result. The written config then silently disables key generation on
 **every** driver, including the MySQL or PostgreSQL you deploy to. After
 generating or syncing against SQLite, change uuid primary keys to
@@ -155,7 +155,7 @@ Example:
 
 ::: tip Enum Column Support
 Enum columns can specify an array of permitted values via `'enum' => [...]`.
-`php artisan sp-laravel-api:sync-record-columns` automatically extracts enum values from database schemas:
+`php artisan sp-api:sync-record-columns` automatically extracts enum values from database schemas:
 - **MySQL**: parsed from native `enum('val1','val2')` column types.
 - **PostgreSQL**: extracted from user-defined enum types (`typtype = 'e'`).
 - **SQLite**: parsed from table check constraints (`CHECK (column_name IN (...))`).

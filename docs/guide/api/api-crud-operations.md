@@ -86,7 +86,7 @@ still ignored in write payloads unless the table sets `overrideTimestamps: true`
 As a safety net, `created_at`/`updated_at` are recovered automatically when the
 physical table has them but the config does not; **no other column is**, because
 omitting a column from `columns` is also how you deliberately keep it off the
-query surface. Run `php artisan sp-laravel-api:validate` to list any table whose
+query surface. Run `php artisan sp-api:validate` to list any table whose
 config has drifted from its migration.
 :::
 

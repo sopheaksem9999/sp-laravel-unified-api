@@ -15,7 +15,16 @@ class BoostInstallCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'sp-laravel-api:boost';
+    protected $signature = 'sp-api:boost';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:boost'];
 
     /**
      * The console command description.
@@ -31,7 +40,7 @@ class BoostInstallCommand extends Command
      */
     private const MCP_SERVER_ENTRY = [
         'command' => 'php',
-        'args' => ['artisan', 'sp-laravel-api:mcp'],
+        'args' => ['artisan', 'sp-api:mcp'],
     ];
 
     /**
@@ -51,12 +60,12 @@ class BoostInstallCommand extends Command
 
         $this->info('Running setup validation...');
         $this->newLine();
-        $this->call('sp-laravel-api:validate');
+        $this->call('sp-api:validate');
         $this->newLine();
 
         $this->line('Next steps:');
-        $this->line('  • Run `php artisan sp-laravel-api:agent` to install the agent skill and rules.');
-        $this->line('  • If you use Laravel Boost, re-run `php artisan sp-laravel-api:boost` if Boost regenerates .mcp.json.');
+        $this->line('  • Run `php artisan sp-api:agent` to install the agent skill and rules.');
+        $this->line('  • If you use Laravel Boost, re-run `php artisan sp-api:boost` if Boost regenerates .mcp.json.');
 
         return Command::SUCCESS;
     }

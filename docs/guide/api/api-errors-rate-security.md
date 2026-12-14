@@ -123,7 +123,7 @@ The Data MCP routes are not in these groups; add a `throttle:` entry to `record.
 ],
 ```
 
-`record.rate_limits` is only read by `sp-laravel-api:validate`; the package does **not** enforce it. Set limits through the `api-reads`, `api-writes` and `api-functions` rate limiters in your application.
+`record.rate_limits` is only read by `sp-api:validate`; the package does **not** enforce it. Set limits through the `api-reads`, `api-writes` and `api-functions` rate limiters in your application.
 
 ### Security Considerations
 

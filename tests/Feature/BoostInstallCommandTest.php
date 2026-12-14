@@ -52,7 +52,7 @@ class BoostInstallCommandTest extends TestCase
 
         $this->assertSame([
             'command' => 'php',
-            'args' => ['artisan', 'sp-laravel-api:mcp'],
+            'args' => ['artisan', 'sp-api:mcp'],
         ], $config['mcpServers']['sp-laravel-api'] ?? null);
     }
 
@@ -78,7 +78,7 @@ class BoostInstallCommandTest extends TestCase
         $this->assertSame(['php', ['artisan', 'boost:mcp']], [$config['mcpServers']['laravel-boost']['command'], $config['mcpServers']['laravel-boost']['args']]);
         $this->assertSame(['npx', ['some-tool']], [$config['mcpServers']['other-server']['command'], $config['mcpServers']['other-server']['args']]);
         $this->assertSame('php', $config['mcpServers']['sp-laravel-api']['command']);
-        $this->assertSame(['artisan', 'sp-laravel-api:mcp'], $config['mcpServers']['sp-laravel-api']['args']);
+        $this->assertSame(['artisan', 'sp-api:mcp'], $config['mcpServers']['sp-laravel-api']['args']);
     }
 
     public function test_it_is_idempotent_on_identical_content(): void
@@ -91,7 +91,7 @@ class BoostInstallCommandTest extends TestCase
                 ],
                 'sp-laravel-api' => [
                     'command' => 'php',
-                    'args' => ['artisan', 'sp-laravel-api:mcp'],
+                    'args' => ['artisan', 'sp-api:mcp'],
                 ],
             ],
         ]));

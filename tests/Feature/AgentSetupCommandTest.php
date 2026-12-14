@@ -64,7 +64,7 @@ class AgentSetupCommandTest extends TestCase
         $config = $this->readMcp();
         $this->assertSame([
             'command' => 'php',
-            'args' => ['artisan', 'sp-laravel-api:mcp'],
+            'args' => ['artisan', 'sp-api:mcp'],
         ], $config['mcpServers']['sp-laravel-api'] ?? null);
     }
 
@@ -146,6 +146,6 @@ class AgentSetupCommandTest extends TestCase
 
         $config = $this->readMcp();
         $this->assertSame(['php', ['artisan', 'boost:mcp']], [$config['mcpServers']['laravel-boost']['command'], $config['mcpServers']['laravel-boost']['args']]);
-        $this->assertSame(['php', ['artisan', 'sp-laravel-api:mcp']], [$config['mcpServers']['sp-laravel-api']['command'], $config['mcpServers']['sp-laravel-api']['args']]);
+        $this->assertSame(['php', ['artisan', 'sp-api:mcp']], [$config['mcpServers']['sp-laravel-api']['command'], $config['mcpServers']['sp-laravel-api']['args']]);
     }
 }

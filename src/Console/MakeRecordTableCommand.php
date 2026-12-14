@@ -14,13 +14,13 @@ class MakeRecordTableCommand extends Command
      * The name and signature of the console command.
      *
      * Usage:
-     *  php artisan sp-laravel-api:record customers \
+     *  php artisan sp-api:record customers \
      *      --table=customers \
      *      --pms-name=customer \
      *      --tenant \
      *      --soft-deletes
      */
-    protected $signature = 'sp-laravel-api:record
+    protected $signature = 'sp-api:record
                             {name : Table key / config filename (e.g. customers)}
                             {--table= : Database table name (defaults to name)}
                             {--pms-name= : Permission resource name (defaults to name)}
@@ -29,12 +29,14 @@ class MakeRecordTableCommand extends Command
                             {--force : Overwrite the config file if it already exists}';
 
     /**
-     * The other name of the command. Declared here, not as `name|alias` in the signature: Laravel up to at
-     * least 12.74 (Symfony Console 7.2) would register the whole string as one unusable command name.
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
      *
      * @var list<string>
      */
-    protected $aliases = ['sp-laravel-api:make-record-table'];
+    protected $aliases = ['sp-laravel-api:record', 'sp-laravel-api:make-record-table', 'sp-api:make-record-table'];
+
 
     /**
      * The console command description.
@@ -87,7 +89,7 @@ class MakeRecordTableCommand extends Command
         $this->newLine();
         $this->line('Next steps:');
         $this->line('  - Review and customize the generated config at ' . $this->relativePath($filePath));
-        $this->line('  - Run: php artisan sp-laravel-api:sync-record-columns --force  # to populate columns from DB');
+        $this->line('  - Run: php artisan sp-api:sync-record-columns --force  # to populate columns from DB');
 
         return self::SUCCESS;
     }

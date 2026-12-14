@@ -139,7 +139,7 @@ permission are unrestricted (subject to the normal table auth). Setting
   to the normal table auth). This includes a typo'd or not-yet-migrated `ownerColumn`: it is
   ignored and resolution falls through to the next candidate rather than
   erroring on an unknown column. Verify with
-  `php artisan sp-laravel-api:validate` after changing it.
+  `php artisan sp-api:validate` after changing it.
 - Follow the [Userstamps](/guide/feature-userstamps) convention: declare
   `created_by_id` as the raw userstamp column and reserve `created_by` for the
   `belongsTo` relationship alias.

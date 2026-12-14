@@ -26,5 +26,5 @@ In standard Laravel, you create a Model and a Controller for every table. In thi
 Since you don't have a specific controller to open and add a `dd()`, you debug by:
 - Inspecting your `RecordTableType` configuration.
 - Checking your Audit Logs (`sp_audit_logs`).
-- Utilizing the `sp-laravel-api:validate` command to catch configuration issues.
+- Utilizing the `sp-api:validate` command to catch configuration issues.
 - Verifying your permission `pmsName` mapping if encountering 403 errors.

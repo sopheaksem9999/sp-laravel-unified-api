@@ -184,7 +184,7 @@ class CoreSpLaravelApiProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
 
         // stdio servers for `mcp:start` / `mcp:inspector` and the
-        // sp-laravel-api:mcp command, when the `laravel` MCP driver is selected.
+        // sp-api:mcp command, when the `laravel` MCP driver is selected.
         if (McpDriver::isActive()) {
             Mcp::local('sp-laravel-api', DataServer::class);
             Mcp::local('sp-laravel-api-schema', SchemaServer::class);

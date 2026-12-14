@@ -14,7 +14,16 @@ use Sopheak\Core\Config\ConfigNamespaceBridge;
 
 class SetupPackageCommand extends Command
 {
-    protected $signature = 'sp-laravel-api:setup {--force : Overwrite existing config files, including publishing packaged defaults over old-named ones}';
+    protected $signature = 'sp-api:setup {--force : Overwrite existing config files, including publishing packaged defaults over old-named ones}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:setup'];
 
     protected $description = 'Setup SP Laravel API package: publish configs and create record/audit configurations using config/sp-record.php + config/records/tables/*.php + config/records/global-functions/*.php.';
 

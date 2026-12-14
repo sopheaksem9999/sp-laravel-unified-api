@@ -13,6 +13,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Artisan commands now use the `sp-api:` prefix** (SPAPI-145), the prefix `sp-api-go` and `sp-api-rust` use: `sp-api:setup`, `sp-api:validate`, `sp-api:list-tables`, `sp-api:export-openapi`, `sp-api:export-bruno`, `sp-api:export-postman`, `sp-api:enable-pgsql-rls`, `sp-api:cache:status`, `sp-api:clean-audit-logs`, `sp-api:clean-temp-attachments`, `sp-api:sync-record-columns`, `sp-api:record`, `sp-api:generate-all-configs`, `sp-api:make-mcp-tool|resource|prompt`, `sp-api:mcp`, `sp-api:boost` and `sp-api:agent`. There is no breaking change: every old `sp-laravel-api:<name>` name stays registered as a deprecated alias with the same arguments, output and exit codes (including the earlier aliases `make-record-table`, `generate-record-tables-from-db` and `agent-init`). `sp-api:generate-tables` is added as another name of `generate-all-configs`, matching `sp-api-go`. Hints, generated code comments, the `.mcp.json` entry (`sp-api:mcp`; the server key stays `sp-laravel-api`) and the agent and Boost guidelines now print the new names. Update scheduler entries and scripts when convenient; the old names are not scheduled for removal yet.
+
 ## [2.1.0] - 2026-12-05
 
 ### Added

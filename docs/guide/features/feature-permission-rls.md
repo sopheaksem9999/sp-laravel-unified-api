@@ -122,29 +122,29 @@ The middleware:
 Run the command with `--dry-run` first to review:
 
 ```bash
-php artisan sp-laravel-api:enable-pgsql-rls --dry-run
+php artisan sp-api:enable-pgsql-rls --dry-run
 ```
 
 Review the generated SQL, then apply:
 
 ```bash
-php artisan sp-laravel-api:enable-pgsql-rls
+php artisan sp-api:enable-pgsql-rls
 ```
 
 Apply to specific tables only:
 
 ```bash
-php artisan sp-laravel-api:enable-pgsql-rls --table=invoices --table=projects
+php artisan sp-api:enable-pgsql-rls --table=invoices --table=projects
 ```
 
 ---
 
-## Command: `sp-laravel-api:enable-pgsql-rls`
+## Command: `sp-api:enable-pgsql-rls`
 
 ### Signature
 
 ```bash
-php artisan sp-laravel-api:enable-pgsql-rls
+php artisan sp-api:enable-pgsql-rls
     {--connection= : PGSQL connection name}
     {--dry-run : Print SQL instead of executing}
     {--table=* : Specific tables only (repeatable)}
@@ -170,7 +170,7 @@ CREATE POLICY tenant_isolation ON invoices
 - **Middleware installed, tenant resolved** → RLS filters by tenant
 - **Middleware installed, no tenant** → no RLS filtering (all rows visible), also on a connection that served a tenant earlier
 
-A policy created by an older release (without `NULLIF`) fails on a reused connection. Re-run `php artisan sp-laravel-api:enable-pgsql-rls` to replace it; the command drops and recreates the `tenant_isolation` policy.
+A policy created by an older release (without `NULLIF`) fails on a reused connection. Re-run `php artisan sp-api:enable-pgsql-rls` to replace it; the command drops and recreates the `tenant_isolation` policy.
 
 ### RLS only protects a role that is not the table owner
 
@@ -187,9 +187,9 @@ The cast type is derived from `config('record.tenant_column_type')`:
 | `'bigint'` | `::bigint` |
 | `'uuid'` | `::uuid` |
 
-### Checking coverage with `sp-laravel-api:validate`
+### Checking coverage with `sp-api:validate`
 
-On PostgreSQL, `php artisan sp-laravel-api:validate` checks that every tenant-scoped table is covered. A table counts as covered when RLS is switched on **and** the `tenant_isolation` policy exists, so a table with only one of the two is reported.
+On PostgreSQL, `php artisan sp-api:validate` checks that every tenant-scoped table is covered. A table counts as covered when RLS is switched on **and** the `tenant_isolation` policy exists, so a table with only one of the two is reported.
 
 | Situation | Result |
 |-----------|--------|
@@ -232,7 +232,7 @@ For maximum safety, apply the middleware to **all** route groups that access ten
 `pgsql.tenant` runs only where you attach it, and `record.middleware_map` is not applied to the Data MCP routes:
 
 - **HTTP MCP:** add it to `record.mcp.middleware` after the middleware that resolves the tenant: `'middleware' => ['api', 'auth:sanctum', \App\Http\Middleware\ResolveTenantContext::class, 'pgsql.tenant']`.
-- **stdio (`sp-laravel-api:mcp --tenant=…`) and queued AI agents (`->forTenant()`):** no HTTP middleware runs. The application-level tenant filter applies, but `app.tenant_id` is whatever the connection holds — unset means RLS does not filter (`OR … IS NULL`). Set it in your command or job if you need the database layer too.
+- **stdio (`sp-api:mcp --tenant=…`) and queued AI agents (`->forTenant()`):** no HTTP middleware runs. The application-level tenant filter applies, but `app.tenant_id` is whatever the connection holds — unset means RLS does not filter (`OR … IS NULL`). Set it in your command or job if you need the database layer too.
 - **AI SDK tools inside a request** share that request's connection, so they inherit what `pgsql.tenant` set for the route that prompted the agent.
 
 ## Limitations
@@ -286,7 +286,7 @@ The application connects as a superuser or as the table owner, which PostgreSQL 
 
 ### `invalid input syntax for type bigint: ""`
 
-The tables still have the policy from before `NULLIF` was added, and the connection was reused after the setting had been set once. Re-run `php artisan sp-laravel-api:enable-pgsql-rls` to recreate the policy. A tenant value that is not a number on a `bigint` tenant column (for example `abc`) still fails with the same error: the request fails instead of reading another tenant's rows.
+The tables still have the policy from before `NULLIF` was added, and the connection was reused after the setting had been set once. Re-run `php artisan sp-api:enable-pgsql-rls` to recreate the policy. A tenant value that is not a number on a `bigint` tenant column (for example `abc`) still fails with the same error: the request fails instead of reading another tenant's rows.
 
 ### Policy Not Applied
 

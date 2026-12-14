@@ -11,10 +11,19 @@ use Sopheak\Core\Utilities\TenantRlsInspector;
 
 class EnablePgsqlRlsCommand extends Command
 {
-    protected $signature = 'sp-laravel-api:enable-pgsql-rls
+    protected $signature = 'sp-api:enable-pgsql-rls
                             {--connection= : PGSQL connection name}
                             {--dry-run : Print SQL instead of executing}
                             {--table=* : Specific tables only (repeatable)}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:enable-pgsql-rls'];
 
     protected $description = 'Enable PostgreSQL Row-Level Security on tenant-scoped tables';
 

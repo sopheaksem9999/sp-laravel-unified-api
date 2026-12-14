@@ -41,7 +41,15 @@ class ConsoleCommandNamesTest extends TestCase
         $missing = [];
 
         foreach ($this->commandClasses() as $class) {
-            $aliases = (array) ((new ReflectionClass($class))->getDefaultProperties()['aliases'] ?? []);
+            $defaults = (new ReflectionClass($class))->getDefaultProperties();
+            $name = preg_split('/\s/', trim((string) ($defaults['signature'] ?? '')), 2)[0];
+
+            // MigrateFromLegacyCommand is not registered by the provider (pre-existing); nothing to resolve.
+            if (!in_array($name, $registered, true)) {
+                continue;
+            }
+
+            $aliases = (array) ($defaults['aliases'] ?? []);
 
             foreach ($aliases as $alias) {
                 if (!in_array($alias, $registered, true)) {
@@ -65,6 +73,56 @@ class ConsoleCommandNamesTest extends TestCase
         ] as $name) {
             $this->assertContains($name, $registered);
         }
+    }
+
+    public function test_every_command_is_resolvable_under_both_prefixes_with_the_same_behaviour(): void
+    {
+        $names = [
+            'setup', 'validate', 'list-tables', 'export-openapi', 'export-bruno', 'export-postman',
+            'enable-pgsql-rls', 'cache:status', 'clean-audit-logs', 'clean-temp-attachments',
+            'sync-record-columns', 'record', 'make-record-table',
+            'generate-record-tables-from-db', 'generate-all-configs', 'make-mcp-tool',
+            'make-mcp-resource', 'make-mcp-prompt', 'mcp', 'boost', 'agent', 'agent-init',
+        ];
+        $all = Artisan::all();
+
+        foreach ($names as $name) {
+            $this->assertArrayHasKey('sp-api:' . $name, $all, sprintf('sp-api:%s missing', $name));
+            $this->assertArrayHasKey('sp-laravel-api:' . $name, $all, sprintf('sp-laravel-api:%s missing', $name));
+            $this->assertSame($all['sp-api:' . $name]::class, $all['sp-laravel-api:' . $name]::class);
+        }
+
+        $this->assertArrayHasKey('sp-api:generate-tables', $all, 'Go-parity name');
+        $this->assertSame(
+            Artisan::call('sp-api:list-tables', ['--source' => 'bogus']),
+            Artisan::call('sp-laravel-api:list-tables', ['--source' => 'bogus']),
+        );
+    }
+
+    public function test_canonical_names_use_the_sp_api_prefix(): void
+    {
+        foreach ($this->commandClasses() as $class) {
+            $signature = (string) ((new ReflectionClass($class))->getDefaultProperties()['signature'] ?? '');
+
+            if (str_starts_with($signature, 'sp-')) {
+                $this->assertStringStartsWith('sp-api:', $signature, $class);
+            }
+        }
+    }
+
+    public function test_generated_text_and_follow_up_hints_use_the_new_prefix(): void
+    {
+        $offenders = [];
+
+        foreach (array_merge(glob(dirname(__DIR__, 2) . '/src/Console/*.php') ?: [], glob(dirname(__DIR__, 2) . '/resources/{boost,agent}/{guidelines,skills/*}/*', GLOB_BRACE) ?: []) as $file) {
+            $body = (string) preg_replace('/^.*\$aliases.*$/m', '', (string) file_get_contents($file));
+
+            if (preg_match("/sp-laravel-api:[a-z]/", $body)) {
+                $offenders[] = basename($file);
+            }
+        }
+
+        $this->assertSame([], $offenders);
     }
 
     /**

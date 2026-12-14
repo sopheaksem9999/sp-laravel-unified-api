@@ -62,7 +62,7 @@ Set `record.mcp.driver` (`SP_MCP_DRIVER`):
 
 | Driver | What it is |
 |---|---|
-| `legacy` (default) | The package's own JSON-RPC server. **Deprecated.** It remains the default in 2.0.0 and requires no extra dependency. `sp-laravel-api:validate` warns when MCP is enabled on this driver. |
+| `legacy` (default) | The package's own JSON-RPC server. **Deprecated.** It remains the default in 2.0.0 and requires no extra dependency. `sp-api:validate` warns when MCP is enabled on this driver. |
 | `laravel` | Servers built on the official [`laravel/mcp`](https://github.com/laravel/mcp) package: Streamable HTTP, `mcp:inspector`, stdio, OAuth 2.1 discovery. Needs `composer require laravel/mcp` |
 
 The switch is explicit, not detected. `laravel/boost` pulls `laravel/mcp` into development installs only, so auto-detection would make development and production behave differently.
@@ -553,10 +553,10 @@ A custom tool goes through the same gates as a generated one, in this order:
 ### Generate the class
 
 ```bash
-php artisan sp-laravel-api:make-mcp-tool find_invoices --resource=invoices   # read tool
-php artisan sp-laravel-api:make-mcp-tool save_draft --write --resource=invoices
-php artisan sp-laravel-api:make-mcp-resource workspace_guide
-php artisan sp-laravel-api:make-mcp-prompt summarize_invoice
+php artisan sp-api:make-mcp-tool find_invoices --resource=invoices   # read tool
+php artisan sp-api:make-mcp-tool save_draft --write --resource=invoices
+php artisan sp-api:make-mcp-resource workspace_guide
+php artisan sp-api:make-mcp-prompt summarize_invoice
 ```
 
 Each writes a class under `app/Mcp` (`FindInvoicesTool`, ...) that works as generated and prints the `record.mcp.tools` / `resources` / `prompts` line to add. A tool comes with the request's tenant looked up for you and `permission()` filled from `--resource` (`read`, or `update` with `--write`); fill in the description, schema and `handle()`. It never overwrites a class without `--force`.
@@ -584,7 +584,7 @@ new RecordFunctionType(
 - A function that is not a `GET` (or `HEAD`) changes data: it is hidden and refused in read-only mode, and needs the write scope.
 - **Tenant:** on a tenant-scoped table the call is refused with `-32001` when no tenant resolves from the request, exactly as the HTTP route answers `422`. A function never runs with a null tenant.
 - **Exposure:** the table's `mcp` / `mcpActions` / `record.mcp.mode` apply. A read (`GET`) function needs `list` or `read` allowed on its table; a function that changes data needs `create`, `update` or `delete`. So `mcpActions: ['list', 'read']` offers a table's `GET` functions and none of its `POST` ones, and under `allowlist` mode the functions of a table that did not opt in are not offered.
-- **A function's own `middleware` does not run** (nor does the route middleware map). If a function relies on `can:`, `role:` or a tenant-membership middleware for authorization, give it a `pmsName` or check inside the function. `sp-laravel-api:validate` warns about every opted-in function that declares `middleware`.
+- **A function's own `middleware` does not run** (nor does the route middleware map). If a function relies on `can:`, `role:` or a tenant-membership middleware for authorization, give it a `pmsName` or check inside the function. `sp-api:validate` warns about every opted-in function that declares `middleware`.
 - A function with no `httpMethod` is a `GET`, as the schema tools describe it. Two functions that would get the same tool name (`a_b` + `c` and `a` + `b_c`) throw when MCP is first used, naming both.
 - A route with path parameters (`details/{id}`) is offered: each `{name}` becomes a required string argument (`rpc_orders_details_id` takes `id`). The value is checked before it goes into the route: it must not be empty, `.` or `..`, nor contain `/`, `\` or a control character, else the call is refused with `-32602`. The function receives it as its route parameter, exactly as over HTTP.
 - Not offered: functions that did not opt in, functions with an optional or oddly named path parameter (only `{name}` made of letters, digits and underscores), and names longer than 64 characters.
@@ -635,7 +635,7 @@ Replace the host and token. The Schema MCP needs only a token; the Data MCP need
 
 `sp-laravel-api` integrates directly with [Laravel Boost](https://github.com/laravel/boost) (`laravel/boost`) and also provides a standalone installer for projects that do not use Boost.
 
-#### Using Laravel Boost (`boost:install` + `sp-laravel-api:boost`)
+#### Using Laravel Boost (`boost:install` + `sp-api:boost`)
 
 1. **Install Boost and discover package guidelines & skills** (`resources/boost/guidelines/core.blade.php` and `resources/boost/skills/sp-laravel-api-development/SKILL.md` are auto-discovered by Boost):
 
@@ -649,10 +649,10 @@ When prompted for third-party packages, select `sopheak/sp-laravel-api (guidelin
 2. **Register the `sp-laravel-api` MCP server alongside `laravel-boost` in `.mcp.json`**:
 
 ```bash
-php artisan sp-laravel-api:boost
+php artisan sp-api:boost
 ```
 
-`sp-laravel-api:boost` performs an idempotent read-modify-write merge on `.mcp.json`, adding:
+`sp-api:boost` performs an idempotent read-modify-write merge on `.mcp.json`, adding:
 
 ```json
 {
@@ -663,30 +663,30 @@ php artisan sp-laravel-api:boost
     },
     "sp-laravel-api": {
       "command": "php",
-      "args": ["artisan", "sp-laravel-api:mcp"]
+      "args": ["artisan", "sp-api:mcp"]
     }
   }
 }
 ```
 
-and then runs `php artisan sp-laravel-api:validate`. Re-run `php artisan sp-laravel-api:boost` if `boost:install` regenerates `.mcp.json`.
+and then runs `php artisan sp-api:validate`. Re-run `php artisan sp-api:boost` if `boost:install` regenerates `.mcp.json`.
 
-#### Standalone Setup Without Laravel Boost (`sp-laravel-api:agent`)
+#### Standalone Setup Without Laravel Boost (`sp-api:agent`)
 
 If you do not use `laravel/boost`, install the skill, compiled rules, and `.mcp.json` server entry directly:
 
 ```bash
 # Install skill (.agents/skills/sp-laravel-api-development/SKILL.md),
 # rules (.agents/rules/sp-laravel-api.md), and .mcp.json entry:
-php artisan sp-laravel-api:agent
+php artisan sp-api:agent
 
 # Refresh skill and rules after upgrading the package:
-php artisan sp-laravel-api:agent --force
+php artisan sp-api:agent --force
 
 # Or install individual parts only:
-php artisan sp-laravel-api:agent --skill
-php artisan sp-laravel-api:agent --rules
-php artisan sp-laravel-api:agent --mcp
+php artisan sp-api:agent --skill
+php artisan sp-api:agent --rules
+php artisan sp-api:agent --mcp
 ```
 
 **Claude Code**
@@ -700,7 +700,7 @@ claude mcp add --transport http sp-api https://api.example.com/api/v1/mcp \
   --header "Authorization: Bearer $USER_TOKEN" --header "X-Tenant-ID: 42"
 
 # Data MCP over stdio (local backend)
-claude mcp add sp-api -- php /path/to/artisan sp-laravel-api:mcp --tenant=42
+claude mcp add sp-api -- php /path/to/artisan sp-api:mcp --tenant=42
 ```
 
 (`POST /api/v1/mcp` is the Streamable HTTP endpoint of the `laravel` driver; on `legacy` use `/api/v1/mcp/message`.)
@@ -739,7 +739,7 @@ php artisan mcp:inspector api/v1/mcp              # the HTTP route (path without
 
 ### Use Case 1: Local AI IDE integration (stdio)
 
-You develop a frontend in Cursor or Claude Code and want the AI to read real data from your local backend. Add the stdio server (`php artisan sp-laravel-api:mcp --tenant=42`, see above) and ask: *"Check the `customers` schema and show me the latest 3 customers."* The AI reads `schema://customers`, then calls `list_customers` with `{"limit": 3, "order": "desc"}`. A console process has no tenant header, so pass `--tenant`; without it tenant-scoped tables are refused. A console process has no user either, so this works only when `customers` reads are public (`isAuthRead: false`); see the stdio note under [Tenant Isolation](#tenant-isolation).
+You develop a frontend in Cursor or Claude Code and want the AI to read real data from your local backend. Add the stdio server (`php artisan sp-api:mcp --tenant=42`, see above) and ask: *"Check the `customers` schema and show me the latest 3 customers."* The AI reads `schema://customers`, then calls `list_customers` with `{"limit": 3, "order": "desc"}`. A console process has no tenant header, so pass `--tenant`; without it tenant-scoped tables are refused. A console process has no user either, so this works only when `customers` reads are public (`isAuthRead: false`); see the stdio note under [Tenant Isolation](#tenant-isolation).
 
 ### Use Case 2: Remote web AI agents (HTTP)
 
@@ -832,7 +832,7 @@ tools/call list_invoices  +  no tenant anywhere  -> refused
 
 > **Deployment note:** because the tenant rides on the request, each company's MCP client configuration must carry that company's tenant context (header or a credential your middleware maps to one). A single shared static token with no tenant binding is **not** sufficient for multi-tenant use.
 
-> **Stdio:** a console process has no request and no user. `php artisan sp-laravel-api:mcp` cannot see a tenant header — pass `--tenant=<id>`; without it, tenant-scoped tables are refused. It cannot authenticate either: only public actions (`isAuthRead: false` / `isAuthWrite: false`) run, and every other data tool answers `-32001 Unauthenticated`. Use the HTTP endpoint with a user token for protected tables.
+> **Stdio:** a console process has no request and no user. `php artisan sp-api:mcp` cannot see a tenant header — pass `--tenant=<id>`; without it, tenant-scoped tables are refused. It cannot authenticate either: only public actions (`isAuthRead: false` / `isAuthWrite: false`) run, and every other data tool answers `-32001 Unauthenticated`. Use the HTTP endpoint with a user token for protected tables.
 
 ## Security & Authentication
 
@@ -880,6 +880,6 @@ SP_API_MCP_ENABLED=false                   # → the route is not registered (40
 ## Developing and Testing
 
 - **Driver matrix**: the MCP suites run on both drivers — `vendor/bin/phpunit --filter Mcp` (legacy) and `SP_MCP_DRIVER=laravel vendor/bin/phpunit --filter Mcp`. A few assertions pin details only the legacy driver produces and skip themselves under `laravel`, with the reason in the skip message.
-- **Stdio**: the stdio tests start `vendor/bin/testbench sp-laravel-api:mcp` in a subprocess, configured by `testbench.yaml` in the package root.
+- **Stdio**: the stdio tests start `vendor/bin/testbench sp-api:mcp` in a subprocess, configured by `testbench.yaml` in the package root.
 - **OAuth**: the OAuth tests use a Passport stand-in. Before relying on it, check once against a real Passport install: with `SP_MCP_DRIVER=laravel`, `SP_MCP_OAUTH=true` and `auth:api`, `GET /.well-known/oauth-protected-resource` returns JSON, `POST /oauth/register` registers a client, and an unauthenticated `POST /api/v1/mcp` answers `401` with a `WWW-Authenticate` header that names the metadata URL.
 - **Content tests**: `McpEndpointContentTest`, `McpEndpointContextTest`, `McpGuidanceReferenceTest`, `McpGuidanceErrorsTest` (checks the error table against real responses), `McpModuleRecipesTest`, `McpFollowTheHintTest` (sends every advertised nested-write hint to the real API), `McpAdvertisedOperatorsTest` (runs every advertised operator) and `McpResponseSizeTest` (the byte budgets).

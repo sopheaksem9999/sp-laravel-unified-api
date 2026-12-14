@@ -15,20 +15,29 @@ use Throwable;
  * from the registered RecordTableType configurations.
  *
  * Usage:
- *   php artisan sp-laravel-api:export-openapi
- *   php artisan sp-laravel-api:export-openapi --output=public/openapi.json
- *   php artisan sp-laravel-api:export-openapi --format=yaml
- *   php artisan sp-laravel-api:export-openapi --output=public/openapi.yaml --format=yaml
+ *   php artisan sp-api:export-openapi
+ *   php artisan sp-api:export-openapi --output=public/openapi.json
+ *   php artisan sp-api:export-openapi --format=yaml
+ *   php artisan sp-api:export-openapi --output=public/openapi.yaml --format=yaml
  */
 class ExportOpenApiCommand extends Command
 {
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'sp-laravel-api:export-openapi
+    protected $signature = 'sp-api:export-openapi
                             {--output= : Output file path (relative to project root). Defaults to the value of sp-laravel-api.openapi.output config key.}
                             {--format=json : Output format: json or yaml}
                             {--pretty : Pretty-print JSON output (ignored for YAML)}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:export-openapi'];
 
     /**
      * The console command description.

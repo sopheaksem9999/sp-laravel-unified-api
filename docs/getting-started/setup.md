@@ -25,13 +25,13 @@ composer require sopheak/sp-laravel-api
 Run the setup command to publish package config and create the record/audit/attachments/webhooks configs and folders:
 
 ```bash
-php artisan sp-laravel-api:setup
+php artisan sp-api:setup
 ```
 
 Overwrite existing generated files:
 
 ```bash
-php artisan sp-laravel-api:setup --force
+php artisan sp-api:setup --force
 ```
 
 This creates (or updates) common paths like:
@@ -65,21 +65,25 @@ php artisan migrate
 
 ## 4) Validate Setup
 
+::: tip Command prefix
+Every command is `sp-api:<name>` (for example `php artisan sp-api:validate`). The old `sp-laravel-api:<name>` names still work as deprecated aliases with identical behaviour and exit codes, so existing schedulers and scripts keep running. Prefer the new names in new code.
+:::
+
 Run the validator to check config files, directories, migrations, routes, function definitions, and optional modules. For every table and global function it warns when the class or method does not exist, an `httpMethod` is invalid, or a `querySchema` / `payloadSchema` / `responseSchema` is malformed:
 
 ```bash
-php artisan sp-laravel-api:validate
+php artisan sp-api:validate
 ```
 
 Try auto-fixing common issues:
 
 ```bash
-php artisan sp-laravel-api:validate --fix
+php artisan sp-api:validate --fix
 ```
 
 ## 5) Laravel Boost & AI Agent Setup (Optional)
 
-`sp-laravel-api` ships first-class AI guidelines (`resources/boost/guidelines/core.blade.php`), an agent skill (`resources/boost/skills/sp-laravel-api-development/SKILL.md`), and a local stdio MCP server (`sp-laravel-api:mcp`).
+`sp-laravel-api` ships first-class AI guidelines (`resources/boost/guidelines/core.blade.php`), an agent skill (`resources/boost/skills/sp-laravel-api-development/SKILL.md`), and a local stdio MCP server (`sp-api:mcp`).
 
 ### Option A: With Laravel Boost (`laravel/boost`)
 
@@ -93,20 +97,20 @@ php artisan boost:install
 2. Merge the `sp-laravel-api` MCP server into `.mcp.json` (preserving `laravel-boost` and any other MCP servers) and validate the setup:
 
 ```bash
-php artisan sp-laravel-api:boost
+php artisan sp-api:boost
 ```
 
-> **Note:** `boost:install` regenerates `.mcp.json` from scratch. Re-run `php artisan sp-laravel-api:boost` whenever `boost:install` regenerates `.mcp.json`, or run `php artisan boost:update` when updating guidelines and skills.
+> **Note:** `boost:install` regenerates `.mcp.json` from scratch. Re-run `php artisan sp-api:boost` whenever `boost:install` regenerates `.mcp.json`, or run `php artisan boost:update` when updating guidelines and skills.
 
 ### Option B: Standalone Agent Setup (Without Laravel Boost)
 
 Install the `sp-laravel-api-development` skill (`.agents/skills/`), rules (`.agents/rules/sp-laravel-api.md`), and `.mcp.json` entry directly:
 
 ```bash
-php artisan sp-laravel-api:agent
+php artisan sp-api:agent
 
 # Overwrite existing skill/rules after upgrading sp-laravel-api:
-php artisan sp-laravel-api:agent --force
+php artisan sp-api:agent --force
 ```
 
 See [MCP Support — Laravel Boost & Agent Setup](/guide/module-mcp#laravel-boost-agent-setup) for full options (`--skill`, `--rules`, `--mcp`).

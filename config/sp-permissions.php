@@ -110,7 +110,7 @@ return [
     | Migrate From Legacy
     |--------------------------------------------------------------------------
     |
-    | When set to true, the sp-laravel-api:migrate-from-legacy command is
+    | When set to true, the sp-api:migrate-from-legacy command is
     | available to migrate data from legacy permission tables (e.g. from
     | spatie/laravel-permission) to the built-in sp_* tables.
     |

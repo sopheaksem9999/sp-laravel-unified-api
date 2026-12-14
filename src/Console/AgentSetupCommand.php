@@ -17,12 +17,21 @@ class AgentSetupCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'sp-laravel-api:agent
+    protected $signature = 'sp-api:agent
                             {--force : Overwrite existing agent files}
                             {--skill : Install agent skill only}
                             {--rules : Install agent rules/guidelines only}
                             {--mcp : Configure MCP entry only}
                             {--all : Install skill, rules, and MCP entry (default)}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:agent', 'sp-laravel-api:agent-init', 'sp-api:agent-init'];
 
     /**
      * The console command description.
@@ -31,12 +40,6 @@ class AgentSetupCommand extends Command
      */
     protected $description = 'Set up AI agent skills, rules, and MCP configuration on demand';
 
-    /**
-     * Command aliases.
-     *
-     * @var array<int, string>
-     */
-    protected $aliases = ['sp-laravel-api:agent-init'];
 
     /**
      * The MCP server entry written into .mcp.json.
@@ -45,7 +48,7 @@ class AgentSetupCommand extends Command
      */
     private const MCP_SERVER_ENTRY = [
         'command' => 'php',
-        'args' => ['artisan', 'sp-laravel-api:mcp'],
+        'args' => ['artisan', 'sp-api:mcp'],
     ];
 
     /**
@@ -84,7 +87,7 @@ class AgentSetupCommand extends Command
 
         $this->newLine();
         $this->info('Running setup validation...');
-        $this->call('sp-laravel-api:validate');
+        $this->call('sp-api:validate');
         $this->newLine();
 
         $this->line('Agent setup complete.');

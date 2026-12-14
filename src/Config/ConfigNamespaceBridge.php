@@ -107,7 +107,7 @@ class ConfigNamespaceBridge
      * `sp-*` file over the canonical namespace with array_replace_recursive,
      * so the new-named file wins every key both files set and the old file is
      * no longer fully in effect — the exact opposite of the "it keeps working"
-     * promise that does hold for a lone old-named file. `sp-laravel-api:setup`
+     * promise that does hold for a lone old-named file. `sp-api:setup`
      * used to produce this state on every run, which is why it is worth
      * distinguishing rather than lumping in with the ordinary notice.
      *

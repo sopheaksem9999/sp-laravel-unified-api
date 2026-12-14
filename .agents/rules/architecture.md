@@ -81,8 +81,8 @@ Two MCP endpoints (Data and Schema) over one transport-free core, selectable bet
 Two Artisan commands turn the OpenAPI spec into ready-to-use API client collections with diff-aware updates.
 
 ### Commands
-- `sp-laravel-api:export-bruno` → `api-client/bruno` (Bruno collection folder with sub-folders for each table)
-- `sp-laravel-api:export-postman` → `api-client/postman/collection.json` (Postman v2.1)
+- `sp-api:export-bruno` → `api-client/bruno` (Bruno collection folder with sub-folders for each table)
+- `sp-api:export-postman` → `api-client/postman/collection.json` (Postman v2.1)
 
 Both commands are thin shells over `AbstractExportCommand` (the only differences are the emitter, default output path, and format name).
 

@@ -92,7 +92,7 @@ final class MutationPolicy implements AuditLogFilterInterface
 
 Alternatively configure `[MutationPolicy::class, 'shouldLog']` for a public static or container-resolved instance method. Class-only policies implement `AuditLogFilterInterface`. Constructor dependencies use the container. Explicitly configuring the interface name also works when the application binds it to an implementation. Binding alone does not enable filtering.
 
-Use class strings or class/method arrays in cached config, never closures or instances. Run `php artisan sp-laravel-api:validate` to check class/method configuration without invoking the policy. After deployment, rebuild cached config and reload long-running workers through the application's normal procedure.
+Use class strings or class/method arrays in cached config, never closures or instances. Run `php artisan sp-api:validate` to check class/method configuration without invoking the policy. After deployment, rebuild cached config and reload long-running workers through the application's normal procedure.
 
 ### Decisions and failure behavior
 
@@ -159,7 +159,7 @@ The package includes a command to clean up old audit logs. You can configure it 
 
 Run the cleanup command:
 ```bash
-php artisan sp-laravel-api:clean-audit-logs
+php artisan sp-api:clean-audit-logs
 ```
 When archiving is enabled, this command will chunk the old logs, serialize them to a JSONL file on the configured storage disk, and then safely delete them from the database.
 

@@ -6,11 +6,20 @@ namespace Sopheak\Core\Console;
 
 class MakeMcpToolCommand extends MakeMcpClassCommand
 {
-    protected $signature = 'sp-laravel-api:make-mcp-tool
+    protected $signature = 'sp-api:make-mcp-tool
                             {name : Tool name (e.g. find_invoices); the class is FindInvoicesTool}
                             {--write : The tool changes data (needs the write scope, hidden in read-only mode)}
                             {--resource= : Permission resource the user needs (e.g. invoices); omit when the tool checks itself}
                             {--force : Overwrite the class if it exists}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:make-mcp-tool'];
 
     protected $description = 'Create a custom MCP tool class under app/Mcp.';
 

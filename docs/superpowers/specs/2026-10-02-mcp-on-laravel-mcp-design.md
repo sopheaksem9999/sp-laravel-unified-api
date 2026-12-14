@@ -312,7 +312,7 @@ routes (routes/api.php, the `mcp` exclusion).
 | Data, JSON-RPC `POST /{api}/mcp/message` | Served (today) | **Served by `DataServer`** at the same path, so existing clients keep working. Deprecated in the docs in favour of the path above |
 | `GET /{api}/mcp/sse` | **Replaced:** `405 Allow: POST` | `405 Allow: POST` |
 | Schema `POST /{api}/mcp/schema` | Served (today) | **Served by `SchemaServer`** at the same path, with `VerifySchemaMcpToken` and `throttle:api-reads` |
-| stdio | `php artisan sp-laravel-api:mcp [--tenant=]` | Same command. It binds `--tenant` onto the console request (unchanged), then starts `DataServer` over `laravel/mcp`'s stdio transport. `Mcp::local('sp-laravel-api', DataServer::class)` is also registered, for `mcp:start` / `mcp:inspector` |
+| stdio | `php artisan sp-api:mcp [--tenant=]` | Same command. It binds `--tenant` onto the console request (unchanged), then starts `DataServer` over `laravel/mcp`'s stdio transport. `Mcp::local('sp-laravel-api', DataServer::class)` is also registered, for `mcp:start` / `mcp:inspector` |
 
 `record.mcp.route_prefix` has never moved a route: routes/api.php hard-codes
 `mcp`, and only `McpHttpController` (the SSE endpoint URL) and
@@ -563,7 +563,7 @@ Paths below use the default `api/v1` prefix.
 | `POST /api/v1/mcp` | — (405, reserved segment) | — | **New** Streamable HTTP endpoint |
 | `GET /api/v1/mcp/sse` | Hangs and advertises a URL that 404s (`/mcp/message`, missing `/api/v1`); never worked | `405 Allow: POST` | `405 Allow: POST` |
 | `GET /api/v1/mcp/schema` or `/message` | 405 | 405 | 405 |
-| `php artisan sp-laravel-api:mcp --tenant=` | stdio | **Unchanged** | Same command and options |
+| `php artisan sp-api:mcp --tenant=` | stdio | **Unchanged** | Same command and options |
 
 No client has to change its URL, headers or token on either driver. The only
 change on an existing URL is the SSE endpoint, which had no working client.

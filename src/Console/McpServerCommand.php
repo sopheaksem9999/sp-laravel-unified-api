@@ -17,8 +17,17 @@ class McpServerCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'sp-laravel-api:mcp
+    protected $signature = 'sp-api:mcp
                             {--tenant= : Tenant id to scope every data tool call to. Required for tenant-scoped tables, which a console process cannot resolve from a request.}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:mcp'];
 
     /**
      * The console command description.

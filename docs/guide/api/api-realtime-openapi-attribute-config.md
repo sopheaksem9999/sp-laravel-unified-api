@@ -208,7 +208,7 @@ not supported, so `config:cache` remains safe.
 Export the package-generated OpenAPI 3.0 schema to a local file.
 
 ```bash
-php artisan sp-laravel-api:export-openapi
+php artisan sp-api:export-openapi
 ```
 
 #### Options
@@ -223,16 +223,16 @@ php artisan sp-laravel-api:export-openapi
 
 ```bash
 # Export as JSON
-php artisan sp-laravel-api:export-openapi
+php artisan sp-api:export-openapi
 
 # Export as pretty-printed JSON
-php artisan sp-laravel-api:export-openapi --pretty
+php artisan sp-api:export-openapi --pretty
 
 # Export as YAML to a custom path
-php artisan sp-laravel-api:export-openapi --format=yaml --output=docs/openapi.yaml
+php artisan sp-api:export-openapi --format=yaml --output=docs/openapi.yaml
 
 # JSON to a specific path
-php artisan sp-laravel-api:export-openapi --output=public/api-schema.json --pretty
+php artisan sp-api:export-openapi --output=public/api-schema.json --pretty
 ```
 
 The default output path is configurable via `config/sp-laravel-api.php`:
@@ -442,13 +442,13 @@ All parameters from `RecordTableType` are available as named arguments on `#[Rec
 
 ```bash
 # All tables (file-based + attribute-discovered)
-php artisan sp-laravel-api:list-tables
+php artisan sp-api:list-tables
 
 # Only file-based tables
-php artisan sp-laravel-api:list-tables --source=file
+php artisan sp-api:list-tables --source=file
 
 # Only attribute-discovered tables
-php artisan sp-laravel-api:list-tables --source=attributes
+php artisan sp-api:list-tables --source=attributes
 ```
 
 Output columns: `Key`, `Table`, `PMS Name`, `Auth R/W`, `Soft Del`, `Tenant`, `Source`, `Note` (where `Note` shows `⚠ overridden by file` for attribute tables that are shadowed by a file-based entry).

@@ -73,7 +73,7 @@ The enabled-by-default core provides enterprise SaaS applications with a unified
 
 2. Publish package configuration and migrations:
    ```bash
-   php artisan sp-laravel-api:setup
+   php artisan sp-api:setup
    ```
 
 3. Run the database migrations:
@@ -83,7 +83,7 @@ The enabled-by-default core provides enterprise SaaS applications with a unified
 
 4. Validate the installation configuration:
    ```bash
-   php artisan sp-laravel-api:validate
+   php artisan sp-api:validate
    ```
 
 ---
@@ -209,13 +209,15 @@ The package provides Artisan commands for developer workflows:
 
 | Command | Description |
 |---|---|
-| `php artisan sp-laravel-api:setup` | Publish package configuration and database migrations |
-| `php artisan sp-laravel-api:record {name}` | Scaffold a new table configuration schema |
-| `php artisan sp-laravel-api:validate` | Validate all active table definitions and relationships |
-| `php artisan sp-laravel-api:export-openapi` | Export full OpenAPI 3.0 specification file |
-| `php artisan sp-laravel-api:export-bruno` | Export Bruno (`.bru`) API client collection |
-| `php artisan sp-laravel-api:export-postman` | Export Postman API client collection |
-| `php artisan sp-laravel-api:agent` | Scaffold AI agent skills, rules, and MCP configuration |
+| `php artisan sp-api:setup` | Publish package configuration and database migrations |
+| `php artisan sp-api:record {name}` | Scaffold a new table configuration schema |
+| `php artisan sp-api:validate` | Validate all active table definitions and relationships |
+| `php artisan sp-api:export-openapi` | Export full OpenAPI 3.0 specification file |
+| `php artisan sp-api:export-bruno` | Export Bruno (`.bru`) API client collection |
+| `php artisan sp-api:export-postman` | Export Postman API client collection |
+| `php artisan sp-api:agent` | Scaffold AI agent skills, rules, and MCP configuration |
+
+Commands use the `sp-api:` prefix. The old `sp-laravel-api:<name>` names are deprecated aliases that behave identically, so existing schedulers and scripts keep working.
 
 ---
 

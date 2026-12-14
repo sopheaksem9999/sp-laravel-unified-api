@@ -53,7 +53,7 @@ Writes are approved by a person unless the developer opts out.
   `RecordFunctionType` parameters). Fixing the guide is tracked separately
   (§4).
 - **The alternative, routing through MCP:** `laravel/ai` can load an MCP
-  server's tools (`Client::local('php', ['artisan', 'sp-laravel-api:mcp'])->tools()`).
+  server's tools (`Client::local('php', ['artisan', 'sp-api:mcp'])->tools()`).
   For an agent inside the same app that is the wrong tool:
   - it starts a second PHP process;
   - it loses the current request's user and tenant, so the stdio command

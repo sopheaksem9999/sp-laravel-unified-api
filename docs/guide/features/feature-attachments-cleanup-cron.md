@@ -16,7 +16,7 @@ keywords:
 
 ## Command
 
-- `php artisan sp-laravel-api:clean-temp-attachments`
+- `php artisan sp-api:clean-temp-attachments`
 
 ## Cleanup Logic
 
@@ -30,7 +30,7 @@ The command targets only `temp_private` and `temp_public`:
 ```php
 protected function schedule(Schedule $schedule)
 {
-    $schedule->command('sp-laravel-api:clean-temp-attachments')->daily();
+    $schedule->command('sp-api:clean-temp-attachments')->daily();
 }
 ```
 

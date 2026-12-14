@@ -13,15 +13,17 @@ use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 class GenerateRecordTablesFromDatabaseCommand extends Command
 {
-    protected $signature = 'sp-laravel-api:generate-all-configs';
+    protected $signature = 'sp-api:generate-all-configs';
 
     /**
-     * The other name of the command. Declared here, not as `name|alias` in the signature: Laravel up to at
-     * least 12.74 (Symfony Console 7.2) would register the whole string as one unusable command name.
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
      *
      * @var list<string>
      */
-    protected $aliases = ['sp-laravel-api:generate-record-tables-from-db'];
+    protected $aliases = ['sp-laravel-api:generate-all-configs', 'sp-laravel-api:generate-record-tables-from-db', 'sp-api:generate-record-tables-from-db', 'sp-api:generate-tables'];
+
 
     protected $description = 'Create RecordTableType config files for all database tables.';
 
@@ -132,8 +134,8 @@ class GenerateRecordTablesFromDatabaseCommand extends Command
 
         if ($created > 0) {
             $this->newLine();
-            $this->info('Running sp-laravel-api:sync-record-columns --force to populate columns for generated configs...');
-            $this->call('sp-laravel-api:sync-record-columns', ['--force' => true]);
+            $this->info('Running sp-api:sync-record-columns --force to populate columns for generated configs...');
+            $this->call('sp-api:sync-record-columns', ['--force' => true]);
         }
 
         return self::SUCCESS;

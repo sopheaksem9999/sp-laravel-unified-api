@@ -108,18 +108,18 @@ When adding or changing a table, follow this order and never skip validation:
    then `php artisan migrate`. NEVER run `migrate:fresh`, `migrate:refresh`,
    `migrate:fresh --seed`, or any DROP/TRUNCATE — they wipe the shared database.
    Ask for explicit approval if a destructive reset is genuinely needed.
-2. Generate the config: `php artisan sp-laravel-api:make-record-table {table}`
-   (alias `sp-laravel-api:record {table}`; `sp-laravel-api:generate-all-configs`
+2. Generate the config: `php artisan sp-api:make-record-table {table}`
+   (alias `sp-api:record {table}`; `sp-api:generate-all-configs`
    for all tables at once).
-3. Sync columns from the DB: `php artisan sp-laravel-api:sync-record-columns`.
+3. Sync columns from the DB: `php artisan sp-api:sync-record-columns`.
    It writes `RecordColumnType` columns with standard `RecordColumnTypeEnum` types
    and generates enum classes in `app/Enums/Records/` (never overwriting them).
    Re-check afterwards — it rewrites config files and can drop hand-written
    `permissions` / `triggers` / `relationships` / `columnWriteDisabled` args.
 4. Configure permissions, relationships, casting, audit flags, trigger hooks, and
    validators in the config (class callables / attributes, never closures).
-5. Validate: `php artisan sp-laravel-api:validate`, and
-   `php artisan sp-laravel-api:list-tables` to confirm registration.
+5. Validate: `php artisan sp-api:validate`, and
+   `php artisan sp-api:list-tables` to confirm registration.
 6. Config cache: after config changes run `php artisan config:clear`. Do NOT run
    `config:cache` in local/dev — it ignores phpunit env overrides (e.g. sqlite
    `:memory:`) and makes `php artisan test` hit the real database. Cache only for
@@ -153,5 +153,5 @@ rewrite them.
 Return: (1) the files you ADDED or UPDATED (a diff-style summary, not a full
 rebuild), (2) the sp-laravel-api conventions you encoded into the project's
 `.agents/` docs, and (3) the tables/endpoints you validated via
-`sp-laravel-api:validate` / the schema MCP.
+`sp-api:validate` / the schema MCP.
 ```

@@ -27,7 +27,7 @@ Add two Artisan commands that export the package's existing OpenAPI 3 spec to re
 
 **In scope**
 
-- Two new commands: `sp-laravel-api:export-bruno` and `sp-laravel-api:export-postman`
+- Two new commands: `sp-api:export-bruno` and `sp-api:export-postman`
 - A new shared `ApiClientExportService` that handles the spec → collection transform
 - Two new emitters: `BrunoEmitter` (v3 JSON) and `PostmanEmitter` (v2.1 JSON)
 - A new DTO: `ExportResult`
@@ -44,18 +44,18 @@ Add two Artisan commands that export the package's existing OpenAPI 3 spec to re
 
 ## 3. Commands
 
-### 3.1 `sp-laravel-api:export-bruno`
+### 3.1 `sp-api:export-bruno`
 
 ```bash
-php artisan sp-laravel-api:export-bruno
-php artisan sp-laravel-api:export-bruno --output=tests/bruno
-php artisan sp-laravel-api:export-bruno --regen=users
-php artisan sp-laravel-api:export-bruno --regen=users,orders
-php artisan sp-laravel-api:export-bruno --regen=all
-php artisan sp-laravel-api:export-bruno --dry-run
+php artisan sp-api:export-bruno
+php artisan sp-api:export-bruno --output=tests/bruno
+php artisan sp-api:export-bruno --regen=users
+php artisan sp-api:export-bruno --regen=users,orders
+php artisan sp-api:export-bruno --regen=all
+php artisan sp-api:export-bruno --dry-run
 ```
 
-### 3.2 `sp-laravel-api:export-postman`
+### 3.2 `sp-api:export-postman`
 
 Same flag set; default output is `api-client/postman/collection.json`.
 
@@ -304,7 +304,7 @@ A request is identified by the value of OpenAPI `summary` (with `operationId` fa
 ## 13. Console output (final)
 
 ```
-$ php artisan sp-laravel-api:export-bruno
+$ php artisan sp-api:export-bruno
 
 OpenAPI spec loaded: 42 paths, 8 tags
 Collection: api-clients/bruno/collection.bru

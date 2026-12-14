@@ -37,22 +37,22 @@ For client application development (mobile, web, frontend), official client SDKs
 
 ```bash
 # Export to Bruno (writes api-client/bruno/ folder with subfolders for each table)
-php artisan sp-laravel-api:export-bruno
+php artisan sp-api:export-bruno
 
 # Export to Postman (writes api-client/postman/collection.json)
-php artisan sp-laravel-api:export-postman
+php artisan sp-api:export-postman
 
 # Preview the diff without writing
-php artisan sp-laravel-api:export-bruno --dry-run
+php artisan sp-api:export-bruno --dry-run
 
 # Regenerate only the `users` and `orders` folders
-php artisan sp-laravel-api:export-bruno --regen=users,orders
+php artisan sp-api:export-bruno --regen=users,orders
 
 # Regenerate the entire collection
-php artisan sp-laravel-api:export-bruno --regen=all
+php artisan sp-api:export-bruno --regen=all
 
 # Explicitly refresh every generated request and collection support file
-php artisan sp-laravel-api:export-bruno --force
+php artisan sp-api:export-bruno --force
 ```
 
 The first run creates the collection with every endpoint in the spec. Subsequent runs add only what's new and skip requests that already exist (and weren't requested for regeneration).
@@ -61,8 +61,8 @@ The first run creates the collection with every endpoint in the spec. Subsequent
 
 | Command | Default output | Format |
 |---|---|---|
-| `sp-laravel-api:export-bruno`   | `api-client/bruno`                   | Bruno collection folder (with sub-folders per table and `.bru` files) |
-| `sp-laravel-api:export-postman` | `api-client/postman/collection.json`  | Postman v2.1 |
+| `sp-api:export-bruno`   | `api-client/bruno`                   | Bruno collection folder (with sub-folders per table and `.bru` files) |
+| `sp-api:export-postman` | `api-client/postman/collection.json`  | Postman v2.1 |
 
 ## Flags
 
@@ -168,10 +168,10 @@ In Bruno, the disabled `select` param keeps the field visible in the UI but prev
 
 ```bash
 # First-time export of the full collection
-php artisan sp-laravel-api:export-bruno
+php artisan sp-api:export-bruno
 
 # A new table was added — just add it, leave the rest alone
-php artisan sp-laravel-api:export-bruno
+php artisan sp-api:export-bruno
 # Output:
 #   + Added       (3)  List Orders, Create Orders, Get Orders by ID
 #   ~ Regenerated (0)
@@ -179,19 +179,19 @@ php artisan sp-laravel-api:export-bruno
 #   ? Suggestions (0)
 
 # You hand-edited a request and want to refresh it from the spec
-php artisan sp-laravel-api:export-bruno --regen=users
+php artisan sp-api:export-bruno --regen=users
 
 # Replace every current generated request and generated support file
-php artisan sp-laravel-api:export-bruno --force
+php artisan sp-api:export-bruno --force
 
 # Catch a typo in a regen value before it runs
-php artisan sp-laravel-api:export-bruno --regen=usr
+php artisan sp-api:export-bruno --regen=usr
 # Output: Invalid --regen value(s): usr
 #         Available tables: users, orders
 # Exit code: 2
 
 # See the diff without touching disk
-php artisan sp-laravel-api:export-bruno --dry-run
+php artisan sp-api:export-bruno --dry-run
 ```
 
 The export pipeline is shared:

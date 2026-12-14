@@ -6,9 +6,18 @@ namespace Sopheak\Core\Console;
 
 class MakeMcpPromptCommand extends MakeMcpClassCommand
 {
-    protected $signature = 'sp-laravel-api:make-mcp-prompt
+    protected $signature = 'sp-api:make-mcp-prompt
                             {name : Prompt name (e.g. summarize_invoice); the class is SummarizeInvoicePrompt}
                             {--force : Overwrite the class if it exists}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:make-mcp-prompt'];
 
     protected $description = 'Create a custom MCP prompt class under app/Mcp.';
 

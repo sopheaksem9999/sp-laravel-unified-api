@@ -25,8 +25,17 @@ class ValidateSetupCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'sp-laravel-api:validate
+    protected $signature = 'sp-api:validate
                             {--fix : Attempt to fix common issues automatically}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:validate'];
 
     /**
      * The console command description.
@@ -123,7 +132,7 @@ class ValidateSetupCommand extends Command
 
                 if ($this->option('fix')) {
                     $this->info(sprintf('🔧 Attempting to publish %s...', $file));
-                    $this->call('sp-laravel-api:setup');
+                    $this->call('sp-api:setup');
                 }
 
                 continue;
@@ -164,7 +173,7 @@ class ValidateSetupCommand extends Command
             $this->addResult('❌', 'Missing table config directory: ' . str_replace(base_path() . '/', '', $tablesPath), 'error');
             if ($this->option('fix')) {
                 $this->info('🔧 Attempting to create missing record directories...');
-                $this->call('sp-laravel-api:setup', ['--force' => false]);
+                $this->call('sp-api:setup', ['--force' => false]);
             }
         }
 
@@ -186,10 +195,10 @@ class ValidateSetupCommand extends Command
                 static fn (string $name): string => 'config/' . $name,
                 $globalFunctionNames
             )), 'warning');
-            $this->addResult('ℹ️', 'Create config/' . end($globalFunctionNames) . '/*.php files or run: php artisan sp-laravel-api:setup', 'info');
+            $this->addResult('ℹ️', 'Create config/' . end($globalFunctionNames) . '/*.php files or run: php artisan sp-api:setup', 'info');
             if ($this->option('fix')) {
                 $this->info('🔧 Attempting to create missing global function directory...');
-                $this->call('sp-laravel-api:setup', ['--force' => false]);
+                $this->call('sp-api:setup', ['--force' => false]);
             }
         }
     }
@@ -413,7 +422,7 @@ class ValidateSetupCommand extends Command
                 return;
             }
 
-            $this->addResult('ℹ️', 'Declare the columns you want queryable, or run: php artisan sp-laravel-api:sync-record-columns', 'info');
+            $this->addResult('ℹ️', 'Declare the columns you want queryable, or run: php artisan sp-api:sync-record-columns', 'info');
         } catch (Exception $exception) {
             $this->addResult('⚠️', 'Column drift check failed: ' . $exception->getMessage(), 'warning');
         }
@@ -515,7 +524,7 @@ class ValidateSetupCommand extends Command
                 $this->addResult('ℹ️', 'Found legacy permission tables (' . implode(', ', $existingLegacy) . ')', 'info');
 
                 if (config('permissions.enabled', false)) {
-                    $this->addResult('ℹ️', 'Run: php artisan sp-laravel-api:migrate-from-legacy to migrate data', 'info');
+                    $this->addResult('ℹ️', 'Run: php artisan sp-api:migrate-from-legacy to migrate data', 'info');
                 }
             }
         } catch (Exception $exception) {
@@ -667,7 +676,7 @@ class ValidateSetupCommand extends Command
             }
         } else {
             $this->addResult('⚠️', 'MCP configuration is missing from config/sp-record.php', 'warning');
-            $this->addResult('ℹ️', 'Add the mcp configuration array or run: php artisan sp-laravel-api:setup', 'info');
+            $this->addResult('ℹ️', 'Add the mcp configuration array or run: php artisan sp-api:setup', 'info');
         }
     }
 
@@ -682,11 +691,11 @@ class ValidateSetupCommand extends Command
 
         if (!File::exists($providerPath)) {
             $this->addResult('❌', 'Missing AppServiceProvider: app/Providers/AppServiceProvider.php', 'error');
-            $this->addResult('ℹ️', 'Define RateLimiter rules for api-reads/api-writes/api-functions or run: php artisan sp-laravel-api:setup', 'info');
+            $this->addResult('ℹ️', 'Define RateLimiter rules for api-reads/api-writes/api-functions or run: php artisan sp-api:setup', 'info');
 
             if ($this->option('fix')) {
                 $this->info('🔧 Attempting to create/update AppServiceProvider rate limiters...');
-                $this->call('sp-laravel-api:setup', ['--force' => false]);
+                $this->call('sp-api:setup', ['--force' => false]);
             }
 
             return;
@@ -708,11 +717,11 @@ class ValidateSetupCommand extends Command
         }
 
         $this->addResult('❌', 'Missing rate limiter(s): ' . implode(', ', $missing), 'error');
-        $this->addResult('ℹ️', 'Add RateLimiter::for(...) rules in AppServiceProvider boot() or run: php artisan sp-laravel-api:setup', 'info');
+        $this->addResult('ℹ️', 'Add RateLimiter::for(...) rules in AppServiceProvider boot() or run: php artisan sp-api:setup', 'info');
 
         if ($this->option('fix')) {
             $this->info('🔧 Attempting to add missing rate limiters...');
-            $this->call('sp-laravel-api:setup', ['--force' => false]);
+            $this->call('sp-api:setup', ['--force' => false]);
         }
     }
 
@@ -806,7 +815,7 @@ class ValidateSetupCommand extends Command
     /**
      * On PostgreSQL, report tenant tables left without row-level security.
      *
-     * RLS is opt-in, so an install that never ran `sp-laravel-api:enable-pgsql-rls`
+     * RLS is opt-in, so an install that never ran `sp-api:enable-pgsql-rls`
      * is not an error. Only a partial setup is: some tenant tables covered and
      * others not, typically a table added after the command was last run.
      */
@@ -844,7 +853,7 @@ class ValidateSetupCommand extends Command
         $uncovered = TenantRlsInspector::uncovered($tenantTables, $covered);
 
         foreach ($uncovered as $table) {
-            $this->addResult('❌', sprintf("Tenant table '%s' has no active row-level security (the tenant_isolation policy is missing or RLS is switched off). Run: php artisan sp-laravel-api:enable-pgsql-rls --table=%s", $table, $table), 'error');
+            $this->addResult('❌', sprintf("Tenant table '%s' has no active row-level security (the tenant_isolation policy is missing or RLS is switched off). Run: php artisan sp-api:enable-pgsql-rls --table=%s", $table, $table), 'error');
         }
 
         if ([] === $uncovered) {

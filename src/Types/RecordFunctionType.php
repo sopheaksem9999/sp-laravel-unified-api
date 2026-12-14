@@ -176,7 +176,7 @@ class RecordFunctionType
     /**
      * Problems in a querySchema / payloadSchema / responseSchema, as messages.
      * Not enforced by the constructor so existing configs keep loading;
-     * `sp-laravel-api:validate` reports them as warnings.
+     * `sp-api:validate` reports them as warnings.
      *
      * @param array<string, mixed>|null $schema
      * @return list<string>

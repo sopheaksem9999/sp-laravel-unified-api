@@ -120,7 +120,7 @@ Then apply it via `record.middleware_map` on desired route groups/tables. For th
 The MCP data tools and the AI SDK record tools use the same resolution priority, but never take the tenant from tool arguments:
 
 - HTTP MCP: from the MCP request, in the priority above. `record.middleware_map` does not run on the MCP routes — put your tenant middleware in `record.mcp.middleware`.
-- stdio (`php artisan sp-laravel-api:mcp`): `--tenant=<id>`.
+- stdio (`php artisan sp-api:mcp`): `--tenant=<id>`.
 - AI SDK tools: the current request, or `RecordTools::…->forTenant($tenantId)` for queued/background agents.
 
 A `tenantId` tool argument is only an assertion: it must equal the resolved tenant, or the call is refused (`-32001`).

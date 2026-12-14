@@ -10,13 +10,13 @@ use Sopheak\Core\Services\RecordConfigService;
 
 /**
  * Finds the tenant-scoped tables and tells which of them PostgreSQL row-level
- * security already covers. Shared by `sp-laravel-api:enable-pgsql-rls` (which
- * creates the policies) and `sp-laravel-api:validate` (which reports gaps), so
+ * security already covers. Shared by `sp-api:enable-pgsql-rls` (which
+ * creates the policies) and `sp-api:validate` (which reports gaps), so
  * both read one list of tenant tables.
  */
 class TenantRlsInspector
 {
-    /** The policy name `sp-laravel-api:enable-pgsql-rls` creates. */
+    /** The policy name `sp-api:enable-pgsql-rls` creates. */
     public const POLICY_NAME = 'tenant_isolation';
 
     public function isPostgres(): bool

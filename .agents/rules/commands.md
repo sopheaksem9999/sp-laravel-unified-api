@@ -58,11 +58,11 @@ composer docs:validate           # php bin/validate-docs.php
 ```
 
 ## Artisan Commands (in `src/Console/`, 16 total)
-- `php artisan sp-laravel-api:setup` — publish configs + migrations
-- `php artisan sp-laravel-api:agent` — set up AI agent skill, rules, and MCP
-- `php artisan sp-laravel-api:record {name}` — scaffold a table config
-- `php artisan sp-laravel-api:validate` — validate current config
-- `php artisan sp-laravel-api:export-openapi` — generate OpenAPI spec
-- `php artisan sp-laravel-api:export-bruno` / `sp-laravel-api:export-postman` — API client collections
+- `php artisan sp-api:setup` — publish configs + migrations
+- `php artisan sp-api:agent` — set up AI agent skill, rules, and MCP
+- `php artisan sp-api:record {name}` — scaffold a table config
+- `php artisan sp-api:validate` — validate current config
+- `php artisan sp-api:export-openapi` — generate OpenAPI spec
+- `php artisan sp-api:export-bruno` / `sp-api:export-postman` — API client collections
 
 > Note: there is no `composer serve` or `composer build` script. Test within a Laravel app that consumes this package.

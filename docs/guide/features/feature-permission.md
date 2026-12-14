@@ -300,7 +300,7 @@ Five tables are created by the migration `2026_05_13_000000_create_sp_permission
 ## Validating Setup
 
 ```bash
-php artisan sp-laravel-api:validate
+php artisan sp-api:validate
 ```
 
 The validation command checks for:

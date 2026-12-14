@@ -82,7 +82,7 @@ Run: `vendor/bin/phpunit tests/Feature/ApiClientExportServiceTest.php --filter=r
 ```php
 file_put_contents($this->outputPath . '/Users/List Users.bru', $editedRequest);
 
-$this->artisan('sp-laravel-api:export-bruno', ['--output' => $this->outputPath])
+$this->artisan('sp-api:export-bruno', ['--output' => $this->outputPath])
     ->assertExitCode(0);
 
 $this->assertSame($editedRequest, file_get_contents($this->outputPath . '/Users/List Users.bru'));

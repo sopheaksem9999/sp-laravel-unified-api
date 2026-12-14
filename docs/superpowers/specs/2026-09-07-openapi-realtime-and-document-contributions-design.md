@@ -385,7 +385,7 @@ path or contributor class, the invalid key, and the violated rule. Generation
 is atomic: a failed contribution produces no partially merged document.
 
 - The runtime OpenAPI endpoints use their existing error response behavior.
-- `sp-laravel-api:export-openapi` reports the exception and exits with failure
+- `sp-api:export-openapi` reports the exception and exits with failure
   without writing an output file.
 - Bruno and Postman exporters receive the same failure because they already
   consume `OpenApiService::generateInternal()`.

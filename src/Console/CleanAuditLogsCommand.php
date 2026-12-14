@@ -15,11 +15,20 @@ class CleanAuditLogsCommand extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'sp-laravel-api:clean-audit-logs 
+    protected $signature = 'sp-api:clean-audit-logs 
                             {--dry-run : Show what would be deleted without actually deleting}
                             {--force : Force deletion without confirmation}
                             {--days= : Override retention days from config}
                             {--batch-size=1000 : Number of records to delete per batch}';
+
+    /**
+     * The deprecated old-prefix names stay registered as aliases (SPAPI-145). Declared here, not as
+     * `name|alias` in the signature: Laravel up to at least 12.74 (Symfony Console 7.2) would register the whole
+     * string as one unusable command name.
+     *
+     * @var list<string>
+     */
+    protected $aliases = ['sp-laravel-api:clean-audit-logs'];
 
     /**
      * The console command description.
