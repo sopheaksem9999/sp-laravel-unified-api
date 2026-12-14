@@ -96,7 +96,10 @@ use Sopheak\Core\Types\RecordTableType;
 
 return [
     'enabled' => env('SP_LARAVEL_API_WEBHOOKS_ENABLED', true),
-    
+
+    // Days to keep sp_webhook_deliveries rows; used by sp-api:clean-webhook-deliveries. null = no retention.
+    'retention_days' => env('SP_LARAVEL_API_WEBHOOKS_RETENTION_DAYS'),
+
     'tables' => [
         'sp_webhook_endpoints' => new RecordTableType(
             table: 'sp_webhook_endpoints',
@@ -124,4 +127,27 @@ return [
         ),
     ],
 ];
+```
+
+## 5. Cleaning old deliveries
+
+`sp_webhook_deliveries` grows with every delivery. Delete old rows with:
+
+```bash
+php artisan sp-api:clean-webhook-deliveries --dry-run   # count only
+php artisan sp-api:clean-webhook-deliveries --force     # no prompt
+php artisan sp-api:clean-webhook-deliveries --days=30 --batch-size=500
+```
+
+(`sp-laravel-api:clean-webhook-deliveries` still works as a deprecated alias.)
+
+- Rows whose `created_at` is older than `--days`, or `webhooks.retention_days` (`SP_LARAVEL_API_WEBHOOKS_RETENTION_DAYS`), are deleted in batches of `--batch-size` (1 to 100000, default 1000), by primary key.
+- The command refuses to run (exit 1) when the webhooks module is off. With no retention configured and no `--days`, it fails: nothing is deleted by default. `--days` must be a whole number greater than 0.
+- It asks for confirmation; a non-interactive run (no TTY, `--no-interaction`) must pass `--force` or `--dry-run`.
+- It deletes across all tenants, like `sp-api:clean-audit-logs`.
+
+Scheduling:
+
+```php
+$schedule->command('sp-api:clean-webhook-deliveries --force')->daily();
 ```

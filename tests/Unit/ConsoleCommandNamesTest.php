@@ -79,7 +79,7 @@ class ConsoleCommandNamesTest extends TestCase
     {
         $names = [
             'setup', 'validate', 'list-tables', 'export-openapi', 'export-bruno', 'export-postman',
-            'enable-pgsql-rls', 'cache:status', 'clean-audit-logs', 'clean-temp-attachments',
+            'enable-pgsql-rls', 'cache:status', 'clean-audit-logs', 'clean-webhook-deliveries', 'clean-temp-attachments',
             'sync-record-columns', 'record', 'make-record-table',
             'generate-record-tables-from-db', 'generate-all-configs', 'make-mcp-tool',
             'make-mcp-resource', 'make-mcp-prompt', 'mcp', 'boost', 'agent', 'agent-init',

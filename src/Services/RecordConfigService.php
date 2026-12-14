@@ -566,6 +566,16 @@ class RecordConfigService
         return (string) config('audit.queue_name', 'default');
     }
 
+    /**
+     * Days after which `sp-api:clean-webhook-deliveries` deletes deliveries; null when none is configured.
+     */
+    public static function webhookRetentionDays(): ?int
+    {
+        $value = config('webhooks.retention_days');
+
+        return null === $value || '' === $value ? null : (int) $value;
+    }
+
     public static function auditRetentionDays(): ?int
     {
         $value = config('audit.retention_days', 365);

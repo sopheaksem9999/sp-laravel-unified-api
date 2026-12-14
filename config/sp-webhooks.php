@@ -16,11 +16,14 @@ return [
     | - enabled: Enable or disable the webhook module (default: false)
     | - queue_name: The queue connection/name to dispatch webhook jobs to (default: 'default')
     | - max_payload_bytes: Maximum JSON payload size for signing (default: 1MB)
+    | - retention_days: Age in days after which `sp-api:clean-webhook-deliveries` deletes delivery rows
+    |   (default: null = no retention; the command then needs --days)
     |
     */
     'enabled' => env('SP_LARAVEL_API_WEBHOOKS_ENABLED', false),
     'queue_name' => env('SP_LARAVEL_API_WEBHOOKS_QUEUE', 'default'),
     'max_payload_bytes' => env('SP_LARAVEL_API_WEBHOOKS_MAX_PAYLOAD', 1048576),
+    'retention_days' => env('SP_LARAVEL_API_WEBHOOKS_RETENTION_DAYS'),
 
     /*
     |--------------------------------------------------------------------------

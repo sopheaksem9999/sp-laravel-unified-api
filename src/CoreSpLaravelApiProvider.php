@@ -16,6 +16,7 @@ use Sopheak\Core\Http\Middleware\SetPostgresTenantContext;
 use Throwable;
 use Sopheak\Core\Console\CacheStatusCommand;
 use Sopheak\Core\Console\CleanTempAttachmentsCommand;
+use Sopheak\Core\Console\CleanWebhookDeliveriesCommand;
 use Sopheak\Core\Console\ExportBrunoCommand;
 use Sopheak\Core\Console\ExportPostmanCommand;
 use Illuminate\Database\Query\Builder;
@@ -215,6 +216,7 @@ class CoreSpLaravelApiProvider extends ServiceProvider
                 ValidateSetupCommand::class,
                 SyncRecordColumnsCommand::class,
                 CleanAuditLogsCommand::class,
+                CleanWebhookDeliveriesCommand::class,
                 MakeRecordTableCommand::class,
                 MakeMcpToolCommand::class,
                 MakeMcpResourceCommand::class,

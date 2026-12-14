@@ -57,12 +57,13 @@ composer quality                 # format-check -> lint -> rector:check -> analy
 composer docs:validate           # php bin/validate-docs.php
 ```
 
-## Artisan Commands (in `src/Console/`, 16 total)
+## Artisan Commands (in `src/Console/`)
 - `php artisan sp-api:setup` — publish configs + migrations
 - `php artisan sp-api:agent` — set up AI agent skill, rules, and MCP
 - `php artisan sp-api:record {name}` — scaffold a table config
 - `php artisan sp-api:validate` — validate current config
 - `php artisan sp-api:export-openapi` — generate OpenAPI spec
+- `php artisan sp-api:clean-audit-logs` / `sp-api:clean-webhook-deliveries` / `sp-api:clean-temp-attachments` — retention cleanups (`--dry-run`, `--force`)
 - `php artisan sp-api:export-bruno` / `sp-api:export-postman` — API client collections
 
 > Note: there is no `composer serve` or `composer build` script. Test within a Laravel app that consumes this package.
