@@ -3,7 +3,7 @@ title: "Temp Attachment Cleanup Cron "
 description: "Feature guide for scheduled cleanup command logic using temp_timeout and created_at fallback retention. Delete expired attachments."
 keywords:
   - cleanup command
-  - sp-laravel-api clean-temp-attachments
+  - sp-api clean-temp-attachments
   - cron schedule
   - temp_timeout cleanup
   - created_at fallback

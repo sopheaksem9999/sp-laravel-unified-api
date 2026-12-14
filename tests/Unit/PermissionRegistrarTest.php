@@ -28,7 +28,7 @@ class PermissionRegistrarTest extends TestCase
         $this->app['config']->set('permissions.enabled', true);
         $this->app['config']->set('permissions.auto_register', true);
         $this->app['config']->set('permissions.auto_register_functions', true);
-        $this->app['config']->set('sp-laravel-api.auth.guard', 'api');
+        $this->app['config']->set('sp-api.auth.guard', 'api');
         $this->app['config']->set('record.permission_separator', ':');
     }
 

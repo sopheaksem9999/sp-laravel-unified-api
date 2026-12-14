@@ -10,7 +10,7 @@ keywords:
   - defense in depth
   - set_config
   - middleware_map
-  - sp-laravel-api
+  - sp-api
   - current_setting
 ---
 

@@ -98,7 +98,7 @@ class SchemaRegistryUtils
         }
 
         // Merge attribute-discovered tables; file-based config always wins on conflict.
-        if ((bool) config('sp-laravel-api.attribute_discovery.enabled', false)) {
+        if ((bool) config('sp-api.attribute_discovery.enabled', false)) {
             try {
                 $attributeTables = AttributeDiscoveryService::discover();
             } catch (Throwable) {

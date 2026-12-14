@@ -15,7 +15,7 @@ class OpenApiContributionService
      */
     public function apply(array $document): array
     {
-        $contributions = config('sp-laravel-api.openapi.contributions', []);
+        $contributions = config('sp-api.openapi.contributions', []);
         if (!is_array($contributions) || [] === $contributions) {
             return $document;
         }
@@ -77,7 +77,7 @@ class OpenApiContributionService
      */
     public function realtimeChannels(array $document, array $packageChannels): array
     {
-        $channels = config('sp-laravel-api.openapi.realtime.channels', []);
+        $channels = config('sp-api.openapi.realtime.channels', []);
         if (!is_array($channels)) {
             throw new OpenApiContributionException('realtime.channels must be an array.');
         }

@@ -91,7 +91,7 @@ has not renamed its config files yet — both load under the `permissions` key):
 ### Full Config Reference
 
 ```php
-// config/sp-permissions.php (published after php artisan vendor:publish --tag=sp-laravel-api-config)
+// config/sp-permissions.php (published after php artisan vendor:publish --tag=sp-api-config)
 return [
     'enabled'                 => env('SP_PERMISSION_ENABLED', false),
     'auto_register'           => env('SP_PERMISSION_AUTO_REGISTER', true),

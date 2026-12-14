@@ -11,7 +11,7 @@ keywords:
 
 ## Recommended Folder Structure
 
-When integrating the `sp-laravel-api` package into a client project, you can organize your application code in two main ways: **Layer-Based** (separated by type) or **Module-Based** (grouped by domain). Both are fully supported by the package.
+When integrating the `sp-api` package into a client project, you can organize your application code in two main ways: **Layer-Based** (separated by type) or **Module-Based** (grouped by domain). Both are fully supported by the package.
 
 ### Option 1: Module-Based Structure (Separated by File)
 

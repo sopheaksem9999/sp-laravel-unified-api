@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * File-based config (config/records/tables/*.php or config/record.php tables array)
  * always takes precedence over attribute-based config on conflict.
  *
- * Discovery is driven by the `sp-laravel-api.attribute_discovery.paths` config key,
+ * Discovery is driven by the `sp-api.attribute_discovery.paths` config key,
  * which defaults to `['app/Models']`.
  */
 class AttributeDiscoveryService
@@ -175,7 +175,7 @@ class AttributeDiscoveryService
      */
     private static function discoverClasses(): array
     {
-        $paths = (array) config('sp-laravel-api.attribute_discovery.paths', ['app/Models']);
+        $paths = (array) config('sp-api.attribute_discovery.paths', ['app/Models']);
         $classes = [];
 
         foreach ($paths as $path) {

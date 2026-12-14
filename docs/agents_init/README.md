@@ -1,6 +1,6 @@
 ---
 title: "Agent Init Prompts"
-description: "Copy-paste bootstrap prompts that initialize the local agentic setup of an existing project (client or backend) that uses sp-laravel-api."
+description: "Copy-paste bootstrap prompts that initialize the local agentic setup of an existing project (client or backend) that uses sp-api."
 keywords:
   - agent init
   - bootstrap prompt
@@ -31,14 +31,14 @@ project's existing `.agents/` rules, not rebuild them.
 - [Frontend Setup Prompt](/agents_init/frontend-setup-prompt) — initialize the local
   agentic setup of an existing API client project: learn the package, internalize
   the query/response contract, wire up schema discovery (MCP), extend the
-  project's `.agents/` rules with the missing sp-laravel-api knowledge, and set
+  project's `.agents/` rules with the missing sp-api knowledge, and set
   up the API-issue reporting workflow.
 - [Backend Setup Prompt](/agents_init/backend-setup-prompt) — initialize the local
   agentic setup of an existing Laravel backend that uses the package: learn the
   package, internalize the config-driven architecture (RecordTableType, triggers,
   validators, permissions, RPC functions), follow the migration → config → sync →
   validate workflow, and extend the project's `.agents/` rules with the missing
-  sp-laravel-api knowledge.
+  sp-api knowledge.
 
 ## How to use
 

@@ -16,7 +16,7 @@ keywords:
 
 # Module: MCP (Model Context Protocol) Support
 
-The **Model Context Protocol (MCP)** integration lets AI assistants (Claude Code, Cursor, claude.ai, ChatGPT, …) understand, query and — when you allow it — change your `sp-laravel-api` data through a standard protocol.
+The **Model Context Protocol (MCP)** integration lets AI assistants (Claude Code, Cursor, claude.ai, ChatGPT, …) understand, query and — when you allow it — change your `sp-api` data through a standard protocol.
 
 Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exposes your schema and CRUD operations as small tools. The AI stays inside your tenant boundaries and permission checks. The Data MCP routes are not in the package's `api-reads`/`api-writes` throttle groups — add a `throttle:…` entry to `record.mcp.middleware` to rate-limit them.
 
@@ -633,20 +633,20 @@ Replace the host and token. The Schema MCP needs only a token; the Data MCP need
 
 ### Laravel Boost & Agent Setup
 
-`sp-laravel-api` integrates directly with [Laravel Boost](https://github.com/laravel/boost) (`laravel/boost`) and also provides a standalone installer for projects that do not use Boost.
+`sp-api` integrates directly with [Laravel Boost](https://github.com/laravel/boost) (`laravel/boost`) and also provides a standalone installer for projects that do not use Boost.
 
 #### Using Laravel Boost (`boost:install` + `sp-api:boost`)
 
-1. **Install Boost and discover package guidelines & skills** (`resources/boost/guidelines/core.blade.php` and `resources/boost/skills/sp-laravel-api-development/SKILL.md` are auto-discovered by Boost):
+1. **Install Boost and discover package guidelines & skills** (`resources/boost/guidelines/core.blade.php` and `resources/boost/skills/sp-api-development/SKILL.md` are auto-discovered by Boost):
 
 ```bash
 composer require laravel/boost --dev
 php artisan boost:install
 ```
 
-When prompted for third-party packages, select `sopheak/sp-laravel-api (guidelines, skills)`. Later, run `php artisan boost:update` to refresh the guidelines and skill after upgrading `sp-laravel-api`.
+When prompted for third-party packages, select `sopheak/sp-laravel-api (guidelines, skills)`. Later, run `php artisan boost:update` to refresh the guidelines and skill after upgrading `sp-api`.
 
-2. **Register the `sp-laravel-api` MCP server alongside `laravel-boost` in `.mcp.json`**:
+2. **Register the `sp-api` MCP server alongside `laravel-boost` in `.mcp.json`**:
 
 ```bash
 php artisan sp-api:boost
@@ -661,7 +661,7 @@ php artisan sp-api:boost
       "command": "php",
       "args": ["artisan", "boost:mcp"]
     },
-    "sp-laravel-api": {
+    "sp-api": {
       "command": "php",
       "args": ["artisan", "sp-api:mcp"]
     }
@@ -676,8 +676,8 @@ and then runs `php artisan sp-api:validate`. Re-run `php artisan sp-api:boost` i
 If you do not use `laravel/boost`, install the skill, compiled rules, and `.mcp.json` server entry directly:
 
 ```bash
-# Install skill (.agents/skills/sp-laravel-api-development/SKILL.md),
-# rules (.agents/rules/sp-laravel-api.md), and .mcp.json entry:
+# Install skill (.agents/skills/sp-api-development/SKILL.md),
+# rules (.agents/rules/sp-api.md), and .mcp.json entry:
 php artisan sp-api:agent
 
 # Refresh skill and rules after upgrading the package:
@@ -730,8 +730,8 @@ claude mcp add sp-api -- php /path/to/artisan sp-api:mcp --tenant=42
 **Inspect and debug** (`laravel` driver):
 
 ```bash
-php artisan mcp:inspector sp-laravel-api          # the Data MCP over stdio
-php artisan mcp:inspector sp-laravel-api-schema   # the Schema MCP over stdio
+php artisan mcp:inspector sp-api          # the Data MCP over stdio
+php artisan mcp:inspector sp-api-schema   # the Schema MCP over stdio
 php artisan mcp:inspector api/v1/mcp              # the HTTP route (path without the leading slash)
 ```
 
@@ -836,7 +836,7 @@ tools/call list_invoices  +  no tenant anywhere  -> refused
 
 ## Security & Authentication
 
-The MCP integration is not a backdoor. It uses the security layers already defined in `sp-laravel-api`.
+The MCP integration is not a backdoor. It uses the security layers already defined in `sp-api`.
 
 ### Data MCP
 

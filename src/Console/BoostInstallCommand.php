@@ -6,6 +6,8 @@ namespace Sopheak\Core\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Sopheak\Core\Support\LegacyNames;
+use Sopheak\Core\Support\McpJsonMigrator;
 use JsonException;
 
 class BoostInstallCommand extends Command
@@ -31,7 +33,7 @@ class BoostInstallCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Merge the sp-laravel-api MCP server into .mcp.json and validate the setup';
+    protected $description = 'Merge the sp-api MCP server into .mcp.json and validate the setup';
 
     /**
      * The MCP server entry written into .mcp.json.
@@ -48,7 +50,7 @@ class BoostInstallCommand extends Command
      */
     public function handle(): int
     {
-        $this->info('Merging the [sp-laravel-api] MCP server into .mcp.json...');
+        $this->info('Merging the [sp-api] MCP server into .mcp.json...');
         $merged = $this->mergeMcpConfig();
 
         if (! $merged) {
@@ -71,7 +73,7 @@ class BoostInstallCommand extends Command
     }
 
     /**
-     * Read-modify-write merge of the sp-laravel-api entry into .mcp.json,
+     * Read-modify-write merge of the sp-api entry into .mcp.json,
      * preserving every other server (laravel-boost included). Creates the
      * file when missing. Idempotent: untouched when the entry already matches.
      */
@@ -99,15 +101,16 @@ class BoostInstallCommand extends Command
             }
         }
 
-        $existing = $config['mcpServers']['sp-laravel-api'] ?? null;
+        $hadLegacy = array_key_exists(LegacyNames::MCP_SERVER_KEY, $config['mcpServers']);
+        $existing = $config['mcpServers']['sp-api'] ?? null;
 
-        if ($existing === self::MCP_SERVER_ENTRY) {
-            $this->line('  → [sp-laravel-api] entry already present and up to date.');
+        if ($existing === self::MCP_SERVER_ENTRY && ! $hadLegacy) {
+            $this->line('  → [sp-api] entry already present and up to date.');
 
             return true;
         }
 
-        $config['mcpServers']['sp-laravel-api'] = self::MCP_SERVER_ENTRY;
+        $config['mcpServers'] = McpJsonMigrator::upsert($config['mcpServers'], self::MCP_SERVER_ENTRY);
 
         try {
             $encoded = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -119,7 +122,9 @@ class BoostInstallCommand extends Command
             return false;
         }
 
-        $this->line('  → Added the [sp-laravel-api] MCP server to .mcp.json (existing servers preserved).');
+        $this->line($hadLegacy
+            ? '  → Migrated the [' . LegacyNames::MCP_SERVER_KEY . '] MCP server entry to [sp-api] in .mcp.json (other servers preserved).'
+            : '  → Added the [sp-api] MCP server to .mcp.json (existing servers preserved).');
 
         return true;
     }

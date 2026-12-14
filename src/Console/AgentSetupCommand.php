@@ -7,6 +7,8 @@ namespace Sopheak\Core\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Sopheak\Core\Support\LegacyNames;
+use Sopheak\Core\Support\McpJsonMigrator;
 use JsonException;
 use Throwable;
 
@@ -64,7 +66,7 @@ class AgentSetupCommand extends Command
         // If no specific flag is given, run all actions
         $runAll = (bool) $this->option('all') || (! $onlySkill && ! $onlyRules && ! $onlyMcp);
 
-        $this->info('Configuring sp-laravel-api agent assets...');
+        $this->info('Configuring sp-api agent assets...');
         $this->newLine();
 
         $success = true;
@@ -91,20 +93,20 @@ class AgentSetupCommand extends Command
         $this->newLine();
 
         $this->line('Agent setup complete.');
-        $this->line('  • Skill: `.agents/skills/sp-laravel-api-development/SKILL.md`');
-        $this->line('  • Rules: `.agents/rules/sp-laravel-api.md`');
-        $this->line('  • MCP server: `sp-laravel-api` in `.mcp.json`');
+        $this->line('  • Skill: `.agents/skills/sp-api-development/SKILL.md`');
+        $this->line('  • Rules: `.agents/rules/sp-api.md`');
+        $this->line('  • MCP server: `sp-api` in `.mcp.json`');
 
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
     /**
-     * Install the sp-laravel-api development skill into .agents/skills/.
+     * Install the sp-api development skill into .agents/skills/.
      */
     private function installSkill(bool $force): void
     {
-        $source = __DIR__ . '/../../resources/agent/skills/sp-laravel-api-development/SKILL.md';
-        $destinationDir = base_path('.agents/skills/sp-laravel-api-development');
+        $source = __DIR__ . '/../../resources/agent/skills/sp-api-development/SKILL.md';
+        $destinationDir = base_path('.agents/skills/sp-api-development');
         $destination = $destinationDir . '/SKILL.md';
 
         if (! File::exists($source)) {
@@ -117,24 +119,44 @@ class AgentSetupCommand extends Command
             File::makeDirectory($destinationDir, 0o755, true);
         }
 
+        $legacyDir = base_path('.agents/skills/' . LegacyNames::SKILL_DIR);
+        $legacy = $legacyDir . '/SKILL.md';
+
+        if (File::exists($legacy) && ! File::exists($destination)) {
+            // Installed by an earlier version under the old name: move it (local edits kept, no duplicate).
+            File::move($legacy, $destination);
+            $this->removeDirectoryIfEmpty($legacyDir);
+            $this->info('  ✓ Migrated agent skill from [.agents/skills/' . LegacyNames::SKILL_DIR . '] to [.agents/skills/sp-api-development].');
+
+            if (! $force) {
+                return;
+            }
+        }
+
         if (File::exists($destination) && ! $force) {
-            $this->line('  → Agent skill already exists at [.agents/skills/sp-laravel-api-development/SKILL.md] (use --force to overwrite).');
+            $this->line('  → Agent skill already exists at [.agents/skills/sp-api-development/SKILL.md] (use --force to overwrite).');
+
+            if (File::exists($legacy)) {
+                $this->warn('  ⚠ Old skill [.agents/skills/' . LegacyNames::SKILL_DIR . '] is still present; remove it or re-run with --force.');
+            }
 
             return;
         }
 
         File::copy($source, $destination);
-        $this->info('  ✓ Installed agent skill to [.agents/skills/sp-laravel-api-development/SKILL.md].');
+        File::delete($legacy);
+        $this->removeDirectoryIfEmpty($legacyDir);
+        $this->info('  ✓ Installed agent skill to [.agents/skills/sp-api-development/SKILL.md].');
     }
 
     /**
-     * Install sp-laravel-api guidelines/rules into .agents/rules/.
+     * Install sp-api guidelines/rules into .agents/rules/.
      */
     private function installRules(bool $force): void
     {
         $source = __DIR__ . '/../../resources/agent/guidelines/core.blade.php';
         $destinationDir = base_path('.agents/rules');
-        $destination = $destinationDir . '/sp-laravel-api.md';
+        $destination = $destinationDir . '/sp-api.md';
 
         if (! File::exists($source)) {
             $this->warn(sprintf('  ⚠ Agent guidelines template not found at [%s].', $source));
@@ -146,8 +168,23 @@ class AgentSetupCommand extends Command
             File::makeDirectory($destinationDir, 0o755, true);
         }
 
+        $legacy = $destinationDir . '/' . LegacyNames::RULES_FILE;
+
+        if (File::exists($legacy) && ! File::exists($destination)) {
+            File::move($legacy, $destination);
+            $this->info('  ✓ Migrated agent rules from [.agents/rules/' . LegacyNames::RULES_FILE . '] to [.agents/rules/sp-api.md].');
+
+            if (! $force) {
+                return;
+            }
+        }
+
         if (File::exists($destination) && ! $force) {
-            $this->line('  → Agent rules already exist at [.agents/rules/sp-laravel-api.md] (use --force to overwrite).');
+            $this->line('  → Agent rules already exist at [.agents/rules/sp-api.md] (use --force to overwrite).');
+
+            if (File::exists($legacy)) {
+                $this->warn('  ⚠ Old rules [.agents/rules/' . LegacyNames::RULES_FILE . '] are still present; remove them or re-run with --force.');
+            }
 
             return;
         }
@@ -165,11 +202,12 @@ class AgentSetupCommand extends Command
         }
 
         File::put($destination, rtrim($contents) . PHP_EOL);
-        $this->info('  ✓ Installed agent rules to [.agents/rules/sp-laravel-api.md].');
+        File::delete($legacy);
+        $this->info('  ✓ Installed agent rules to [.agents/rules/sp-api.md].');
     }
 
     /**
-     * Read-modify-write merge of the sp-laravel-api entry into .mcp.json.
+     * Read-modify-write merge of the sp-api entry into .mcp.json.
      */
     private function mergeMcpConfig(): bool
     {
@@ -194,15 +232,16 @@ class AgentSetupCommand extends Command
             }
         }
 
-        $existing = $config['mcpServers']['sp-laravel-api'] ?? null;
+        $hadLegacy = array_key_exists(LegacyNames::MCP_SERVER_KEY, $config['mcpServers']);
+        $existing = $config['mcpServers']['sp-api'] ?? null;
 
-        if ($existing === self::MCP_SERVER_ENTRY) {
-            $this->line('  → [sp-laravel-api] entry in .mcp.json already up to date.');
+        if ($existing === self::MCP_SERVER_ENTRY && ! $hadLegacy) {
+            $this->line('  → [sp-api] entry in .mcp.json already up to date.');
 
             return true;
         }
 
-        $config['mcpServers']['sp-laravel-api'] = self::MCP_SERVER_ENTRY;
+        $config['mcpServers'] = McpJsonMigrator::upsert($config['mcpServers'], self::MCP_SERVER_ENTRY);
 
         try {
             $encoded = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -214,8 +253,17 @@ class AgentSetupCommand extends Command
             return false;
         }
 
-        $this->info('  ✓ Added [sp-laravel-api] MCP server entry to .mcp.json.');
+        $this->info($hadLegacy
+            ? '  ✓ Migrated the [' . LegacyNames::MCP_SERVER_KEY . '] MCP server entry in .mcp.json to [sp-api].'
+            : '  ✓ Added [sp-api] MCP server entry to .mcp.json.');
 
         return true;
+    }
+
+    private function removeDirectoryIfEmpty(string $directory): void
+    {
+        if (File::isDirectory($directory) && count(File::allFiles($directory, true)) === 0 && count(File::directories($directory)) === 0) {
+            File::deleteDirectory($directory);
+        }
     }
 }

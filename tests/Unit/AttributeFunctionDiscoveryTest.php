@@ -18,8 +18,8 @@ class AttributeFunctionDiscoveryTest extends TestCase
     {
         parent::setUp();
 
-        Config::set('sp-laravel-api.attribute_discovery.enabled', true);
-        Config::set('sp-laravel-api.attribute_discovery.paths', [__DIR__ . '/../Fixtures/AttributeDiscovery']);
+        Config::set('sp-api.attribute_discovery.enabled', true);
+        Config::set('sp-api.attribute_discovery.paths', [__DIR__ . '/../Fixtures/AttributeDiscovery']);
         Config::set('record.tables', []);
         Config::set('record.global_functions', []);
         SchemaRegistryUtils::refresh();

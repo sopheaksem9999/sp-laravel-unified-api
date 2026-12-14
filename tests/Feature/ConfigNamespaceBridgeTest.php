@@ -245,7 +245,7 @@ class ConfigNamespaceBridgeTest extends TestCase
     public function the_deprecation_notice_is_silenced_by_the_suppression_flag(): void
     {
         // The sole escape hatch for a client who cannot rename yet.
-        config()->set('sp-laravel-api.suppress_config_rename_notice', true);
+        config()->set('sp-api.suppress_config_rename_notice', true);
 
         $this->assertSame([], $this->captureDeprecationNotices(['record.php']));
     }

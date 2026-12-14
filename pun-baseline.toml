@@ -52,7 +52,7 @@ message = "This file never relies on scalar type coercion: declare strict types.
 count = 1
 
 [[issues]]
-file = "config/sp-laravel-api.php"
+file = "config/sp-api.php"
 code = "lint/statements/add-safe-strict-types"
 message = "This file never relies on scalar type coercion: declare strict types."
 count = 1

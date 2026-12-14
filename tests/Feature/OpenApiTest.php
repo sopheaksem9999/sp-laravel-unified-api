@@ -334,7 +334,7 @@ class OpenApiTest extends TestCase
     public function it_declares_concise_filter_parameters_and_references_configured_filter_documentation_once(): void
     {
         Config::set('record.api_prefix', 'api/v2');
-        Config::set('sp-laravel-api.openapi.filter_documentation_url', 'https://docs.example.test/guide/api-filter-operators');
+        Config::set('sp-api.openapi.filter_documentation_url', 'https://docs.example.test/guide/api-filter-operators');
         Config::set('record.tables', [
             'invoices' => new RecordTableType(
                 table: 'invoices',

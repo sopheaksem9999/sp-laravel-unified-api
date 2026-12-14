@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sopheak\Core\Config;
 
 use Illuminate\Contracts\Config\Repository;
+use Sopheak\Core\Support\LegacyNames;
 
 /**
  * Bridges the package's published config filenames to its canonical namespaces.
@@ -14,6 +15,10 @@ use Illuminate\Contracts\Config\Repository;
  * files feed are deliberately NOT renamed: mergeConfigFrom() takes its key
  * independently of its path, and the entire codebase plus every test already
  * reads the canonical names.
+ *
+ * The package's own namespace is `sp-api`. The pre-SPAPI-147 namespace is
+ * folded in too, with the same precedence rule as the files above: package
+ * defaults < legacy namespace < `sp-api`. See adopt() and mirror().
  *
  * Two passes:
  *  - adopt()  runs in register(), before the merges. Folds a client's published
@@ -40,10 +45,48 @@ class ConfigNamespaceBridge
     ];
 
     /**
+     * The package's own config namespace and file stem.
+     */
+    public const NAMESPACE = 'sp-api';
+
+    /**
+     * Fold values a host still keeps under the legacy namespace (its published
+     * config file for it, or runtime config set before the providers register)
+     * into `sp-api`. Values already under `sp-api` win key by key; the legacy
+     * ones only fill gaps. Packaged defaults are merged afterwards by
+     * mergeConfigFrom(), so they rank below both.
+     */
+    private static function adoptLegacyNamespace(Repository $config): void
+    {
+        if (!$config->has(LegacyNames::CONFIG_NAMESPACE)) {
+            return;
+        }
+
+        $legacy = (array) $config->get(LegacyNames::CONFIG_NAMESPACE);
+        $new = (array) $config->get(self::NAMESPACE, []);
+
+        $config->set(self::NAMESPACE, array_replace_recursive($legacy, $new));
+    }
+
+    /**
+     * Whether the host still has the pre-SPAPI-147 config file on disk.
+     *
+     * @param string|null $directory Directory to scan; defaults to config_path().
+     */
+    public static function hasLegacyNamespaceFile(?string $directory = null): bool
+    {
+        $directory ??= config_path();
+
+        return is_file($directory . '/' . LegacyNames::CONFIG_FILE);
+    }
+
+    /**
      * Pass A. Must run before mergeConfigFrom().
      */
     public static function adopt(Repository $config): void
     {
+        self::adoptLegacyNamespace($config);
+
         foreach (self::RENAMES as $canonical => $published) {
             if (!$config->has($published)) {
                 continue;
@@ -61,6 +104,10 @@ class ConfigNamespaceBridge
      */
     public static function mirror(Repository $config): void
     {
+        if ($config->has(self::NAMESPACE)) {
+            $config->set(LegacyNames::CONFIG_NAMESPACE, $config->get(self::NAMESPACE));
+        }
+
         foreach (self::RENAMES as $canonical => $published) {
             if (!$config->has($canonical)) {
                 continue;

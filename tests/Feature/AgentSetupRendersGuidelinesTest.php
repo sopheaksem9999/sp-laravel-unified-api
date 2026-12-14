@@ -22,7 +22,7 @@ class AgentSetupRendersGuidelinesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->rulesPath = base_path('.agents/rules/sp-laravel-api.md');
+        $this->rulesPath = base_path('.agents/rules/sp-api.md');
         File::delete($this->rulesPath);
     }
 
@@ -52,7 +52,7 @@ class AgentSetupRendersGuidelinesTest extends TestCase
         $this->artisan('sp-laravel-api:agent', ['--rules' => true])->assertExitCode(0);
 
         $contents = (string) File::get($this->rulesPath);
-        $this->assertStringContainsString('sp-laravel-api', $contents);
+        $this->assertStringContainsString('sp-api', $contents);
         $this->assertStringContainsString('RecordTableType', $contents);
     }
 }

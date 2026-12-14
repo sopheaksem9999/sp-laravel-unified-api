@@ -1,6 +1,6 @@
 ---
 title: "Backend Setup Prompt"
-description: "Copy-paste prompt that initializes the local agentic setup of an existing Laravel backend using the sp-laravel-api package."
+description: "Copy-paste prompt that initializes the local agentic setup of an existing Laravel backend using the sp-api package."
 keywords:
   - backend setup
   - bootstrap prompt
@@ -18,7 +18,7 @@ keywords:
 You are initializing a LOCAL agentic setup in an EXISTING Laravel backend that
 uses the `sopheak/sp-laravel-api` package. The project already has its own
 structure, rules, and conventions — your job is NOT to rebuild them. You ADD the
-missing sp-laravel-api-specific knowledge so future agents implement features
+missing sp-api-specific knowledge so future agents implement features
 through the package correctly (config-driven CRUD, triggers, validators,
 permission maps, RPC functions) instead of writing custom controllers/routes or
 reverse-engineering the package source.
@@ -129,14 +129,14 @@ When adding or changing a table, follow this order and never skip validation:
 
 The project already has a root `AGENTS.md`/`CLAUDE.md`, `.agents/rules/`
 (architecture, coding-standards, metadata), and `.agents/context/` (e.g.
-`sp-laravel-api.md`, auth context). Those are already correct — do NOT recreate or
+`sp-api.md`, auth context). Those are already correct — do NOT recreate or
 rewrite them.
 
 1. Read the current folder pattern first: open the root `AGENTS.md`/`CLAUDE.md`
    and every file under `.agents/rules/` and `.agents/context/` (especially the
-   sp-laravel-api context) to learn the project's conventions and any distilled
+   sp-api context) to learn the project's conventions and any distilled
    known-behaviors / bug reports. Reuse them as-is.
-2. ADD only the missing sp-laravel-api-specific knowledge, matching existing
+2. ADD only the missing sp-api-specific knowledge, matching existing
    naming and style (e.g. a `config/records/` README note, a domain-module
    convention doc, or a bug report in the project's bug-report folder).
 3. Do NOT duplicate what is already documented — extend in place.
@@ -151,7 +151,7 @@ rewrite them.
 ## Deliverable
 
 Return: (1) the files you ADDED or UPDATED (a diff-style summary, not a full
-rebuild), (2) the sp-laravel-api conventions you encoded into the project's
+rebuild), (2) the sp-api conventions you encoded into the project's
 `.agents/` docs, and (3) the tables/endpoints you validated via
 `sp-api:validate` / the schema MCP.
 ```

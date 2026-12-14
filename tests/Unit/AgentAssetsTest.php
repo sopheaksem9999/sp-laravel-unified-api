@@ -43,7 +43,7 @@ class AgentAssetsTest extends TestCase
 
         foreach ([
             __DIR__ . '/../../resources/agent/guidelines/core.blade.php',
-            __DIR__ . '/../../resources/agent/skills/sp-laravel-api-development/SKILL.md',
+            __DIR__ . '/../../resources/agent/skills/sp-api-development/SKILL.md',
         ] as $path) {
             $content = (string) File::get($path);
 
@@ -55,7 +55,7 @@ class AgentAssetsTest extends TestCase
 
     public function test_agent_skill_exists_with_valid_frontmatter_and_debug_workflow(): void
     {
-        $path = __DIR__ . '/../../resources/agent/skills/sp-laravel-api-development/SKILL.md';
+        $path = __DIR__ . '/../../resources/agent/skills/sp-api-development/SKILL.md';
 
         $this->assertFileExists($path);
 
@@ -68,7 +68,7 @@ class AgentAssetsTest extends TestCase
 
         $frontmatter = Yaml::parse($parts[1]);
 
-        $this->assertSame('sp-laravel-api-development', $frontmatter['name'] ?? null);
+        $this->assertSame('sp-api-development', $frontmatter['name'] ?? null);
         $this->assertNotEmpty($frontmatter['description'] ?? null);
 
         $body = $parts[2];
@@ -77,8 +77,8 @@ class AgentAssetsTest extends TestCase
             $this->assertStringContainsString($needle, $body, sprintf('Skill body must mention [%s]', $needle));
         }
 
-        $boostPath = __DIR__ . '/../../resources/boost/skills/sp-laravel-api-development/SKILL.md';
-        $this->assertFileExists($boostPath, 'Laravel Boost third-party discovery requires resources/boost/skills/sp-laravel-api-development/SKILL.md');
+        $boostPath = __DIR__ . '/../../resources/boost/skills/sp-api-development/SKILL.md';
+        $this->assertFileExists($boostPath, 'Laravel Boost third-party discovery requires resources/boost/skills/sp-api-development/SKILL.md');
         $this->assertSame($content, (string) File::get($boostPath), 'resources/boost and resources/agent skill files must stay in sync');
     }
 }

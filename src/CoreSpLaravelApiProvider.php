@@ -50,6 +50,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Sopheak\Core\Config\ConfigNamespaceBridge;
+use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Events\RecordCreated;
 use Sopheak\Core\Events\RecordDeleted;
 use Sopheak\Core\Events\RecordUpdated;
@@ -69,7 +70,7 @@ class CoreSpLaravelApiProvider extends ServiceProvider
         // config('record.id_type') while it is being merged.
         ConfigNamespaceBridge::adopt($this->app['config']);
 
-        $this->mergeConfigFrom(__DIR__ . '/../config/sp-laravel-api.php', 'sp-laravel-api');
+        $this->mergeConfigFrom(__DIR__ . '/../config/sp-api.php', 'sp-api');
         $this->mergeConfigFrom(__DIR__ . '/../config/sp-attachments.php', 'attachments');
         $this->mergeConfigFrom(__DIR__ . '/../config/sp-webhooks.php', 'webhooks');
         $this->mergeConfigFrom(__DIR__ . '/../config/sp-audit.php', 'audit');
@@ -155,29 +156,33 @@ class CoreSpLaravelApiProvider extends ServiceProvider
 
         $this->reportDeprecatedConfigFiles();
 
-        $this->publishes([
-            __DIR__ . '/../config/sp-laravel-api.php' => config_path('sp-laravel-api.php'),
+        // Each group is published under its sp-api-* tag and, unchanged, under
+        // the pre-SPAPI-147 legacy-prefixed tag so existing scripts keep working.
+        $this->publishesUnderBothTags([
+            __DIR__ . '/../config/sp-api.php' => config_path('sp-api.php'),
             __DIR__ . '/../config/sp-audit.php' => config_path('sp-audit.php'),
             __DIR__ . '/../config/sp-record.php' => config_path('sp-record.php'),
             __DIR__ . '/../config/sp-attachments.php' => config_path('sp-attachments.php'),
             __DIR__ . '/../config/sp-webhooks.php' => config_path('sp-webhooks.php'),
             __DIR__ . '/../config/sp-permissions.php' => config_path('sp-permissions.php'),
             __DIR__ . '/../config/sp-api-mcp.php' => config_path('sp-api-mcp.php'),
-        ], 'sp-laravel-api-config');
+        ], 'config');
 
-        $this->publishes([
+        $this->publishesUnderBothTags([
             __DIR__ . '/../database/migrations/' => database_path('migrations'),
-        ], 'sp-laravel-api-migrations');
+        ], 'migrations');
 
-        $this->publishes([
+        $this->publishesUnderBothTags([
             __DIR__ . '/../resources/agent/skills/' => base_path('.agents/skills'),
             __DIR__ . '/../resources/agent/guidelines/' => base_path('.agents/rules'),
-        ], 'sp-laravel-api-agent');
+        ], 'agent');
 
         // Automatically load migrations from the package
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
 
-        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'sp-laravel-api');
+        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'sp-api');
+        // Hosts that referenced or overrode the views under the old namespace.
+        $this->loadViewsFrom(__DIR__ . '/../resources/views', LegacyNames::VIEW_NAMESPACE);
 
         // Load package routes
         $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
@@ -186,8 +191,11 @@ class CoreSpLaravelApiProvider extends ServiceProvider
         // stdio servers for `mcp:start` / `mcp:inspector` and the
         // sp-api:mcp command, when the `laravel` MCP driver is selected.
         if (McpDriver::isActive()) {
-            Mcp::local('sp-laravel-api', DataServer::class);
-            Mcp::local('sp-laravel-api-schema', SchemaServer::class);
+            Mcp::local('sp-api', DataServer::class);
+            Mcp::local('sp-api-schema', SchemaServer::class);
+            // Handles earlier versions registered, for `mcp:start` scripts and clients.
+            Mcp::local(LegacyNames::MCP_LOCAL_DATA_SERVER, DataServer::class);
+            Mcp::local(LegacyNames::MCP_LOCAL_SCHEMA_SERVER, SchemaServer::class);
         }
 
         // Opt-in OAuth 2.1 discovery (protected-resource and authorization-server
@@ -291,6 +299,15 @@ class CoreSpLaravelApiProvider extends ServiceProvider
     }
 
     /**
+     * @param array<string, string> $paths
+     */
+    private function publishesUnderBothTags(array $paths, string $suffix): void
+    {
+        $this->publishes($paths, 'sp-api-' . $suffix);
+        $this->publishes($paths, LegacyNames::PUBLISH_TAG_PREFIX . $suffix);
+    }
+
+    /**
      * Log one notice per deprecated (unprefixed) config file the client still has.
      *
      * Console-only, deliberately. boot() runs once per application instance,
@@ -309,7 +326,7 @@ class CoreSpLaravelApiProvider extends ServiceProvider
             return;
         }
 
-        if ((bool) config('sp-laravel-api.suppress_config_rename_notice', false)) {
+        if ((bool) config('sp-api.suppress_config_rename_notice', false)) {
             return;
         }
 
@@ -323,10 +340,10 @@ class CoreSpLaravelApiProvider extends ServiceProvider
             // client it still works would be a false promise.
             if (isset($superseded[$old])) {
                 Log::warning(sprintf(
-                    'sp-laravel-api: config/%s is deprecated AND no longer fully in effect — '
+                    'sp-api: config/%s is deprecated AND no longer fully in effect — '
                     . 'config/%s is also present and its values win for every key both files set. '
                     . 'Copy anything you still need into config/%s and delete config/%s. '
-                    . 'Set sp-laravel-api.suppress_config_rename_notice to silence this.',
+                    . 'Set sp-api.suppress_config_rename_notice to silence this.',
                     $old,
                     $new,
                     $new,
@@ -337,8 +354,8 @@ class CoreSpLaravelApiProvider extends ServiceProvider
             }
 
             Log::info(sprintf(
-                'sp-laravel-api: config/%s is deprecated; rename it to config/%s. '
-                . 'It keeps working — set sp-laravel-api.suppress_config_rename_notice to silence this.',
+                'sp-api: config/%s is deprecated; rename it to config/%s. '
+                . 'It keeps working — set sp-api.suppress_config_rename_notice to silence this.',
                 $old,
                 $new
             ));

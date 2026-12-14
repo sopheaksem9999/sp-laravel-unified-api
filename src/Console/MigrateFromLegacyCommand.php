@@ -134,7 +134,7 @@ class MigrateFromLegacyCommand extends Command
     protected function migratePermissions(): int
     {
         $count = 0;
-        $guardName = config('sp-laravel-api.auth.guard', 'api');
+        $guardName = config('sp-api.auth.guard', 'api');
         $separator = config('record.permission_separator', ':');
 
         DB::table('permissions')->orderBy('id')->chunk(200, function ($permissions) use (&$count, $guardName, $separator): void {
@@ -162,7 +162,7 @@ class MigrateFromLegacyCommand extends Command
     protected function migrateRoles(string $legacyTeamColumn, string $targetTenantColumn, bool $enableTenant): int
     {
         $count = 0;
-        $guardName = config('sp-laravel-api.auth.guard', 'api');
+        $guardName = config('sp-api.auth.guard', 'api');
 
         DB::table('roles')->orderBy('id')->chunk(200, function ($roles) use (&$count, $guardName, $legacyTeamColumn, $targetTenantColumn, $enableTenant): void {
             foreach ($roles as $role) {

@@ -299,7 +299,7 @@ class RecordConfigService
     {
         $configured = array_merge(self::globalFunctionConfigFiles(), (array) config('record.global_functions', []));
 
-        if (!(bool) config('sp-laravel-api.attribute_discovery.enabled', false)) {
+        if (!(bool) config('sp-api.attribute_discovery.enabled', false)) {
             return $configured;
         }
 
@@ -649,16 +649,16 @@ class RecordConfigService
 
     public static function authGuard(): string
     {
-        return (string) config('sp-laravel-api.auth.guard', 'api');
+        return (string) config('sp-api.auth.guard', 'api');
     }
 
     public static function includeRequestId(): bool
     {
-        return (bool) config('sp-laravel-api.response.include_request_id', true);
+        return (bool) config('sp-api.response.include_request_id', true);
     }
 
     public static function openApiOutput(): string
     {
-        return (string) config('sp-laravel-api.openapi.output', 'openapi-schema.json');
+        return (string) config('sp-api.openapi.output', 'openapi-schema.json');
     }
 }

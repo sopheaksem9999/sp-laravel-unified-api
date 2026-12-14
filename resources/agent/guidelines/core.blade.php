@@ -1,4 +1,4 @@
-## sp-laravel-api (Sopheak\Core)
+## sp-api (Sopheak\Core)
 
 This package provides a config-driven dynamic CRUD API for database tables and custom RPC functions.
 

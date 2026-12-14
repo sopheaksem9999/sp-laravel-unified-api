@@ -66,7 +66,7 @@ class AuditLogJob implements ShouldQueueAfterCommit
                 tenantId: $this->tenantId,
             );
         } catch (Exception $exception) {
-            Log::error('sp-laravel-api - Failed to process audit log job', [
+            Log::error('sp-api - Failed to process audit log job', [
                 'error' => $exception->getMessage(),
                 'entity_name' => $this->entityName,
                 'query_data' => $this->queryData,

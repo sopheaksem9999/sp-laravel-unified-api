@@ -65,7 +65,7 @@ class McpServerCommand extends Command
         if (McpDriver::isLaravel()) {
             McpDriver::assertInstalled();
 
-            $server = app(Registrar::class)->getLocalServer('sp-laravel-api');
+            $server = app(Registrar::class)->getLocalServer('sp-api');
             if (null === $server) {
                 $this->error('The MCP server is not registered: enable record.mcp.enabled.');
 

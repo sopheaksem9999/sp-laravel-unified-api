@@ -26,7 +26,7 @@ class ExportOpenApiCommand extends Command
      * The name and signature of the console command.
      */
     protected $signature = 'sp-api:export-openapi
-                            {--output= : Output file path (relative to project root). Defaults to the value of sp-laravel-api.openapi.output config key.}
+                            {--output= : Output file path (relative to project root). Defaults to the value of sp-api.openapi.output config key.}
                             {--format=json : Output format: json or yaml}
                             {--pretty : Pretty-print JSON output (ignored for YAML)}';
 
@@ -62,7 +62,7 @@ class ExportOpenApiCommand extends Command
             return self::FAILURE;
         }
 
-        $outputPath = (string) ($this->option('output') ?: config('sp-laravel-api.openapi.output', 'openapi-schema.json'));
+        $outputPath = (string) ($this->option('output') ?: config('sp-api.openapi.output', 'openapi-schema.json'));
 
         // Make relative paths absolute to project root
         if (!str_starts_with($outputPath, '/')) {

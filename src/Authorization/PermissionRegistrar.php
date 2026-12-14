@@ -292,7 +292,7 @@ class PermissionRegistrar
         $canUpdate = $config->canUpdate ?? true;
         $canDelete = $config->canDelete ?? true;
 
-        $guardName = config('sp-laravel-api.auth.guard', 'api');
+        $guardName = config('sp-api.auth.guard', 'api');
 
         $actions = [];
 
@@ -374,7 +374,7 @@ class PermissionRegistrar
                     continue;
                 }
 
-                $guardName = config('sp-laravel-api.auth.guard', 'api');
+                $guardName = config('sp-api.auth.guard', 'api');
 
                 $pmsNames = is_array($pmsName) ? $pmsName : [$pmsName];
 

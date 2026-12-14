@@ -26,7 +26,7 @@ class OpenApiContributionsTest extends TestCase
     {
         Config::set('record.broadcast_events', true);
         Config::set('record.broadcast_tables', ['invoices', 'audit_snapshots']);
-        Config::set('sp-laravel-api.openapi.realtime.enabled', true);
+        Config::set('sp-api.openapi.realtime.enabled', true);
         Config::set('record.tables', [
             'invoices' => new RecordTableType(
                 table: 'invoices',
@@ -59,7 +59,7 @@ class OpenApiContributionsTest extends TestCase
     public function it_leaves_realtime_metadata_out_by_default(): void
     {
         Config::set('record.broadcast_events', true);
-        Config::set('sp-laravel-api.openapi.realtime', [
+        Config::set('sp-api.openapi.realtime', [
             'enabled' => false,
             'channels' => [],
         ]);
@@ -73,7 +73,7 @@ class OpenApiContributionsTest extends TestCase
     /** @test */
     public function it_appends_declared_application_documentation(): void
     {
-        Config::set('sp-laravel-api.openapi.contributions', [
+        Config::set('sp-api.openapi.contributions', [
             'tags' => [['name' => 'Reports', 'description' => 'Application reporting routes.']],
             'paths' => ['/api/v1/reports/monthly' => $this->monthlyReportPathItem()],
             'components' => ['schemas' => ['MonthlyReport' => ['type' => 'object']]],
@@ -99,7 +99,7 @@ class OpenApiContributionsTest extends TestCase
                 columns: ['id' => ['type' => 'bigint', 'nullable' => false]],
             ),
         ]);
-        Config::set('sp-laravel-api.openapi.contributions.paths', [
+        Config::set('sp-api.openapi.contributions.paths', [
             '/api/v1/widgets' => $this->monthlyReportPathItem(),
         ]);
         SchemaRegistryUtils::refresh();
@@ -114,7 +114,7 @@ class OpenApiContributionsTest extends TestCase
     public function it_appends_an_explicit_application_realtime_channel(): void
     {
         Config::set('record.broadcast_events', true);
-        Config::set('sp-laravel-api.openapi.realtime', [
+        Config::set('sp-api.openapi.realtime', [
             'enabled' => true,
             'channels' => [[
                 'name' => 'booking-status',
@@ -127,7 +127,7 @@ class OpenApiContributionsTest extends TestCase
                 ]],
             ]],
         ]);
-        Config::set('sp-laravel-api.openapi.contributions.components.schemas.BookingStatusUpdated', ['type' => 'object']);
+        Config::set('sp-api.openapi.contributions.components.schemas.BookingStatusUpdated', ['type' => 'object']);
 
         $spec = OpenApiService::generateInternal();
 
@@ -138,7 +138,7 @@ class OpenApiContributionsTest extends TestCase
     public function it_rejects_a_channel_with_undeclared_pattern_parameter(): void
     {
         Config::set('record.broadcast_events', true);
-        Config::set('sp-laravel-api.openapi.realtime', [
+        Config::set('sp-api.openapi.realtime', [
             'enabled' => true,
             'channels' => [[
                 'name' => 'booking-status',
@@ -158,7 +158,7 @@ class OpenApiContributionsTest extends TestCase
     /** @test */
     public function it_resolves_a_class_string_contributor_through_the_container(): void
     {
-        Config::set('sp-laravel-api.openapi.contributions.contributors', [TestReportContributor::class]);
+        Config::set('sp-api.openapi.contributions.contributors', [TestReportContributor::class]);
 
         $spec = OpenApiService::generateInternal();
 
@@ -168,7 +168,7 @@ class OpenApiContributionsTest extends TestCase
     /** @test */
     public function it_rejects_a_contribution_with_an_unresolved_component_reference(): void
     {
-        Config::set('sp-laravel-api.openapi.contributions.paths', [
+        Config::set('sp-api.openapi.contributions.paths', [
             '/api/v1/reports/monthly' => [
                 'get' => [
                     'summary' => 'Get monthly report',

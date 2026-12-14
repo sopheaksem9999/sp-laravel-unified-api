@@ -25,7 +25,7 @@ flowchart TD
 
 ## 1. Architectural Space (Folder Structure)
 
-The Webhook module will be fully integrated into the `sp-laravel-api` core engine, following the same pattern as the Attachments module.
+The Webhook module will be fully integrated into the `sp-api` core engine, following the same pattern as the Attachments module.
 
 *   **Configuration:** `config/webhooks.php` (Defines tables using `RecordTableType` for instant CRUD APIs).
 *   **Migrations:** `database/migrations/xxxx_create_sp_webhooks_tables.php`

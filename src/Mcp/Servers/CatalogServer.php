@@ -7,6 +7,7 @@ namespace Sopheak\Core\Mcp\Servers;
 use Laravel\Mcp\Server;
 use Sopheak\Core\Mcp\Contracts\McpPrompt;
 use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\Prompts\CatalogPrompt;
 use Sopheak\Core\Mcp\Resources\CatalogResource;
@@ -22,7 +23,7 @@ use Sopheak\Core\Support\CacheRequestContext;
  */
 abstract class CatalogServer extends Server
 {
-    protected string $name = 'sp-laravel-api-mcp';
+    protected string $name = LegacyNames::MCP_SERVER_INFO_NAME;
 
     protected string $version = '1.0.0';
 

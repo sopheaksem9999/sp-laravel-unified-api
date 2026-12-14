@@ -47,7 +47,9 @@ This creates (or updates) common paths like:
 feeds — `record`, `audit`, `attachments`, `webhooks` — is unchanged. See
 [Upgrade 0.4.80 → 0.4.82](/getting-started/upgrade-0.4.80-to-0.4.82) for
 details if you have older, unprefixed copies of these files already
-published.)
+published. The package's own config is `config/sp-api.php` (namespace `sp-api`); a
+leftover `config/sp-laravel-api.php` keeps working, see
+[Upgrade: the sp-api name](/getting-started/upgrade-sp-api-naming).)
 
 It also attempts to inject default rate limiters into `app/Providers/AppServiceProvider.php`:
 
@@ -83,18 +85,18 @@ php artisan sp-api:validate --fix
 
 ## 5) Laravel Boost & AI Agent Setup (Optional)
 
-`sp-laravel-api` ships first-class AI guidelines (`resources/boost/guidelines/core.blade.php`), an agent skill (`resources/boost/skills/sp-laravel-api-development/SKILL.md`), and a local stdio MCP server (`sp-api:mcp`).
+`sp-api` ships first-class AI guidelines (`resources/boost/guidelines/core.blade.php`), an agent skill (`resources/boost/skills/sp-api-development/SKILL.md`), and a local stdio MCP server (`sp-api:mcp`).
 
 ### Option A: With Laravel Boost (`laravel/boost`)
 
-1. Install Laravel Boost and run its installer (it auto-discovers `sopheak/sp-laravel-api`'s guidelines and `sp-laravel-api-development` skill):
+1. Install Laravel Boost and run its installer (it auto-discovers `sopheak/sp-laravel-api`'s guidelines and `sp-api-development` skill):
 
 ```bash
 composer require laravel/boost --dev
 php artisan boost:install
 ```
 
-2. Merge the `sp-laravel-api` MCP server into `.mcp.json` (preserving `laravel-boost` and any other MCP servers) and validate the setup:
+2. Merge the `sp-api` MCP server into `.mcp.json` (preserving `laravel-boost` and any other MCP servers) and validate the setup:
 
 ```bash
 php artisan sp-api:boost
@@ -104,7 +106,7 @@ php artisan sp-api:boost
 
 ### Option B: Standalone Agent Setup (Without Laravel Boost)
 
-Install the `sp-laravel-api-development` skill (`.agents/skills/`), rules (`.agents/rules/sp-laravel-api.md`), and `.mcp.json` entry directly:
+Install the `sp-api-development` skill (`.agents/skills/`), rules (`.agents/rules/sp-api.md`), and `.mcp.json` entry directly:
 
 ```bash
 php artisan sp-api:agent

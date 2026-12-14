@@ -85,7 +85,7 @@ exported OpenAPI 3.0.3 document:
 // config/sp-record.php
 'broadcast_events' => true,
 
-// config/sp-laravel-api.php
+// config/sp-api.php
 'openapi' => [
     'realtime' => [
         'enabled' => true,
@@ -114,7 +114,7 @@ Applications can explicitly append their own documented channels. The package
 does not inspect `routes/channels.php` or infer authorization rules.
 
 ```php
-// config/sp-laravel-api.php
+// config/sp-api.php
 'openapi' => [
     'realtime' => [
         'enabled' => true,
@@ -215,7 +215,7 @@ php artisan sp-api:export-openapi
 
 | Option | Default | Description |
 |---|---|---|
-| `--output` | `openapi-schema.json` (from `sp-laravel-api.openapi.output`) | Output file path (relative to project root) |
+| `--output` | `openapi-schema.json` (from `sp-api.openapi.output`) | Output file path (relative to project root) |
 | `--format` | `json` | Output format: `json` or `yaml` |
 | `--pretty` | `false` | Pretty-print JSON output |
 
@@ -235,7 +235,7 @@ php artisan sp-api:export-openapi --format=yaml --output=docs/openapi.yaml
 php artisan sp-api:export-openapi --output=public/api-schema.json --pretty
 ```
 
-The default output path is configurable via `config/sp-laravel-api.php`:
+The default output path is configurable via `config/sp-api.php`:
 
 ```php
 'openapi' => [
@@ -252,7 +252,7 @@ column. To avoid repeating the full filter-operator catalogue in every field
 description, configure the absolute URL of your canonical filter guide:
 
 ```php
-// config/sp-laravel-api.php
+// config/sp-api.php
 'openapi' => [
     'filter_documentation_url' => 'https://docs.example.com/guide/api-filter-operators',
 ],
@@ -372,7 +372,7 @@ As an alternative to file-based `RecordTableType` configuration, you can annotat
 #### Enabling Discovery
 
 ```php
-// config/sp-laravel-api.php
+// config/sp-api.php
 'attribute_discovery' => [
     'enabled' => env('SP_ATTRIBUTE_DISCOVERY', false),
     'paths'   => ['app/Models'],

@@ -11,6 +11,7 @@ use Throwable;
 use RuntimeException;
 use Illuminate\Console\Command;
 use Sopheak\Core\Config\ConfigNamespaceBridge;
+use Sopheak\Core\Support\LegacyNames;
 
 class SetupPackageCommand extends Command
 {
@@ -46,7 +47,7 @@ class SetupPackageCommand extends Command
             // customized config is destructive, and this command is the one
             // the setup docs tell people to run.
             $this->call('vendor:publish', [
-                '--tag' => 'sp-laravel-api-config',
+                '--tag' => 'sp-api-config',
                 '--force' => $force,
             ]);
             $this->info('✅ Package configurations published successfully.');
@@ -145,6 +146,12 @@ class SetupPackageCommand extends Command
     private function guardAgainstShadowingOldNamedConfigFiles(bool $force): bool
     {
         $oldNamed = ConfigNamespaceBridge::deprecatedFiles();
+
+        // The package's own config file was renamed to sp-api.php
+        // (SPAPI-147). Same hazard: a published sp-api.php would shadow it.
+        if (ConfigNamespaceBridge::hasLegacyNamespaceFile() && !is_file(config_path(ConfigNamespaceBridge::NAMESPACE . '.php'))) {
+            $oldNamed[LegacyNames::CONFIG_FILE] = ConfigNamespaceBridge::NAMESPACE . '.php';
+        }
 
         if ($oldNamed === []) {
             return true;

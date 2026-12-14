@@ -11,6 +11,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Sopheak\Core\Config\ConfigNamespaceBridge;
+use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\AuditLogFilterService;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
@@ -108,13 +109,18 @@ class ValidateSetupCommand extends Command
             $legacyNames[$published . '.php'] = $canonical . '.php';
         }
 
+        // The package's own file is sp-api.php; a host may still have the
+        // pre-SPAPI-147 name, which keeps working but is reported here (and only
+        // here, never on a request) so it gets renamed.
+        $legacyNames[ConfigNamespaceBridge::NAMESPACE . '.php'] = LegacyNames::CONFIG_FILE;
+
         $configFiles = [
             'sp-record.php',
             'sp-audit.php',
             'sp-attachments.php',
             'sp-webhooks.php',
             'sp-permissions.php',
-            'sp-laravel-api.php',
+            'sp-api.php',
         ];
 
         foreach ($configFiles as $file) {

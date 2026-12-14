@@ -37,7 +37,7 @@ class HasRolesTest extends TestCase
         $this->createPermissionTables();
 
         $this->app['config']->set('permissions.enabled', true);
-        $this->app['config']->set('sp-laravel-api.auth.guard', 'api');
+        $this->app['config']->set('sp-api.auth.guard', 'api');
     }
 
     /** @test */

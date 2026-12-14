@@ -575,7 +575,7 @@ Accepts an array of IDs or an array of objects with the primary key.
     private static function realtimeDocumentationEnabled(): bool
     {
         return RecordConfigService::broadcastEventsEnabled()
-            && (bool) config('sp-laravel-api.openapi.realtime.enabled', false);
+            && (bool) config('sp-api.openapi.realtime.enabled', false);
     }
 
     private static function schemaName(string $table): string
@@ -2681,7 +2681,7 @@ Accepts an array of IDs or an array of objects with the primary key.
      */
     private static function filterDocumentation(): ?array
     {
-        $url = trim((string) config('sp-laravel-api.openapi.filter_documentation_url', ''));
+        $url = trim((string) config('sp-api.openapi.filter_documentation_url', ''));
 
         if ('' === $url) {
             return null;

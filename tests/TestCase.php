@@ -29,7 +29,6 @@ class TestCase extends BaseTestCase
         SchemaRegistryUtils::refresh();
 
         $app['config']->set('app.url', 'http://localhost');
-        $app['config']->set('sp-laravel-api.auth.guard', 'api');
         $app['config']->set('auth.guards.api', [
             'driver' => 'session',
             'provider' => 'users',

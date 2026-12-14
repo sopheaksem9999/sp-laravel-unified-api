@@ -16,7 +16,7 @@ keywords:
 
 # Module: Laravel AI SDK (Agents) Integration
 
-`sp-laravel-api` ships **AI SDK record tools**: tools for a [Laravel AI SDK](https://github.com/laravel/ai) agent that list, read, create, update and delete your tables — in the same process, as the current user, with the same rules the HTTP API and the [MCP servers](/guide/module-mcp) enforce.
+`sp-api` ships **AI SDK record tools**: tools for a [Laravel AI SDK](https://github.com/laravel/ai) agent that list, read, create, update and delete your tables — in the same process, as the current user, with the same rules the HTTP API and the [MCP servers](/guide/module-mcp) enforce.
 
 ```php
 use Sopheak\Core\Ai\RecordTools;
@@ -145,7 +145,7 @@ $tools = RecordTools::for('invoices')->actingAs($user)->forTenant($tenantId);
 
 For each tool call the package installs that user (on the package's guard and the default guard) and tenant, runs the call, and **always restores** the previous state — also when the call throws — because workers reuse the same request object across jobs.
 
-- A queued agent is serialised with its tools. The set stores the **user's key**, never the user: a model held inside a tool would otherwise be written out whole, password hash included. The user is loaded again, lazily, through the guard's user provider when the job runs, and only if it is the same class that was captured (User #3 and Admin #3 are different people). If it cannot be loaded — deleted, another provider, a guard with no user provider — the call **does not run**: it returns the `-32001` `Unauthenticated` error. It never falls back to whoever the process happens to hold. The user is looked up through `sp-laravel-api.auth.guard` (default `api`), so that guard must have a user provider for queued agents.
+- A queued agent is serialised with its tools. The set stores the **user's key**, never the user: a model held inside a tool would otherwise be written out whole, password hash included. The user is loaded again, lazily, through the guard's user provider when the job runs, and only if it is the same class that was captured (User #3 and Admin #3 are different people). If it cannot be loaded — deleted, another provider, a guard with no user provider — the call **does not run**: it returns the `-32001` `Unauthenticated` error. It never falls back to whoever the process happens to hold. The user is looked up through `sp-api.auth.guard` (default `api`), so that guard must have a user provider for queued agents.
 - **No context and no user** on a non-public table → `Unauthenticated` (`-32001`) as an error string. It never runs as anonymous.
 - **Tool arguments never choose the user or the tenant.** A `tenantId` argument that disagrees with the context is refused, and on a tenancy-enabled app a call that **includes** rows of a tenant-scoped relation (`select=*,pets(*)`, `with`, `pets.name=…`) is refused while no tenant is resolved — build the set with `forTenant()` (or run inside a request that carries the tenant) for agents that need those.
 - **Row-level-security databases:** the context sets the request's tenant, not PostgreSQL's `app.tenant_id`. With the package's `OR … IS NULL` policy an unset `app.tenant_id` means RLS does not filter, so a queued agent is scoped by the application-level tenant filter only. If you rely on RLS too, set `app.tenant_id` per job in your own job bootstrapping.

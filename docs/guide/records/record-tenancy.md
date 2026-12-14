@@ -1,6 +1,6 @@
 ---
 title: "Record Tenancy (Config and Runtime Usage)"
-description: "Focused guide for tenancy setup and usage in sp-laravel-api, including enable flags, tenant resolution priority, validation behavior, and request flow."
+description: "Focused guide for tenancy setup and usage in sp-api, including enable flags, tenant resolution priority, validation behavior, and request flow."
 keywords:
   - record tenancy
   - enable_tenant_id

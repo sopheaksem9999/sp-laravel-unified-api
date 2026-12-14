@@ -182,7 +182,7 @@ class ConfigCacheCommandsTest extends TestCase
 
     /**
      * Copy the real shipped config into the app's config path, exactly as
-     * `vendor:publish --tag=sp-laravel-api-config` would.
+     * `vendor:publish --tag=sp-api-config` would.
      */
     private function publishRecordConfig(): void
     {

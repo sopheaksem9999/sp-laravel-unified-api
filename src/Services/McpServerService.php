@@ -7,6 +7,7 @@ namespace Sopheak\Core\Services;
 use Exception;
 use Sopheak\Core\Mcp\Contracts\McpPrompt;
 use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolCatalog;
 use Sopheak\Core\Mcp\ToolError;
@@ -103,7 +104,7 @@ class McpServerService
             'protocolVersion' => '2024-11-05',
             'capabilities' => $capabilities,
             'serverInfo' => [
-                'name' => 'sp-laravel-api-mcp',
+                'name' => LegacyNames::MCP_SERVER_INFO_NAME,
                 'version' => '1.0.0',
             ],
         ];

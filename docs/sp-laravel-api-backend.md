@@ -1,6 +1,6 @@
 ---
 title: "Backend Agent Guide"
-description: "Concise backend guidance for AI agents working on sp-laravel-api (core flows, where to look, and docs entry points)."
+description: "Concise backend guidance for AI agents working on sp-api (core flows, where to look, and docs entry points)."
 keywords:
   - backend
   - ai agent

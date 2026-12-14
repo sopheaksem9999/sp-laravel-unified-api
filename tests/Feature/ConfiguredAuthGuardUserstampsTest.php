@@ -16,7 +16,7 @@ use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
- * The guard is configurable through `sp-laravel-api.auth.guard`, and
+ * The guard is configurable through `sp-api.auth.guard`, and
  * `RecordConfigService::authGuard()` exists to read it — but the userstamp write
  * path called `auth('api')` directly. An application configuring any other guard
  * got a null user there, so `created_by_id` / `last_updated_by_id` were silently
@@ -36,7 +36,7 @@ class ConfiguredAuthGuardUserstampsTest extends TestCase
 
         // A deployment whose guard is not the package default.
         $app['config']->set('auth.guards.portal', ['driver' => 'session', 'provider' => 'users']);
-        $app['config']->set('sp-laravel-api.auth.guard', 'portal');
+        $app['config']->set('sp-api.auth.guard', 'portal');
     }
 
     protected function setUp(): void

@@ -21,7 +21,7 @@ use Sopheak\Core\Utilities\SchemaRegistryUtils;
 use Throwable;
 
 /**
- * Permission checks read the user from `sp-laravel-api.auth.guard`; viewOwn
+ * Permission checks read the user from `sp-api.auth.guard`; viewOwn
  * read the default guard. When the two differ — a route without auth
  * middleware, or the queued bulk job, which restores the user on the
  * configured guard only — a user passed the permission check but was not
@@ -117,7 +117,7 @@ class OwnRecordsGuardTest extends TestCase
 
     public function test_an_undefined_configured_guard_falls_back_to_the_default_guard(): void
     {
-        Config::set('sp-laravel-api.auth.guard', 'no-such-guard');
+        Config::set('sp-api.auth.guard', 'no-such-guard');
         auth('web')->setUser($this->user(self::OWNER));
 
         $this->assertSame('created_by_id', OwnRecordsScope::ownerColumn('widgets'));

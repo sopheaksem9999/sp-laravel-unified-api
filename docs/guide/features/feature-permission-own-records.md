@@ -146,7 +146,7 @@ permission are unrestricted (subject to the normal table auth). Setting
 - `pmsName` can be a string or an array of aliases; each alias is checked, and
   the first match wins.
 - The check runs only when a user is authenticated; guests fall through to
-  normal table auth. The user is read from `sp-laravel-api.auth.guard` — the
+  normal table auth. The user is read from `sp-api.auth.guard` — the
   guard every permission check reads — and from the default guard when that one
   has none, so a route without auth middleware and the queued bulk job are
   restricted exactly like a normal request.
@@ -226,7 +226,7 @@ use Sopheak\Core\Authorization\Models\Permission;
 // givePermissionTo() silently skips a name that has no sp_permissions row.
 Permission::query()->firstOrCreate(
     ['name' => 'viewOwn:video_purchase'],
-    ['group' => 'video_purchase', 'guard_name' => 'api'], // your sp-laravel-api.auth.guard
+    ['group' => 'video_purchase', 'guard_name' => 'api'], // your sp-api.auth.guard
 );
 
 // Assign the permission

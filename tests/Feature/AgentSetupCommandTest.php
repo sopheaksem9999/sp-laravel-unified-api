@@ -20,7 +20,7 @@ class AgentSetupCommandTest extends TestCase
         parent::setUp();
 
         $this->mcpPath = base_path('.mcp.json');
-        $this->skillDir = base_path('.agents/skills/sp-laravel-api-development');
+        $this->skillDir = base_path('.agents/skills/sp-api-development');
         $this->rulesDir = base_path('.agents/rules');
 
         if (File::exists($this->mcpPath)) {
@@ -35,8 +35,8 @@ class AgentSetupCommandTest extends TestCase
             File::move($this->mcpPath . '.bak', $this->mcpPath);
         }
 
-        File::deleteDirectory(base_path('.agents/skills/sp-laravel-api-development'));
-        File::delete(base_path('.agents/rules/sp-laravel-api.md'));
+        File::deleteDirectory(base_path('.agents/skills/sp-api-development'));
+        File::delete(base_path('.agents/rules/sp-api.md'));
 
         parent::tearDown();
     }
@@ -53,31 +53,31 @@ class AgentSetupCommandTest extends TestCase
     {
         File::delete($this->mcpPath);
         File::deleteDirectory($this->skillDir);
-        File::delete($this->rulesDir . '/sp-laravel-api.md');
+        File::delete($this->rulesDir . '/sp-api.md');
 
         $this->artisan('sp-laravel-api:agent')->assertSuccessful();
 
         $this->assertFileExists($this->skillDir . '/SKILL.md');
-        $this->assertFileExists($this->rulesDir . '/sp-laravel-api.md');
+        $this->assertFileExists($this->rulesDir . '/sp-api.md');
         $this->assertFileExists($this->mcpPath);
 
         $config = $this->readMcp();
         $this->assertSame([
             'command' => 'php',
             'args' => ['artisan', 'sp-api:mcp'],
-        ], $config['mcpServers']['sp-laravel-api'] ?? null);
+        ], $config['mcpServers']['sp-api'] ?? null);
     }
 
     public function test_it_installs_skill_only_with_skill_flag(): void
     {
         File::delete($this->mcpPath);
         File::deleteDirectory($this->skillDir);
-        File::delete($this->rulesDir . '/sp-laravel-api.md');
+        File::delete($this->rulesDir . '/sp-api.md');
 
         $this->artisan('sp-laravel-api:agent --skill')->assertSuccessful();
 
         $this->assertFileExists($this->skillDir . '/SKILL.md');
-        $this->assertFileDoesNotExist($this->rulesDir . '/sp-laravel-api.md');
+        $this->assertFileDoesNotExist($this->rulesDir . '/sp-api.md');
         $this->assertFileDoesNotExist($this->mcpPath);
     }
 
@@ -85,12 +85,12 @@ class AgentSetupCommandTest extends TestCase
     {
         File::delete($this->mcpPath);
         File::deleteDirectory($this->skillDir);
-        File::delete($this->rulesDir . '/sp-laravel-api.md');
+        File::delete($this->rulesDir . '/sp-api.md');
 
         $this->artisan('sp-laravel-api:agent --rules')->assertSuccessful();
 
         $this->assertFileDoesNotExist($this->skillDir . '/SKILL.md');
-        $this->assertFileExists($this->rulesDir . '/sp-laravel-api.md');
+        $this->assertFileExists($this->rulesDir . '/sp-api.md');
         $this->assertFileDoesNotExist($this->mcpPath);
     }
 
@@ -98,12 +98,12 @@ class AgentSetupCommandTest extends TestCase
     {
         File::delete($this->mcpPath);
         File::deleteDirectory($this->skillDir);
-        File::delete($this->rulesDir . '/sp-laravel-api.md');
+        File::delete($this->rulesDir . '/sp-api.md');
 
         $this->artisan('sp-laravel-api:agent --mcp')->assertSuccessful();
 
         $this->assertFileDoesNotExist($this->skillDir . '/SKILL.md');
-        $this->assertFileDoesNotExist($this->rulesDir . '/sp-laravel-api.md');
+        $this->assertFileDoesNotExist($this->rulesDir . '/sp-api.md');
         $this->assertFileExists($this->mcpPath);
     }
 
@@ -146,6 +146,6 @@ class AgentSetupCommandTest extends TestCase
 
         $config = $this->readMcp();
         $this->assertSame(['php', ['artisan', 'boost:mcp']], [$config['mcpServers']['laravel-boost']['command'], $config['mcpServers']['laravel-boost']['args']]);
-        $this->assertSame(['php', ['artisan', 'sp-api:mcp']], [$config['mcpServers']['sp-laravel-api']['command'], $config['mcpServers']['sp-laravel-api']['args']]);
+        $this->assertSame(['php', ['artisan', 'sp-api:mcp']], [$config['mcpServers']['sp-api']['command'], $config['mcpServers']['sp-api']['args']]);
     }
 }

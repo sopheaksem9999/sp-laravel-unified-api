@@ -88,7 +88,7 @@ class AuditLogFilterService
         }
 
         try {
-            Log::warning('sp-laravel-api: audit filter retained entry', ['reason' => $reason, 'filter' => $identifier]);
+            Log::warning('sp-api: audit filter retained entry', ['reason' => $reason, 'filter' => $identifier]);
         } catch (Throwable) {
             // A failing logging channel must not turn an admission error into a failed business write.
         }

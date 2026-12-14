@@ -1,9 +1,9 @@
 ---
-name: sp-laravel-api-development
-description: Work with sp-laravel-api dynamic CRUD tables, functions, permissions, tenancy, triggers, caching, and tests.
+name: sp-api-development
+description: Work with sp-api dynamic CRUD tables, functions, permissions, tenancy, triggers, caching, and tests.
 ---
 
-# sp-laravel-api Development
+# sp-api Development
 
 ## When to use this skill
 
@@ -164,7 +164,7 @@ vendor/bin/phpunit
 
 ## Live schema lookups (MCP)
 
-Prefer the `sp-laravel-api` MCP tools over guessing at schema/endpoints:
+Prefer the `sp-api` MCP tools over guessing at schema/endpoints:
 
 - `sp_api_list_endpoints` — all registered table/function endpoints
 - `sp_api_get_endpoint` — live schema for one endpoint (columns, relationships, auth flags); pass `actions: ["list", "create"]` to keep it small, and follow any `{"$ref": "#/…"}` it contains

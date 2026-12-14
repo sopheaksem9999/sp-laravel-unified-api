@@ -10,7 +10,7 @@ use Sopheak\Core\Tests\TestCase;
 
 /**
  * config/sp-record.php is publish-only: CoreSpLaravelApiProvider::register()
- * calls mergeConfigFrom() for `sp-laravel-api`, `attachments`, `webhooks`,
+ * calls mergeConfigFrom() for `sp-api`, `attachments`, `webhooks`,
  * `audit`, `permissions`, and `sp-api-mcp` (src/CoreSpLaravelApiProvider.php,
  * lines 54-59) but never for `record`. So nothing in this suite ever
  * `require`s or evaluates config/sp-record.php, and its loader wiring -- the

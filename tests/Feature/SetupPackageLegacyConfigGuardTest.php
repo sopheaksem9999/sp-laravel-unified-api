@@ -114,6 +114,21 @@ class SetupPackageLegacyConfigGuardTest extends TestCase
     }
 
     /** @test */
+    public function setup_refuses_to_publish_sp_api_php_over_a_still_present_sp_laravel_api_php(): void
+    {
+        $legacy = "<?php\n\nreturn ['auth' => ['guard' => 'portal']];\n";
+        file_put_contents($this->configDir . '/sp-laravel-api.php', $legacy);
+
+        $this->artisan('sp-api:setup')
+            ->expectsOutputToContain('git mv config/sp-laravel-api.php config/sp-api.php')
+            ->expectsOutputToContain('Aborted without publishing')
+            ->assertExitCode(Command::FAILURE);
+
+        $this->assertFileDoesNotExist($this->configDir . '/sp-api.php');
+        $this->assertSame($legacy, file_get_contents($this->configDir . '/sp-laravel-api.php'));
+    }
+
+    /** @test */
     public function setup_publishes_and_scaffolds_normally_when_no_old_named_config_remains(): void
     {
         $this->artisan('sp-laravel-api:setup')

@@ -1,6 +1,6 @@
 ---
 title: "Frontend Setup Prompt"
-description: "Copy-paste prompt that initializes the local agentic setup of an existing frontend/mobile client project consuming sp-laravel-api."
+description: "Copy-paste prompt that initializes the local agentic setup of an existing frontend/mobile client project consuming sp-api."
 keywords:
   - frontend setup
   - bootstrap prompt
@@ -17,7 +17,7 @@ You are initializing a LOCAL agentic setup in an EXISTING client project
 (frontend, mobile, or any HTTP consumer) that talks to a backend built on
 `sopheak/sp-laravel-api`. The project already has its own structure, rules, and
 conventions — your job is NOT to rebuild them. You ADD the missing
-sp-laravel-api-specific knowledge so future agents integrate with the API
+sp-api-specific knowledge so future agents integrate with the API
 correctly, without repeating the classic mistakes (bracket filters, `select=*`,
 invented relations, debugging the backend from the frontend).
 
@@ -154,7 +154,7 @@ The project already has its own setup: a root `AGENTS.md`/`CLAUDE.md`,
    HTTP client, UI patterns). The architecture rule and the metadata rule already
    describe the project layout — reuse them as-is.
 
-2. ADD only the missing sp-laravel-api-specific knowledge, matching the existing
+2. ADD only the missing sp-api-specific knowledge, matching the existing
    naming and style:
    - A `.agents/context/backend-boundaries.md` (or the project's equivalent) with:
      the confirmed query-syntax table (correct form vs what to avoid), the

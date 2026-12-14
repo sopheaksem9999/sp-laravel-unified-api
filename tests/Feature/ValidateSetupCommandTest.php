@@ -76,7 +76,7 @@ class ValidateSetupCommandTest extends TestCase
             'sp-attachments.php',
             'sp-webhooks.php',
             'sp-permissions.php',
-            'sp-laravel-api.php',
+            'sp-api.php',
         ];
     }
 
@@ -135,6 +135,7 @@ class ValidateSetupCommandTest extends TestCase
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain('Config file exists: record.php')
             ->expectsOutputToContain('rename it to config/sp-record.php')
+            ->expectsOutputToContain('Deprecated config filename: config/sp-laravel-api.php — rename it to config/sp-api.php')
             ->doesntExpectOutputToContain('Missing config file')
             ->run();
 
@@ -149,7 +150,7 @@ class ValidateSetupCommandTest extends TestCase
      */
     public function an_install_with_neither_filename_reports_the_file_missing(): void
     {
-        $this->useScratchConfigDirectory(['sp-laravel-api.php']);
+        $this->useScratchConfigDirectory(['sp-api.php']);
 
         $this->artisan('sp-laravel-api:validate')
             ->expectsOutputToContain('Missing config file: sp-record.php')

@@ -71,7 +71,7 @@ plain value lists). See [Record Data Types](/guide/feature-record-data-types).
 Record endpoints use table-level access rules from `config/sp-record.php`:
 
 - If a table/action is configured as public (`RecordTablePublic`), the endpoint is accessible without authentication.
-- Otherwise, the controller requires an authenticated user from the guard configured in `config/sp-laravel-api.php` (`sp-laravel-api.auth.guard`, default: `api`) and checks permissions.
+- Otherwise, the controller requires an authenticated user from the guard configured in `config/sp-api.php` (`sp-api.auth.guard`, default: `api`) and checks permissions.
 - Permission checks support a custom authorization handler via `record.authorization`.
 - A user for whom `permissions.super_admin_callback` returns `true` passes every permission check. The same decision (`PermissionUtils::actionDecision()`) authorizes the REST endpoints, the MCP and AI SDK tools, and every nested child write (against the child table).
 
@@ -121,7 +121,7 @@ The Data MCP is configured under `record.mcp`, the Schema MCP in `config/sp-api-
 | `sp-api-mcp.enabled` | `SP_API_MCP_ENABLED` | `false` | Registers `POST /{api_prefix}/mcp/schema` |
 | `sp-api-mcp.token` | `SP_API_MCP_TOKEN` | `null` | Schema MCP bearer token; required outside `local` |
 
-`record.middleware_map` and the `throttle:api-*` groups do not apply to the Data MCP routes — add tenant middleware, `pgsql.tenant` and any `throttle:` limiter to `record.mcp.middleware`. Tool permission checks read the user from `sp-laravel-api.auth.guard` (default `api`), like the CRUD controller, so that guard must accept the same credential as `record.mcp.middleware`.
+`record.middleware_map` and the `throttle:api-*` groups do not apply to the Data MCP routes — add tenant middleware, `pgsql.tenant` and any `throttle:` limiter to `record.mcp.middleware`. Tool permission checks read the user from `sp-api.auth.guard` (default `api`), like the CRUD controller, so that guard must accept the same credential as `record.mcp.middleware`.
 
 ### Middleware Stack
 

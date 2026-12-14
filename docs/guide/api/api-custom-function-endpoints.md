@@ -18,8 +18,8 @@ Custom functions (RPC endpoints) let you expose arbitrary logic under `/{api_pre
 > The package cannot auto-infer request/response shapes for custom functions. Use **[wk-tools.vercel.app/json-to-openapi](https://wk-tools.vercel.app/json-to-openapi)** to convert a sample JSON payload/response into an OpenAPI `schema` object, then attach it to `RecordFunctionType::$requestSchema` / `$responseSchema`. The exported schema and live `/docs/openapi.json` will include it automatically.
 
 > **Application routes outside package RPC:** Use
-> `sp-laravel-api.openapi.contributions.paths` and
-> `sp-laravel-api.openapi.contributions.components` to document a route your
+> `sp-api.openapi.contributions.paths` and
+> `sp-api.openapi.contributions.components` to document a route your
 > Laravel application registers itself. This is intentionally separate from
 > `RecordFunctionType`: package RPC has runtime behavior and route generation;
 > an OpenAPI contribution documents an application-owned route without asking
@@ -220,7 +220,7 @@ SP_ATTRIBUTE_DISCOVERY=true
 ```
 
 ```php
-// config/sp-laravel-api.php
+// config/sp-api.php
 'attribute_discovery' => [
     'enabled' => env('SP_ATTRIBUTE_DISCOVERY', false),
     'paths' => ['app/Models', 'app/Record'],

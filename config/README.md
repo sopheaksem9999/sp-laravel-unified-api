@@ -1,6 +1,6 @@
 # Configuration Directory Guide
 
-This directory contains the configuration files that define the dynamic API structure for the `sp-laravel-api` package.
+This directory contains the configuration files that define the dynamic API structure for the `sp-api` package.
 
 ## Core Architecture Rules for AI Agents
 

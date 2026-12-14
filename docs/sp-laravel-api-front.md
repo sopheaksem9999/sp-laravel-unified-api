@@ -1,6 +1,6 @@
 ---
 title: "Frontend Agent Guide"
-description: "Concise guidance for AI agents and developers building clients for sp-laravel-api using official client SDKs (Flutter/Dart and TypeScript/npm)."
+description: "Concise guidance for AI agents and developers building clients for sp-api using official client SDKs (Flutter/Dart and TypeScript/npm)."
 keywords:
   - frontend
   - ai agent

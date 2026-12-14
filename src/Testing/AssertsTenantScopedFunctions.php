@@ -10,7 +10,7 @@ use PHPUnit\Framework\Assert;
 use Sopheak\Core\Mcp\SchemaTools;
 
 /**
- * For a feature test in an app that uses sp-laravel-api: walks every registered
+ * For a feature test in an app that uses sp-api: walks every registered
  * table and global RPC function and checks that a call carrying ANOTHER
  * tenant's ids is refused or answers nothing. It catches a function that forgot
  * its tenant filter.

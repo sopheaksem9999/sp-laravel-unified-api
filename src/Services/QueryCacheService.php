@@ -436,7 +436,7 @@ class QueryCacheService
     private static function reportInvalidationFailure(string $key, Throwable $e): void
     {
         try {
-            Log::warning('sp-laravel-api: cache namespace bump failed, stale data may be served', [
+            Log::warning('sp-api: cache namespace bump failed, stale data may be served', [
                 'namespace_key' => $key,
                 'exception' => $e->getMessage(),
             ]);
