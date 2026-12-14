@@ -60,4 +60,37 @@ class McpLaravelStdioTest extends TestCase
         $this->assertArrayHasKey('permissions', $lines[1]['result']['structuredContent']);
         $this->assertSame(-32601, $lines[2]['error']['code']);
     }
+
+    /** @test */
+    public function enabled_plans_preserve_object_arguments_through_both_stdio_drivers(): void
+    {
+        $message = [
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'sp_api_run_plan', 'arguments' => [
+                'version' => 1,
+                'steps' => [[
+                    'id' => 'list', 'tool' => 'list_stdio_widgets',
+                    'arguments' => ['queryParams' => (object) []],
+                ]],
+                'output' => ['step' => 'list', 'op' => 'count'],
+            ]],
+        ];
+        foreach (['legacy', 'laravel'] as $driver) {
+            $process = new Process(
+                [PHP_BINARY, '-d', 'display_errors=stderr', 'vendor/bin/testbench', 'sp-api:mcp'],
+                dirname(__DIR__, 2),
+                ['SP_MCP_ENABLED' => 'true', 'SP_TEST_MCP_READ_PLAN' => 'true', 'SP_MCP_DRIVER' => $driver],
+                null,
+                90,
+            );
+            $process->setInput(json_encode($message, JSON_THROW_ON_ERROR) . "\n");
+            $process->mustRun();
+
+            $result = json_decode(trim($process->getOutput()), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame(
+                ['version' => 1, 'value' => 1, 'complete' => true, 'incompleteSteps' => []],
+                $result['result']['structuredContent'] ?? $result,
+            );
+        }
+    }
 }

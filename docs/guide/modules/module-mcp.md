@@ -28,6 +28,7 @@ Instead of giving an AI raw database access or a 50K-token OpenAPI file, MCP exp
 - [Available Resources & Tools](#available-resources--tools)
 - [Controlling What Agents See](#controlling-what-agents-see)
 - [Key Scopes and Rate Limits](#key-scopes-and-rate-limits)
+- [Read Plans](#read-plans)
 - [Attachment Tools](#attachment-tools)
 - [Custom Tools, Resources and Prompts](#custom-tools-resources-and-prompts)
 - [RPC Functions as Tools](#rpc-functions-as-tools)
@@ -387,6 +388,60 @@ ApiKeyContext::forCompany($company->id, 'Reporting agent', scopes: ['mcp:read'])
 - `rateLimitKey` is the key's id, so `SP_MCP_RATE_LIMIT_PER_MINUTE` limits each key on its own.
 - The scope names are `record.mcp.scopes`; if you renamed them, give the keys those names (the example reads them through `McpPrincipal::readScope()` and `writeScope()` for the `*` case).
 - The example reads `sp_api_key_principal`, the attribute `sp.api_key` sets, and fails closed (401) without it. It was run against the real `McpPrincipal` and `ApiKeyPrincipal` classes, not against a running app.
+
+## Read Plans
+
+Enable `sp_api_run_plan` in the Data MCP server to combine dependent reads in one call over HTTP or stdio. It runs each step with the current caller's tenant, read scopes, and record permissions. The Schema MCP endpoint does not serve plans. Ordinary generated tools remain available.
+
+Set `record.mcp.read_plan` under `mcp` in `config/sp-record.php`:
+
+```php
+'read_plan' => [
+    'enabled' => true,
+    'allowlist' => ['list_orders', 'read_orders'],
+    'max_plan_bytes' => 16384,
+    'max_depth' => 24,
+    'max_steps' => 8,
+    'max_calls' => 8,
+    'max_rows' => 100,
+    'max_duration_ms' => 2000,
+    'max_intermediate_bytes' => 131072,
+    'max_result_bytes' => 32768,
+],
+```
+
+The defaults disable the tool. Enablement requires at least one name from the generated read catalog. Invalid limits disable discovery and execution. A valid plan with two reads uses two principal rate-limit charges. For HTTP, the first read uses the charge already applied by the existing request middleware. For stdio, each attempted read consumes its own charge when the host supplies a rate-limited principal.
+
+This example lists an order ID, uses it in a read, and returns that order's status. Discover the generated tools and their fields before constructing the plan.
+
+```json
+{
+  "version": 1,
+  "steps": [
+    {
+      "id": "latest",
+      "tool": "list_orders",
+      "arguments": {"queryParams": {"limit": 1, "select": "id"}}
+    },
+    {
+      "id": "order",
+      "tool": "read_orders",
+      "bindings": [{"target": ["id"], "step": "latest", "path": [0, "id"]}]
+    }
+  ],
+  "output": {"step": "order", "op": "value", "path": ["status"]}
+}
+```
+
+The tool returns the same plan result as structured content and compact JSON text. A list that reaches its row limit is marked incomplete because this read cannot establish whether more matching rows exist:
+
+```json
+{"version":1,"value":"open","complete":false,"incompleteSteps":["latest"]}
+```
+
+Plans support flat scalar filters, top-level field selection, sorting, and bounded lists. The `project`, `count`, and `group_count` output operations act on returned data. Group values must be strings or null. Plan queries do not use relationship includes, cursor or offset pagination, query aggregation, explain, or tenant overrides. Use direct tools for those reads where available.
+
+PHP checks the deadline before and after each read and discards late results. Synchronous PDO queries cannot generally be interrupted by this feature. Set a database statement timeout for a hard query deadline. An oversized combined result fails without returning partial rows.
 
 ## Attachment Tools
 

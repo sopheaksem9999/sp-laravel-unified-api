@@ -7,6 +7,7 @@ namespace Sopheak\Core\Services;
 use Exception;
 use Sopheak\Core\Mcp\Contracts\McpPrompt;
 use Sopheak\Core\Mcp\McpExtensions;
+use Sopheak\Core\Mcp\ReadPlan;
 use Sopheak\Core\Support\LegacyNames;
 use Sopheak\Core\Mcp\McpPrincipal;
 use Sopheak\Core\Mcp\ToolCatalog;
@@ -26,7 +27,7 @@ class McpServerService
      * @return array|null The JSON-RPC response payload, or null if it's a notification
      * @param array<string, mixed> $payload
      */
-    public function handleRequest(array $payload): ?array
+    public function handleRequest(array $payload, ?string $rawMessage = null): ?array
     {
         if (!isset($payload['jsonrpc']) || $payload['jsonrpc'] !== '2.0') {
             return $this->errorResponse(null, -32600, 'Invalid Request');
@@ -41,7 +42,18 @@ class McpServerService
         }
 
         try {
-            $result = $this->routeMethod($method, $params);
+            if ('tools/call' === $method && ReadPlan::TOOL === ($params['name'] ?? null)) {
+                if (null === $id) {
+                    return null;
+                }
+
+                $arguments = null !== $rawMessage
+                    ? ReadPlan::argumentsFromMessage($rawMessage)
+                    : ($params['arguments'] ?? null);
+                $result = (new ToolExecutor($this->schemaOnly))->callReadPlan($arguments)->toWireArray();
+            } else {
+                $result = $this->routeMethod($method, $params);
+            }
 
             // If it's a notification (no ID), don't send a response
             if ($id === null) {

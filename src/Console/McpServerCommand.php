@@ -120,7 +120,7 @@ class McpServerCommand extends Command
                 continue;
             }
 
-            $response = $mcpService->handleRequest($payload);
+            $response = $mcpService->handleRequest($payload, $line);
 
             if ($response !== null) {
                 fwrite($stdout, json_encode($response) . "\n");

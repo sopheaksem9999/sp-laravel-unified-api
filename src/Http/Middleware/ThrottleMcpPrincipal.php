@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ThrottleMcpPrincipal
 {
+    public const string CHARGED = self::class . '::charged';
+
     public function __construct(private RateLimiter $limiter)
     {
     }
@@ -47,7 +49,12 @@ final readonly class ThrottleMcpPrincipal
         }
 
         $this->limiter->hit($bucket, 60);
+        $request->attributes->set(self::CHARGED, true);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            $request->attributes->remove(self::CHARGED);
+        }
     }
 }

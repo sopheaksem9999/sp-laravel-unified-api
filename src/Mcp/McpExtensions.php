@@ -150,7 +150,7 @@ final class McpExtensions
      */
     private static function isBuiltIn(string $name): bool
     {
-        if (in_array($name, self::SCHEMA_TOOLS, true)) {
+        if (ReadPlan::TOOL === $name || in_array($name, self::SCHEMA_TOOLS, true)) {
             return true;
         }
 

@@ -203,6 +203,30 @@ class McpPrincipalScopesTest extends TestCase
         return array_map(static fn (ToolDefinition $tool): string => $tool->name, (new ToolCatalog())->tools(false));
     }
 
+    public function test_plan_reads_consume_the_same_budget_as_direct_mcp_calls(): void
+    {
+        config([
+            'record.mcp.rate_limit.per_minute' => 2,
+            'record.mcp.read_plan' => ['enabled' => true, 'allowlist' => ['list_scope_items']],
+        ]);
+        $this->actAs(new McpPrincipal(scopes: ['mcp:read'], rateLimitKey: 'plan-budget'));
+        $arguments = json_decode('{"version":1,"steps":[{"id":"one","tool":"list_scope_items"},'
+            . '{"id":"two","tool":"list_scope_items"},{"id":"three","tool":"list_scope_items"}],'
+            . '"output":{"step":"three","op":"count"}}');
+        $reply = app(ThrottleMcpPrincipal::class)->handle(request(), static fn (): Response => response()->json(
+            (new ToolExecutor())->callReadPlan($arguments)->toWireArray()
+        ));
+
+        $this->assertSame(200, $reply->getStatusCode());
+        $result = json_decode((string) $reply->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertTrue($result['isError']);
+        $this->assertSame(
+            '{"version":1,"error":{"code":"rate_limited","step":"three"}}',
+            $result['content'][0]['text'],
+        );
+        $this->assertFalse(request()->attributes->has(ThrottleMcpPrincipal::CHARGED));
+    }
+
     private function actAs(McpPrincipal $principal): void
     {
         request()->attributes->set(McpPrincipal::ATTRIBUTE, $principal);

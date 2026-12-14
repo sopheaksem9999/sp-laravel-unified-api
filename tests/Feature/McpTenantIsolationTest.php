@@ -108,6 +108,31 @@ class McpTenantIsolationTest extends TestCase
     }
 
     /** @test */
+    public function plans_keep_the_request_tenant_and_reject_bound_tenant_overrides(): void
+    {
+        config(['record.mcp.read_plan' => ['enabled' => true, 'allowlist' => ['list_widgets', 'read_widgets']]]);
+        $plan = [
+            'version' => 1,
+            'steps' => [
+                ['id' => 'own', 'tool' => 'list_widgets'],
+                ['id' => 'record', 'tool' => 'read_widgets', 'bindings' => [
+                    ['target' => ['id'], 'step' => 'own', 'path' => [0, 'id']],
+                ]],
+            ],
+            'output' => ['step' => 'record', 'op' => 'value', 'path' => ['name']],
+        ];
+        $this->callTool('sp_api_run_plan', $plan, ['X-Tenant-ID' => '1'])
+            ->assertJsonPath('result.structuredContent.value', 'ACME-SECRET');
+        $this->callTool('sp_api_run_plan', $plan, ['X-Tenant-ID' => '2'])
+            ->assertJsonPath('result.structuredContent.value', 'GLOBEX-SECRET');
+
+        $plan['steps'][1]['bindings'][] = [
+            'target' => ['queryParams', 'tenant_id'], 'step' => 'own', 'path' => [0, 'id'],
+        ];
+        $this->callTool('sp_api_run_plan', $plan, ['X-Tenant-ID' => '1'])->assertJsonPath('error.code', -32602);
+    }
+
+    /** @test */
     public function a_tenant_id_argument_for_another_company_is_rejected(): void
     {
         $response = $this->callTool('list_widgets', ['tenantId' => 2], ['X-Tenant-ID' => '1']);

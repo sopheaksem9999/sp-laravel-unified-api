@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp;
 
+use stdClass;
 use Illuminate\Support\Str;
 use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
@@ -23,7 +24,78 @@ final class ToolCatalog
     {
         $tools = $schemaOnly ? $this->schema() : [...$this->schema(), ...$this->data(), ...$this->custom(), ...$this->functions()];
 
+        if (!$schemaOnly && ($settings = ReadPlanSettings::load()) instanceof ReadPlanSettings
+            && [] !== $this->planTools($settings)) {
+            $tools[] = new ToolDefinition(
+                name: ReadPlan::TOOL,
+                description: 'Run a bounded read-only plan. Use existing generated list/read tools for individual operations.',
+                inputSchema: [
+                    'type' => 'object',
+                    'properties' => [
+                        'version' => ['const' => 1, 'type' => 'integer'],
+                        'steps' => [
+                            'type' => 'array',
+                            'minItems' => 1,
+                            'maxItems' => min($settings->maxSteps, $settings->maxCalls),
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'id' => ['type' => 'string'],
+                                    'tool' => ['type' => 'string'],
+                                    'arguments' => ['type' => 'object'],
+                                    'bindings' => ['type' => 'array', 'description' => 'Each binding has target, step, and path. The source step must precede this one.'],
+                                ],
+                                'required' => ['id', 'tool'],
+                                'additionalProperties' => false,
+                            ],
+                        ],
+                        'output' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'step' => ['type' => 'string'],
+                                'op' => ['enum' => ['value', 'project', 'count', 'group_count']],
+                                'path' => ['type' => 'array'],
+                                'fields' => ['type' => 'array', 'items' => ['type' => 'string']],
+                                'field' => ['type' => 'string'],
+                            ],
+                            'required' => ['step', 'op'],
+                            'additionalProperties' => false,
+                        ],
+                    ],
+                    'required' => ['version', 'steps', 'output'],
+                    'additionalProperties' => false,
+                ],
+                outputSchema: [
+                    'type' => 'object',
+                    'properties' => [
+                        'version' => ['type' => 'integer', 'const' => 1],
+                        'value' => new stdClass(),
+                        'complete' => ['type' => 'boolean'],
+                        'incompleteSteps' => ['type' => 'array', 'items' => ['type' => 'string']],
+                    ],
+                    'required' => ['version', 'value', 'complete', 'incompleteSteps'],
+                    'additionalProperties' => false,
+                ],
+                action: 'plan',
+                title: 'Run a read plan',
+                annotations: ['readOnlyHint' => true, 'destructiveHint' => false, 'openWorldHint' => false],
+            );
+        }
+
         return $this->forPrincipal($tools, McpPrincipal::current());
+    }
+
+    /** @return list<string> */
+    public function planTools(ReadPlanSettings $settings): array
+    {
+        $names = [];
+        foreach ($this->data(readOnly: true) as $tool) {
+            if (in_array($tool->name, $settings->tools, true)) {
+                $names[] = $tool->name;
+            }
+        }
+
+        return $names;
     }
 
     /**
