@@ -13,6 +13,8 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-14
+
 ### Fixed
 
 - **One shared ignore list for the config generators, and a PostgreSQL scan limited to the connection's schema** (SPAPI-150). `sp-api:generate-all-configs` and `sp-api:sync-record-columns` kept two different hard-coded lists, and both missed some of this package's own tables, so `generate-all-configs` produced configs for `sp_role_permissions`, `sp_model_permissions` and `sp_document_folders`. Both now use `SchemaRegistryUtils::ignoredTables()`, which lists every table the package migrations create (and rename from), plus Laravel's (`queue_jobs` and `queue_failed_jobs` added) and OAuth's, matching `sp-api-go`; a test fails when a new package migration adds a table that is not listed. The pivot rule `str_contains($t, '_has')` (which also skipped tables such as `has_children` and `hashtags`) is now `_has_`. On PostgreSQL the table scan used every non-system schema, so tables of other schemas (and same-named tables in several schemas) were picked up; it now reads `current_schema()`, the same schema the column, unique-key and foreign-key introspection already used, and `sp-api:validate` no longer hard-codes `public`.
