@@ -18,6 +18,9 @@ use Sopheak\Core\Services\RecordConfigService;
 
 class SchemaRegistryUtils
 {
+    /** Attachment tables that follow their own deleted_at column (SPAPI-172). */
+    private const array ATTACHMENT_TABLES = ['sp_attachments', 'sp_attachment_folders'];
+
     private static array $cache = [];
 
     private static array $uniqueColumnsCache = [];
@@ -186,6 +189,16 @@ class SchemaRegistryUtils
 
             $config->primaryKey ??= 'id';
             $config->hasTenantId ??= true;
+
+            // The attachments module is soft-delete aware per table: a deleted_at column turns it on
+            // without any config flag, so trashed rows are hidden from every active read.
+            if (!$config->softDeletes && in_array($actualTableName, self::ATTACHMENT_TABLES, true)) {
+                try {
+                    $config->softDeletes = isset(self::getTableColumns($actualTableName)['deleted_at']);
+                } catch (Throwable) {
+                    // Introspection failed: keep the configured value; the real query reports the problem.
+                }
+            }
 
             $registry[$tableName] = $config;
         }

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Sopheak\Core\Attributes\RecordTrigger;
 use Sopheak\Core\Services\AttachmentUrlService;
 use Sopheak\Core\Services\RecordService;
+use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
  * Handles attachment URL appending and physical file deletion.
@@ -55,6 +56,12 @@ class AttachmentTrigger extends RecordTriggerBase
     {
         $id = is_array($context) ? ($context['id'] ?? null) : $context;
         if (!$id) {
+            return;
+        }
+
+        // A trashed row keeps its file so it can be restored; only a force delete removes it.
+        $forced = is_array($context) && !empty($context['force_delete']);
+        if (!$forced && (SchemaRegistryUtils::getTable($table)->softDeletes ?? false)) {
             return;
         }
 
