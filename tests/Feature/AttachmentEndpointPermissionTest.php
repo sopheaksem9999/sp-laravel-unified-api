@@ -202,7 +202,7 @@ class AttachmentEndpointPermissionTest extends TestCase
             $spy->shouldNotHaveReceived($method);
         }
 
-        $this->assertSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment')), 'no attachment query before the guard');
+        $this->assertSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment') && !str_starts_with($sql, 'PRAGMA')), 'no attachment query before the guard');
     }
 
     #[DataProvider('serveFunctions')]

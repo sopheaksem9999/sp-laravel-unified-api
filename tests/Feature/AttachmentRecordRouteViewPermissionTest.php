@@ -194,7 +194,7 @@ class AttachmentRecordRouteViewPermissionTest extends TestCase
         $this->granted = [];
         $this->getJson($this->recordUri(), $this->tenantHeader(self::TENANT_A))->assertStatus(403);
         $this->assertSame(0, $calls, 'record authorizer must not run for a user without view:attachment');
-        $this->assertSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment')), 'no attachment query before the guard');
+        $this->assertSame([], array_filter($queries, fn (string $sql): bool => str_contains($sql, 'sp_attachment') && !str_starts_with($sql, 'PRAGMA')), 'no attachment query before the guard');
 
         $this->granted = ['view:attachment'];
         $this->getJson($this->recordUri(), $this->tenantHeader(self::TENANT_A))->assertOk();

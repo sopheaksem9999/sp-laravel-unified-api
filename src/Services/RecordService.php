@@ -3004,6 +3004,45 @@ class RecordService
     }
 
     /**
+     * Permanently delete a record (bypassing soft deletes) and dispatch the same delete event as executeDelete().
+     *
+     * @param array<string, mixed>|null $outcome Receives the forceDeleteRecord() result
+     * @return array The record as it was before deletion
+     */
+    public static function executeForceDelete(string $table, mixed $id, mixed $tenantId = null, ?array &$outcome = null): array
+    {
+        $service = app(self::class);
+
+        // A trashed row is hidden from reads, so look it up with the trash included.
+        $record = self::executeGetById(table: $table, id: $id, queryParams: ['with_trashed' => 'true'], tenantId: $tenantId);
+        $oldPayload = $record['data'] ?? [];
+        if (!is_array($oldPayload)) {
+            $oldPayload = json_decode(json_encode($oldPayload), true) ?: [];
+        }
+
+        $result = $service->forceDeleteRecord(request(), $table, $id, $tenantId);
+        $outcome = $result;
+
+        if ((int) ($result['deleted'] ?? 0) < 1) {
+            return $record;
+        }
+
+        $request = request();
+        $auditContext = [
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'user_id' => auth(RecordConfigService::authGuard())->id(),
+            'request_id' => $request->attributes->get('request_id'),
+        ];
+
+        $oldPayload = self::stripHiddenColumns($oldPayload, SchemaRegistryUtils::getTable($table));
+
+        NestedWriteAuthorizer::trusted(fn (): mixed => RecordDeleted::dispatch($table, $oldPayload, $id, $auditContext));
+
+        return $record;
+    }
+
+    /**
      * Build a query builder instance based on dynamic query parameters.
      * Note: This applies filters and sorting, but does NOT apply 'select' relationships
      * since relationships are processed after the main query execution.
