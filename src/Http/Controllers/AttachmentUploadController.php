@@ -35,6 +35,7 @@ use Sopheak\Core\Services\AttachmentUrlService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Services\RecordConfigService;
 use Sopheak\Core\Services\RecordApiResponseService;
+use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 class AttachmentUploadController extends Controller
 {
@@ -671,11 +672,20 @@ class AttachmentUploadController extends Controller
             }
         }
 
-        foreach ($links as &$link) {
+        // With soft deletes a link to a trashed attachment is hidden with it (links have no trash column).
+        $hideTrashed = SchemaRegistryUtils::getTable('sp_attachments')->softDeletes ?? false;
+
+        $visible = [];
+        foreach ($links as $link) {
             $link['attachment'] = $attachmentsById[$link['attachment_id']] ?? null;
+            if ($hideTrashed && null === $link['attachment']) {
+                continue;
+            }
+
+            $visible[] = $link;
         }
 
-        return RecordApiResponseService::success($links);
+        return RecordApiResponseService::success($visible);
     }
 
     public function linkToRecord(Request $request, string $table, string $recordId): JsonResponse

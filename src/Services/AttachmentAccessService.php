@@ -7,6 +7,7 @@ namespace Sopheak\Core\Services;
 use Closure;
 use Exception;
 use Illuminate\Http\Request;
+use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 class AttachmentAccessService
 {
@@ -128,7 +129,13 @@ class AttachmentAccessService
                 $removeFile($file['disk'], $file['path']);
             }
 
-            RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
+            // The file is gone, so with soft deletes the row must go for good too, not become a tombstone.
+            if (SchemaRegistryUtils::getTable('sp_attachments')->softDeletes ?? false) {
+                RecordService::executeForceDelete('sp_attachments', $oldAttachment['id'], $tenantId);
+            } else {
+                RecordService::executeDelete('sp_attachments', $oldAttachment['id'], [], $tenantId);
+            }
+
             $files[] = $file;
         }
 

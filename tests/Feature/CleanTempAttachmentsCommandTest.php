@@ -153,4 +153,26 @@ class CleanTempAttachmentsCommandTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    /** @test */
+    public function it_purges_expired_temp_rows_without_leaving_soft_delete_tombstones(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-03 10:00:00'));
+        Schema::table('sp_attachments', function (Blueprint $table): void {
+            $table->softDeletes();
+        });
+        Storage::disk('local')->put('attachments/trashed-temp.txt', 'x');
+        DB::table('sp_attachments')->insert([
+            'id' => 'trashed-temp', 'disk' => 'local', 'path' => 'attachments/trashed-temp.txt', 'filename' => 't.txt',
+            'mime_type' => 'text/plain', 'size' => 1, 'visibility' => 'temp_private',
+            'temp_timeout' => Carbon::now()->subMinutes(5)->toDateTimeString(),
+            'created_at' => Carbon::now()->toDateTimeString(), 'updated_at' => Carbon::now()->toDateTimeString(),
+            'deleted_at' => Carbon::now()->subMinute()->toDateTimeString(),
+        ]);
+
+        $this->artisan('sp-laravel-api:clean-temp-attachments', ['--force' => true])->assertExitCode(0);
+
+        $this->assertDatabaseMissing('sp_attachments', ['id' => 'trashed-temp']);
+        Storage::disk('local')->assertMissing('attachments/trashed-temp.txt');
+    }
 }
