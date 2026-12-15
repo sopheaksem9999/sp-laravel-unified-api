@@ -13,6 +13,12 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-15
+
+### Added
+
+- **Trash (soft deletes) for the attachments module** (SPAPI-172). When `sp_attachments` or `sp_attachment_folders` has a `deleted_at` column, trashed rows are hidden from every active read: lists, folders, record-linked lists (a link to a trashed attachment is dropped), view, download, preview, linking, and the MCP attachment tools. Trashing keeps the stored file so a restore works; `AttachmentTrigger` removes it only on a force delete, and `replace_old` force-deletes the rows it replaces so no tombstone is left. A table without `deleted_at` behaves as before. Behaviour change: a host that already has `deleted_at` on these tables, with `softDeletes: false` in its config, now soft-deletes (and keeps the file) on `DELETE`. Adds `RecordService::executeForceDelete()`.
+
 ## [2.3.0] - 2026-12-14
 
 ### Added
