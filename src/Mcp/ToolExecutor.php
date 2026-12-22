@@ -69,6 +69,10 @@ final readonly class ToolExecutor
     {
         $this->requireAllowedTool($name);
 
+        if (GrantedTenants::TOOL === $name) {
+            return $this->listGrantedTenants();
+        }
+
         // Schema discovery tools
         if (in_array($name, ['sp_api_list_endpoints', 'sp_api_get_endpoint', 'sp_api_list_permissions', 'sp_api_get_api_guidance'], true)) {
             $this->requireScope(write: false);
@@ -109,6 +113,25 @@ final readonly class ToolExecutor
             return $this->callReadPlan((object) $args);
         }
 
+        $granted = $this->grantedTenants();
+        if (null === $granted) {
+            return $this->dispatchTool($name, $args);
+        }
+
+        $tenant = GrantedTenants::select($granted, $args['tenantId'] ?? null);
+        unset($args['tenantId']);
+
+        return (new ToolContext(tenantId: $tenant->id))->run(fn (): ToolResult => $this->dispatchTool($name, $args));
+    }
+
+    /**
+     * A call that reads or writes data, with the request already on its tenant.
+     *
+     * @param array<string, mixed> $args
+     * @throws ToolError
+     */
+    private function dispatchTool(string $name, array $args): ToolResult
+    {
         // The app's own tools are an MCP surface: an in-process caller (the AI SDK record tools)
         // never names one, so a mistake in `record.mcp.tools` must not reach it.
         $custom = $this->honourReadOnly ? (McpExtensions::tools()[$name] ?? null) : null;
@@ -136,7 +159,44 @@ final readonly class ToolExecutor
         $this->requireAllowedTool(ReadPlan::TOOL);
         $this->requireScope(write: false);
 
-        return (new ReadPlanExecution($settings))->run($arguments, $tools, $this->dispatchRecord(...));
+        $run = fn (mixed $plan): ToolResult => (new ReadPlanExecution($settings))->run($plan, $tools, $this->dispatchRecord(...));
+
+        $granted = $this->grantedTenants();
+        if (null === $granted) {
+            return $run($arguments);
+        }
+
+        // The whole plan runs in one tenant, named beside the steps.
+        $tenant = GrantedTenants::select($granted, is_object($arguments) ? ($arguments->tenantId ?? null) : null);
+        if (is_object($arguments)) {
+            $arguments = clone $arguments;
+            unset($arguments->tenantId);
+        }
+
+        return (new ToolContext(tenantId: $tenant->id))->run(fn (): ToolResult => $run($arguments));
+    }
+
+    /** @return null|list<McpTenant> the request principal's set, over MCP only */
+    private function grantedTenants(): ?array
+    {
+        return $this->honourReadOnly ? McpPrincipal::current()?->tenants : null;
+    }
+
+    private function listGrantedTenants(): ToolResult
+    {
+        $granted = $this->grantedTenants();
+        if ($this->schemaOnly || null === $granted) {
+            throw new ToolError('Tool not found: ' . GrantedTenants::TOOL, -32601);
+        }
+
+        $this->requireScope(write: false);
+
+        $result = ['tenants' => array_map(
+            static fn (McpTenant $tenant): array => ['id' => $tenant->id, 'name' => $tenant->name, 'aliases' => $tenant->aliases],
+            $granted,
+        )];
+
+        return ToolResult::ok($result, $result);
     }
 
     /**

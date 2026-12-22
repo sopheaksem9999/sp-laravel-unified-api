@@ -347,6 +347,15 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 
 **Tool allowlist.** `allowedTools` narrows one caller to named tools, on both drivers: `new McpPrincipal(scopes: ['mcp:read'], allowedTools: ['list_invoices', 'sp_api_get_endpoint'])`. Scopes still apply. Anything else is left out of `tools/list` and answers "Tool not found", read plans included (`sp_api_run_plan` itself must be listed). `schema://` resources and the endpoint discovery tools cover only the tables named by the listed `list_` / `read_` / `create_` / `update_` / `delete_` tools, and global RPC functions are left out of `sp_api_list_endpoints`. Null means no allowlist; `[]` allows no tool.
 
+**Several tenants.** `tenants` grants a caller more than one: `new McpPrincipal(scopes: $scopes, tenants: [new McpTenant('1', 'Acme Corp', ['AC']), new McpTenant('2', 'Globex')])`.
+
+- `tenantId` on a data, attachment, custom or function tool, or at the top of a `sp_api_run_plan` call, picks one by id, or by a name or alias that only one of them has. A plan runs in one tenant.
+- A tenant outside the set, or none named while several are granted, is refused (`-32001`) with the choices. One granted tenant needs no naming; `[]` grants none.
+- The request's tenant header is not consulted while a set is present. The call runs with that tenant as the request's resolved tenant, then the request is restored.
+- `sp_api_list_granted_tenants` returns the set. With `allowedTools`, list it there too.
+- Middleware that fixes the tenant when the request starts, such as `pgsql.tenant`, does not follow the selection: with row-level security, leave it off the MCP routes or a selected tenant reads nothing.
+- Null (the default) keeps `tenantId` an assertion that must match the request.
+
 ### Using `sopheak/sp-jwt-auth` API keys
 
 If your keys come from [`sopheak/sp-jwt-auth`](https://sp-jwt-auth-docs.vercel.app) (its `sp.api_key` middleware), a small middleware of your own turns the verified key into the principal. Neither package requires the other: this is a copy-paste class in your app, not shipped code.

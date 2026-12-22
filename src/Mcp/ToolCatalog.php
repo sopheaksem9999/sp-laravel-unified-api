@@ -82,7 +82,44 @@ final class ToolCatalog
             );
         }
 
-        return $this->forPrincipal($tools, McpPrincipal::current());
+        $principal = McpPrincipal::current();
+        if ($schemaOnly || !$principal instanceof McpPrincipal || null === $principal->tenants) {
+            return $this->forPrincipal($tools, $principal);
+        }
+
+        $tools[] = new ToolDefinition(
+            name: GrantedTenants::TOOL,
+            description: 'List the tenants this access is granted. Pass one as tenantId to the other tools.',
+            inputSchema: ['type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false],
+            outputSchema: ['type' => 'object', 'properties' => ['tenants' => ['type' => 'array', 'items' => ['type' => 'object']]], 'required' => ['tenants']],
+            action: 'schema',
+            title: 'List granted tenants',
+            annotations: ['readOnlyHint' => true, 'openWorldHint' => false],
+        );
+
+        $need = 1 < count($principal->tenants) ? 'Required: several tenants are granted.' : 'Optional: one tenant is granted.';
+
+        return array_map(
+            fn (ToolDefinition $tool): ToolDefinition => $this->selectingTenant($tool, $need),
+            $this->forPrincipal($tools, $principal),
+        );
+    }
+
+    /** With a granted set, `tenantId` selects a tenant on every tool that touches data. */
+    private function selectingTenant(ToolDefinition $tool, string $need): ToolDefinition
+    {
+        if (str_starts_with($tool->name, 'sp_api_') && ReadPlan::TOOL !== $tool->name) {
+            return $tool;
+        }
+
+        $schema = $tool->inputSchema;
+        $schema['properties'] = (array) ($schema['properties'] ?? []);
+        $schema['properties']['tenantId'] = [
+            'type' => 'string',
+            'description' => 'The granted tenant this call runs in, by id, name or alias (see ' . GrantedTenants::TOOL . '). ' . $need,
+        ];
+
+        return new ToolDefinition($tool->name, $tool->description, $schema, $tool->outputSchema, $tool->action, $tool->table, $tool->title, $tool->annotations, $tool->function);
     }
 
     /** @return list<string> */

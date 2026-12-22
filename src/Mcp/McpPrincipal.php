@@ -30,6 +30,10 @@ use Illuminate\Http\Request;
  * left out of discovery and answers "Tool not found". Null means no such
  * restriction; an empty list allows nothing.
  *
+ * `tenants` grants several tenants at once: `tenantId` picks one per call (see
+ * GrantedTenants) and the request's tenant is not consulted. Null leaves the
+ * request's tenant in charge; an empty list grants none.
+ *
  * Scope names come from `record.mcp.scopes` (`mcp:read` and `mcp:write` by default).
  */
 final readonly class McpPrincipal
@@ -39,8 +43,9 @@ final readonly class McpPrincipal
     /**
      * @param list<string> $scopes
      * @param null|list<string> $allowedTools
+     * @param null|list<McpTenant> $tenants
      */
-    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null, public ?array $allowedTools = null)
+    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null, public ?array $allowedTools = null, public ?array $tenants = null)
     {
     }
 
