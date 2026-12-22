@@ -4,6 +4,8 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-22
+
 ### Added
 
 - **MCP OAuth 2.1 protected resource for any authorization server** (SPAPI-174). Set `record.mcp.oauth_resource` and `oauth_authorization_servers` to serve RFC 9728 metadata, challenge a `401` from the Data MCP routes with `resource_metadata` (and `scope` when scopes are configured), and answer a key without the read scope with `403 insufficient_scope`. Works on both drivers without Passport. Off by default; it cannot be combined with `record.mcp.oauth`.
