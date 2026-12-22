@@ -46,7 +46,7 @@ The package provides two MCP endpoints with different security postures:
 
 | | Data MCP | Schema MCP |
 |---|---|---|
-| **Route** | `POST /{api_prefix}/mcp/message` (and, on the `laravel` driver, `POST /{api_prefix}/mcp`) | `POST /{api_prefix}/mcp/schema` |
+| **Route** | `POST /{api_prefix}/mcp` and `POST /{api_prefix}/mcp/message` | `POST /{api_prefix}/mcp/schema` |
 | **Tools** | CRUD (`list_*`, `read_*`, `create_*`, `update_*`, `delete_*`) + 4 schema tools | 4 schema tools **only** |
 | **Data access** | Yes (reads/writes real data) | **None** (read-only schema) |
 | **Auth** | User Bearer token (your app auth) or OAuth | `SP_API_MCP_TOKEN` (separate shared secret) |
@@ -72,14 +72,14 @@ Both drivers share one tool catalog and one executor, so **tool names, schemas, 
 
 | | `legacy` | `laravel` |
 |---|---|---|
-| Protocol version | answers `2024-11-05` to everyone | negotiates `2025-11-25` / `2025-06-18` (a client asking only for older versions is answered `2025-11-25`) |
+| Protocol version | negotiates `2024-11-05` / `2025-03-26` / `2025-06-18` / `2025-11-25` (an unknown one is answered `2025-11-25`, none named is answered `2024-11-05`) | negotiates `2025-11-25` / `2025-06-18` (a client asking only for older versions is answered `2025-11-25`) |
 | JSON-RPC errors | HTTP `200` | HTTP `404` (`-32601`), `500` (`-32603`), `400` (other codes, including `-32001`/`-32002`); the JSON body is identical |
-| Notifications | `204` | `202` |
+| Notifications | `202` | `202` |
 | `ping` | not supported | supported |
 | `tools/list` | every tool | only the tools the caller may use; pages at 500 tools |
 | `tools/call` errors | `-32001` unauthenticated or unknown table, `-32002` forbidden, `-32601` unknown tool | the same codes (the package registers its own `tools/call` so they survive) |
-| Transports | JSON-RPC `POST`, stdio | JSON-RPC `POST`, Streamable HTTP `POST /mcp`, stdio, `mcp:inspector` |
-| OAuth discovery | no | opt-in (`record.mcp.oauth`) |
+| Transports | JSON-RPC `POST`, Streamable HTTP `POST /mcp` (`GET` answers `405`), stdio | JSON-RPC `POST`, Streamable HTTP `POST /mcp`, stdio, `mcp:inspector` |
+| OAuth discovery | resource metadata and challenges (`record.mcp.oauth_resource`) | the same, or Passport (`record.mcp.oauth`) |
 
 Both drivers add a `title` and `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) to every tool in `tools/list`.
 
@@ -778,7 +778,7 @@ claude mcp add --transport http sp-api https://api.example.com/api/v1/mcp \
 claude mcp add sp-api -- php /path/to/artisan sp-api:mcp --tenant=42
 ```
 
-(`POST /api/v1/mcp` is the Streamable HTTP endpoint of the `laravel` driver; on `legacy` use `/api/v1/mcp/message`.)
+(`POST /api/v1/mcp` is the Streamable HTTP endpoint on both drivers; `/api/v1/mcp/message` keeps working.)
 
 **Cursor** (`.cursor/mcp.json`)
 

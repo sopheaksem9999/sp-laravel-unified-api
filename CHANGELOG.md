@@ -7,6 +7,7 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 ### Added
 
 - **MCP OAuth 2.1 protected resource for any authorization server** (SPAPI-174). Set `record.mcp.oauth_resource` and `oauth_authorization_servers` to serve RFC 9728 metadata, challenge a `401` from the Data MCP routes with `resource_metadata` (and `scope` when scopes are configured), and answer a key without the read scope with `403 insufficient_scope`. Works on both drivers without Passport. Off by default; it cannot be combined with `record.mcp.oauth`.
+- **Streamable HTTP on the `legacy` driver** (SPAPI-174): `POST {api}/mcp`, `405` with `Allow: POST` on `GET {api}/mcp`, and protocol version negotiation. Behaviour changes: a notification is answered `202` instead of `204`, and `initialize` answers the version the client names (`2025-11-25` for an unknown one) instead of always `2024-11-05`; a client that names none still gets `2024-11-05`.
 - **Per-caller MCP tool allowlist** (SPAPI-174). `McpPrincipal` takes `allowedTools`: tools outside the list are left out of discovery and answer "Tool not found", including read plan steps, `schema://` resources and `sp_api_list_endpoints` / `sp_api_get_endpoint`. Null (the default) changes nothing.
 
 ## [2.4.0] - 2026-12-15
