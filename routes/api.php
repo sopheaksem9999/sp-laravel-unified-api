@@ -156,6 +156,12 @@ Route::prefix(RecordConfigService::apiPrefix())->middleware(['api', 'request.id'
                 ->name('mcp.http')
                 ->middleware($mcpMiddleware);
         } else {
+            // The Streamable HTTP endpoint, POST only: a GET answers 405 whether or
+            // not the caller is authenticated.
+            Route::post('mcp', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handlePost'])
+                ->name('mcp.http')
+                ->middleware([...config('record.mcp.middleware', []), \Sopheak\Core\Http\Middleware\ThrottleMcpPrincipal::class]);
+            Route::get('mcp', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handleSse']);
             Route::prefix('mcp')->middleware([...config('record.mcp.middleware', []), \Sopheak\Core\Http\Middleware\ThrottleMcpPrincipal::class])->group(function () {
                 Route::get('sse', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handleSse'])->name('mcp.sse');
                 Route::post('message', [\Sopheak\Core\Http\Controllers\McpHttpController::class, 'handlePost'])->name('mcp.message');

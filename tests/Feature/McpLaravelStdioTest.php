@@ -56,7 +56,9 @@ class McpLaravelStdioTest extends TestCase
         $lines = $this->runCommand(['SP_MCP_DRIVER' => false]);
 
         $this->assertCount(3, $lines);
-        $this->assertSame('2024-11-05', $lines[0]['result']['protocolVersion']);
+        $this->assertSame('2025-06-18', $lines[0]['result']['protocolVersion']);
+        // The version no longer tells the drivers apart. The laravel driver always declares `prompts`.
+        $this->assertArrayNotHasKey('prompts', $lines[0]['result']['capabilities']);
         $this->assertArrayHasKey('permissions', $lines[1]['result']['structuredContent']);
         $this->assertSame(-32601, $lines[2]['error']['code']);
     }

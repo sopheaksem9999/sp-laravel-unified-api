@@ -21,7 +21,7 @@ class McpHttpController extends Controller
         $response = $this->mcpService->handleRequest($payload, $request->getContent());
 
         if ($response === null) {
-            return response()->noContent();
+            return response('', 202)->header('Cache-Control', 'no-store');
         }
 
         return response()->json($response);

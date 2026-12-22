@@ -46,7 +46,7 @@ The package provides two MCP endpoints with different security postures:
 
 | | Data MCP | Schema MCP |
 |---|---|---|
-| **Route** | `POST /{api_prefix}/mcp/message` (and, on the `laravel` driver, `POST /{api_prefix}/mcp`) | `POST /{api_prefix}/mcp/schema` |
+| **Route** | `POST /{api_prefix}/mcp` and `POST /{api_prefix}/mcp/message` | `POST /{api_prefix}/mcp/schema` |
 | **Tools** | CRUD (`list_*`, `read_*`, `create_*`, `update_*`, `delete_*`) + 4 schema tools | 4 schema tools **only** |
 | **Data access** | Yes (reads/writes real data) | **None** (read-only schema) |
 | **Auth** | User Bearer token (your app auth) or OAuth | `SP_API_MCP_TOKEN` (separate shared secret) |
@@ -72,14 +72,14 @@ Both drivers share one tool catalog and one executor, so **tool names, schemas, 
 
 | | `legacy` | `laravel` |
 |---|---|---|
-| Protocol version | answers `2024-11-05` to everyone | negotiates `2025-11-25` / `2025-06-18` (a client asking only for older versions is answered `2025-11-25`) |
+| Protocol version | negotiates `2024-11-05` / `2025-03-26` / `2025-06-18` / `2025-11-25` (an unknown one is answered `2025-11-25`, none named is answered `2024-11-05`) | negotiates `2025-11-25` / `2025-06-18` (a client asking only for older versions is answered `2025-11-25`) |
 | JSON-RPC errors | HTTP `200` | HTTP `404` (`-32601`), `500` (`-32603`), `400` (other codes, including `-32001`/`-32002`); the JSON body is identical |
-| Notifications | `204` | `202` |
+| Notifications | `202` | `202` |
 | `ping` | not supported | supported |
 | `tools/list` | every tool | only the tools the caller may use; pages at 500 tools |
 | `tools/call` errors | `-32001` unauthenticated or unknown table, `-32002` forbidden, `-32601` unknown tool | the same codes (the package registers its own `tools/call` so they survive) |
-| Transports | JSON-RPC `POST`, stdio | JSON-RPC `POST`, Streamable HTTP `POST /mcp`, stdio, `mcp:inspector` |
-| OAuth discovery | no | opt-in (`record.mcp.oauth`) |
+| Transports | JSON-RPC `POST`, Streamable HTTP `POST /mcp` (`GET` answers `405`), stdio | JSON-RPC `POST`, Streamable HTTP `POST /mcp`, stdio, `mcp:inspector` |
+| OAuth discovery | resource metadata and challenges (`record.mcp.oauth_resource`) | the same, or Passport (`record.mcp.oauth`) |
 
 Both drivers add a `title` and `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) to every tool in `tools/list`.
 
@@ -196,6 +196,24 @@ SP_MCP_OAUTH=true
 ```
 
 This registers `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` and `/oauth/register` (dynamic client registration), and a `401` from the MCP routes carries the discovery hint. With `oauth` on and Passport missing, boot fails with `record.mcp.oauth requires laravel/passport`. With `oauth` off nothing is registered.
+
+### OAuth protected resource for any authorization server (opt-in)
+
+When the authorization server is not Passport (`sopheak/sp-jwt-auth`, or an external one), describe it and keep your own `record.mcp.middleware` to validate the token. Both drivers.
+
+```bash
+# .env
+SP_MCP_OAUTH_RESOURCE=https://api.example.com/api/v1/mcp
+SP_MCP_OAUTH_AUTHORIZATION_SERVERS=https://api.example.com
+SP_MCP_OAUTH_SCOPES_SUPPORTED=mcp:read,mcp:write
+# SP_MCP_OAUTH_RESOURCE_METADATA_URL= (default: the well-known path on the resource's origin)
+```
+
+- `GET /.well-known/oauth-protected-resource` (and any path under it) returns the metadata, `Cache-Control: no-store`.
+- A `401` from the Data MCP routes carries `WWW-Authenticate: Bearer resource_metadata="...", scope="..."`; `scope` is omitted when none is configured.
+- A request whose `McpPrincipal` lacks the read (or write) scope gets `403` with `error="insufficient_scope"`.
+- The package publishes and challenges only. Validating the token, including that it was issued for this resource, is your middleware's job.
+- It cannot be combined with `record.mcp.oauth`; boot fails if both are set.
 
 ## Available Resources & Tools
 
@@ -326,6 +344,17 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 - **Fail closed:** a principal without the scopes gets nothing. An app that never sets a principal keeps today's behavior.
 - The AI SDK record tools run in-process and are not restricted by a principal.
 - `record.mcp.rate_limit.per_minute` (env `SP_MCP_RATE_LIMIT_PER_MINUTE`, off by default) limits requests per `rateLimitKey`. The package adds the limiter to the Data MCP routes **after** your middleware, so the principal is already set. An excess request answers HTTP `429` with `Retry-After`, and another key is unaffected. A request without a principal is not limited; use a normal `throttle:` middleware for that.
+
+**Tool allowlist.** `allowedTools` narrows one caller to named tools, on both drivers: `new McpPrincipal(scopes: ['mcp:read'], allowedTools: ['list_invoices', 'sp_api_get_endpoint'])`. Scopes still apply. Anything else is left out of `tools/list` and answers "Tool not found", read plans included (`sp_api_run_plan` itself must be listed). `schema://` resources and the endpoint discovery tools cover only the tables named by the listed `list_` / `read_` / `create_` / `update_` / `delete_` tools, and global RPC functions are left out of `sp_api_list_endpoints`. Null means no allowlist; `[]` allows no tool.
+
+**Several tenants.** `tenants` grants a caller more than one: `new McpPrincipal(scopes: $scopes, tenants: [new McpTenant('1', 'Acme Corp', ['AC']), new McpTenant('2', 'Globex')])`.
+
+- `tenantId` on a data, attachment, custom or function tool, or at the top of a `sp_api_run_plan` call, picks one by id, or by a name or alias that only one of them has. A plan runs in one tenant.
+- A tenant outside the set, or none named while several are granted, is refused (`-32001`) with the choices. One granted tenant needs no naming; `[]` grants none.
+- The request's tenant header is not consulted while a set is present. The call runs with that tenant as the request's resolved tenant, then the request is restored.
+- `sp_api_list_granted_tenants` returns the set. With `allowedTools`, list it there too.
+- Middleware that fixes the tenant when the request starts, such as `pgsql.tenant`, does not follow the selection: with row-level security, leave it off the MCP routes or a selected tenant reads nothing.
+- Null (the default) keeps `tenantId` an assertion that must match the request.
 
 ### Using `sopheak/sp-jwt-auth` API keys
 
@@ -758,7 +787,7 @@ claude mcp add --transport http sp-api https://api.example.com/api/v1/mcp \
 claude mcp add sp-api -- php /path/to/artisan sp-api:mcp --tenant=42
 ```
 
-(`POST /api/v1/mcp` is the Streamable HTTP endpoint of the `laravel` driver; on `legacy` use `/api/v1/mcp/message`.)
+(`POST /api/v1/mcp` is the Streamable HTTP endpoint on both drivers; `/api/v1/mcp/message` keeps working.)
 
 **Cursor** (`.cursor/mcp.json`)
 

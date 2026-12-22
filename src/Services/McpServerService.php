@@ -17,6 +17,9 @@ use Sopheak\Core\Mcp\ToolDefinition;
 
 class McpServerService
 {
+    /** MCP protocol versions this server speaks, newest last. */
+    private const array PROTOCOL_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
+
     public function __construct(protected bool $schemaOnly = false)
     {
     }
@@ -92,6 +95,7 @@ class McpServerService
     }
 
     /**
+     * @param array<string, mixed> $params
      * @return array<string, array<string, array<string, bool>>|array<string, string>|string>
      */
     protected function handleInitialize(array $params): array
@@ -113,7 +117,7 @@ class McpServerService
         }
 
         $result = [
-            'protocolVersion' => '2024-11-05',
+            'protocolVersion' => $this->negotiateProtocol($params['protocolVersion'] ?? null),
             'capabilities' => $capabilities,
             'serverInfo' => [
                 'name' => LegacyNames::MCP_SERVER_INFO_NAME,
@@ -127,6 +131,21 @@ class McpServerService
         }
 
         return $result;
+    }
+
+    /**
+     * The client's version when supported, else the newest supported one. A
+     * client that names none predates negotiation and keeps the oldest.
+     */
+    private function negotiateProtocol(mixed $requested): string
+    {
+        if (null === $requested) {
+            return self::PROTOCOL_VERSIONS[0];
+        }
+
+        return in_array($requested, self::PROTOCOL_VERSIONS, true)
+            ? $requested
+            : self::PROTOCOL_VERSIONS[array_key_last(self::PROTOCOL_VERSIONS)];
     }
 
     /**

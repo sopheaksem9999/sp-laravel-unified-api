@@ -696,6 +696,14 @@ class SetupPackageCommand extends Command
                     'middleware' => ['api', 'auth:sanctum'],
                     'driver' => env('SP_MCP_DRIVER', 'legacy'),
                     'oauth' => env('SP_MCP_OAUTH', false),
+
+                    // OAuth 2.1 protected resource metadata and challenges for any
+                    // authorization server (sp-jwt-auth or another). Off while all are empty.
+                    // Lists take an array or a comma separated string.
+                    'oauth_resource' => env('SP_MCP_OAUTH_RESOURCE'),
+                    'oauth_authorization_servers' => env('SP_MCP_OAUTH_AUTHORIZATION_SERVERS'),
+                    'oauth_scopes_supported' => env('SP_MCP_OAUTH_SCOPES_SUPPORTED'),
+                    'oauth_resource_metadata_url' => env('SP_MCP_OAUTH_RESOURCE_METADATA_URL'),
                     'run_record_hooks' => env('SP_MCP_RUN_RECORD_HOOKS', true),
                 ],
 
