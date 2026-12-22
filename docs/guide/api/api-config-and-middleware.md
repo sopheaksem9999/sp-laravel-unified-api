@@ -134,6 +134,7 @@ The Data MCP is configured under `record.mcp`, the Schema MCP in `config/sp-api-
 | `record.mcp.read_only` | `SP_MCP_READ_ONLY` | `true` | Removes the `create_*`, `update_*`, `delete_*` tools (MCP only; the [AI SDK record tools](/guide/module-ai-sdk) ignore it) |
 | `record.mcp.driver` | `SP_MCP_DRIVER` | `legacy` | `legacy` (the package's own JSON-RPC server) or `laravel` (`laravel/mcp`; `composer require laravel/mcp`) |
 | `record.mcp.oauth` | `SP_MCP_OAUTH` | `false` | OAuth discovery routes; `laravel` driver and `laravel/passport` only |
+| `record.mcp.oauth_resource`, `oauth_authorization_servers`, `oauth_scopes_supported`, `oauth_resource_metadata_url` | `SP_MCP_OAUTH_*` | unset | OAuth protected resource metadata and challenges for any authorization server; see the MCP guide |
 | `record.mcp.run_record_hooks` | `SP_MCP_RUN_RECORD_HOOKS` | `true` | Run record hooks, validators, after-hooks/webhooks and broadcasts for the MCP and AI SDK tools |
 | `record.mcp.attachments.enabled` | `SP_MCP_ATTACHMENTS` | `false` | Registers the six [attachment tools](/guide/module-mcp#attachment-tools); caps `SP_MCP_ATTACHMENTS_MAX_INLINE_READ_BYTES` (262144) and `SP_MCP_ATTACHMENTS_MAX_INLINE_UPLOAD_BYTES` (1048576) |
 | `record.mcp.middleware` | — | `['api', 'auth:sanctum']` | Middleware on the Data MCP routes |

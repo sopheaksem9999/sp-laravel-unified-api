@@ -197,6 +197,24 @@ SP_MCP_OAUTH=true
 
 This registers `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` and `/oauth/register` (dynamic client registration), and a `401` from the MCP routes carries the discovery hint. With `oauth` on and Passport missing, boot fails with `record.mcp.oauth requires laravel/passport`. With `oauth` off nothing is registered.
 
+### OAuth protected resource for any authorization server (opt-in)
+
+When the authorization server is not Passport (`sopheak/sp-jwt-auth`, or an external one), describe it and keep your own `record.mcp.middleware` to validate the token. Both drivers.
+
+```bash
+# .env
+SP_MCP_OAUTH_RESOURCE=https://api.example.com/api/v1/mcp
+SP_MCP_OAUTH_AUTHORIZATION_SERVERS=https://api.example.com
+SP_MCP_OAUTH_SCOPES_SUPPORTED=mcp:read,mcp:write
+# SP_MCP_OAUTH_RESOURCE_METADATA_URL= (default: the well-known path on the resource's origin)
+```
+
+- `GET /.well-known/oauth-protected-resource` (and any path under it) returns the metadata, `Cache-Control: no-store`.
+- A `401` from the Data MCP routes carries `WWW-Authenticate: Bearer resource_metadata="...", scope="..."`; `scope` is omitted when none is configured.
+- A request whose `McpPrincipal` lacks the read (or write) scope gets `403` with `error="insufficient_scope"`.
+- The package publishes and challenges only. Validating the token, including that it was issued for this resource, is your middleware's job.
+- It cannot be combined with `record.mcp.oauth`; boot fails if both are set.
+
 ## Available Resources & Tools
 
 ### Resources

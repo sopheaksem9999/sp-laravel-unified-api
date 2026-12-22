@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Sopheak\Core;
 
+use Sopheak\Core\Http\Controllers\McpProtectedResourceController;
+use Sopheak\Core\Http\Middleware\McpOAuthChallenge;
+use Sopheak\Core\Mcp\McpResourceOAuth;
+use RuntimeException;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -209,6 +214,8 @@ class CoreSpLaravelApiProvider extends ServiceProvider
             McpDriver::assertOAuthAvailable();
             Mcp::oauthRoutes();
         }
+
+        $this->registerMcpResourceOAuth();
 
         $this->commands([
             McpServerCommand::class,
@@ -433,5 +440,26 @@ class CoreSpLaravelApiProvider extends ServiceProvider
                 $new
             ));
         }
+    }
+
+    /**
+     * The Data MCP endpoints as an OAuth protected resource, for any
+     * authorization server. See McpResourceOAuth.
+     */
+    private function registerMcpResourceOAuth(): void
+    {
+        if (!config('record.mcp.enabled', false) || !McpResourceOAuth::enabled()) {
+            return;
+        }
+
+        if (McpDriver::oauthEnabled()) {
+            throw new RuntimeException('record.mcp.oauth (Passport discovery) and record.mcp.oauth_resource / oauth_authorization_servers both serve the protected resource metadata: set one.');
+        }
+
+        $this->app->make(Kernel::class)->pushMiddleware(McpOAuthChallenge::class);
+
+        Route::get('/.well-known/oauth-protected-resource/{path?}', McpProtectedResourceController::class)
+            ->where('path', '.*')
+            ->name('mcp.resource-metadata');
     }
 }

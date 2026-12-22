@@ -553,6 +553,14 @@ return [
         // null keeps the built-in text.
         'instructions' => env('SP_MCP_INSTRUCTIONS'),
         'oauth' => env('SP_MCP_OAUTH', false),
+
+        // OAuth 2.1 protected resource metadata and challenges for any
+        // authorization server (sp-jwt-auth or another). Off while all are empty.
+        // Lists take an array or a comma separated string.
+        'oauth_resource' => env('SP_MCP_OAUTH_RESOURCE'),
+        'oauth_authorization_servers' => env('SP_MCP_OAUTH_AUTHORIZATION_SERVERS'),
+        'oauth_scopes_supported' => env('SP_MCP_OAUTH_SCOPES_SUPPORTED'),
+        'oauth_resource_metadata_url' => env('SP_MCP_OAUTH_RESOURCE_METADATA_URL'),
         // Run record hooks (before*/after*, and the webhooks delivered through
         // them), table validators, default validation and RecordMutated broadcasts
         // for the MCP data tools and the AI SDK record tools, as over HTTP.
