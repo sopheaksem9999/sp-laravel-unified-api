@@ -4,6 +4,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Per-caller MCP tool allowlist** (SPAPI-174). `McpPrincipal` takes `allowedTools`: tools outside the list are left out of discovery and answer "Tool not found", including read plan steps, `schema://` resources and `sp_api_list_endpoints` / `sp_api_get_endpoint`. Null (the default) changes nothing.
+
 ## [2.4.0] - 2026-12-15
 
 ### Added

@@ -88,9 +88,10 @@ final class ToolCatalog
     /** @return list<string> */
     public function planTools(ReadPlanSettings $settings): array
     {
+        $principal = McpPrincipal::current();
         $names = [];
         foreach ($this->data(readOnly: true) as $tool) {
-            if (in_array($tool->name, $settings->tools, true)) {
+            if (in_array($tool->name, $settings->tools, true) && (!$principal instanceof McpPrincipal || $principal->allowsTool($tool->name))) {
                 $names[] = $tool->name;
             }
         }
@@ -169,7 +170,8 @@ final class ToolCatalog
 
         return array_values(array_filter(
             $tools,
-            static fn (ToolDefinition $tool): bool => ToolDefinition::changesData($tool) ? $principal->canWrite() : $principal->canRead()
+            static fn (ToolDefinition $tool): bool => $principal->allowsTool($tool->name)
+                && (ToolDefinition::changesData($tool) ? $principal->canWrite() : $principal->canRead())
         ));
     }
 
@@ -384,8 +386,14 @@ final class ToolCatalog
             return [];
         }
 
+        $allowedTables = $principal?->allowedTables();
+
         foreach (SchemaRegistryUtils::get() as $table => $config) {
             if (!($config instanceof RecordTableType)) {
+                continue;
+            }
+
+            if (null !== $allowedTables && !in_array($table, $allowedTables, true)) {
                 continue;
             }
 

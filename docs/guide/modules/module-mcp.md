@@ -327,6 +327,8 @@ $request->attributes->set(McpPrincipal::ATTRIBUTE, new McpPrincipal(
 - The AI SDK record tools run in-process and are not restricted by a principal.
 - `record.mcp.rate_limit.per_minute` (env `SP_MCP_RATE_LIMIT_PER_MINUTE`, off by default) limits requests per `rateLimitKey`. The package adds the limiter to the Data MCP routes **after** your middleware, so the principal is already set. An excess request answers HTTP `429` with `Retry-After`, and another key is unaffected. A request without a principal is not limited; use a normal `throttle:` middleware for that.
 
+**Tool allowlist.** `allowedTools` narrows one caller to named tools, on both drivers: `new McpPrincipal(scopes: ['mcp:read'], allowedTools: ['list_invoices', 'sp_api_get_endpoint'])`. Scopes still apply. Anything else is left out of `tools/list` and answers "Tool not found", read plans included (`sp_api_run_plan` itself must be listed). `schema://` resources and the endpoint discovery tools cover only the tables named by the listed `list_` / `read_` / `create_` / `update_` / `delete_` tools, and global RPC functions are left out of `sp_api_list_endpoints`. Null means no allowlist; `[]` allows no tool.
+
 ### Using `sopheak/sp-jwt-auth` API keys
 
 If your keys come from [`sopheak/sp-jwt-auth`](https://sp-jwt-auth-docs.vercel.app) (its `sp.api_key` middleware), a small middleware of your own turns the verified key into the principal. Neither package requires the other: this is a copy-paste class in your app, not shipped code.

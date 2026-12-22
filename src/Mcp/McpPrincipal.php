@@ -26,6 +26,10 @@ use Illuminate\Http\Request;
  * - read tools and the schema tools need the read scope, or the write scope;
  * - tools that change data need the write scope.
  *
+ * `allowedTools` narrows one caller further, to named tools: anything else is
+ * left out of discovery and answers "Tool not found". Null means no such
+ * restriction; an empty list allows nothing.
+ *
  * Scope names come from `record.mcp.scopes` (`mcp:read` and `mcp:write` by default).
  */
 final readonly class McpPrincipal
@@ -34,9 +38,37 @@ final readonly class McpPrincipal
 
     /**
      * @param list<string> $scopes
+     * @param null|list<string> $allowedTools
      */
-    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null)
+    public function __construct(public array $scopes = [], public ?string $rateLimitKey = null, public ?array $allowedTools = null)
     {
+    }
+
+    public function allowsTool(string $name): bool
+    {
+        return null === $this->allowedTools || in_array($name, $this->allowedTools, true);
+    }
+
+    /**
+     * The tables named by the allowed data tools (`list_<table>` and so on), or
+     * null when there is no allowlist.
+     *
+     * @return null|list<string>
+     */
+    public function allowedTables(): ?array
+    {
+        if (null === $this->allowedTools) {
+            return null;
+        }
+
+        $tables = [];
+        foreach ($this->allowedTools as $tool) {
+            if (1 === preg_match('/^(?:list|read|create|update|delete)_(.+)$/', $tool, $match)) {
+                $tables[$match[1]] = $match[1];
+            }
+        }
+
+        return array_values($tables);
     }
 
     /**

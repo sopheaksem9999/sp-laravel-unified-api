@@ -35,8 +35,6 @@ use Sopheak\Core\Utilities\TenantScopedIncludes;
  */
 final readonly class ToolExecutor
 {
-    private SchemaTools $schemaTools;
-
     /**
      * @param bool $honourReadOnly Whether `record.mcp.read_only` removes the write tools. That is an
      *                             MCP transport setting; in-process callers (the AI SDK tools) pass
@@ -44,9 +42,6 @@ final readonly class ToolExecutor
      */
     public function __construct(private bool $schemaOnly = false, private bool $honourReadOnly = true)
     {
-        // The schema tools describe tables to an agent, so they honour `mcp` / `mcpActions`;
-        // an in-process caller (honourReadOnly = false) is not an MCP transport.
-        $this->schemaTools = new SchemaTools(hideFromAgents: $honourReadOnly);
     }
 
     /**
@@ -72,16 +67,25 @@ final readonly class ToolExecutor
      */
     private function dispatch(string $name, array $args): ToolResult
     {
+        $this->requireAllowedTool($name);
+
         // Schema discovery tools
         if (in_array($name, ['sp_api_list_endpoints', 'sp_api_get_endpoint', 'sp_api_list_permissions', 'sp_api_get_api_guidance'], true)) {
             $this->requireScope(write: false);
 
+            // The schema tools describe tables to an agent, so they honour `mcp` / `mcpActions`;
+            // an in-process caller (honourReadOnly = false) is not an MCP transport.
+            $schemaTools = new SchemaTools(
+                hideFromAgents: $this->honourReadOnly,
+                onlyTables: $this->honourReadOnly ? McpPrincipal::current()?->allowedTables() : null,
+            );
+
             try {
                 $result = match ($name) {
-                    'sp_api_list_endpoints' => $this->schemaTools->listEndpoints($args),
-                    'sp_api_get_endpoint' => $this->schemaTools->getEndpoint($args),
-                    'sp_api_list_permissions' => $this->schemaTools->listPermissions(),
-                    'sp_api_get_api_guidance' => $this->schemaTools->apiGuidance(),
+                    'sp_api_list_endpoints' => $schemaTools->listEndpoints($args),
+                    'sp_api_get_endpoint' => $schemaTools->getEndpoint($args),
+                    'sp_api_list_permissions' => $schemaTools->listPermissions(),
+                    'sp_api_get_api_guidance' => $schemaTools->apiGuidance(),
                 };
 
                 $structuredContent = match ($name) {
@@ -129,6 +133,7 @@ final readonly class ToolExecutor
             throw new ToolError('Tool not found: ' . ReadPlan::TOOL, -32601);
         }
 
+        $this->requireAllowedTool(ReadPlan::TOOL);
         $this->requireScope(write: false);
 
         return (new ReadPlanExecution($settings))->run($arguments, $tools, $this->dispatchRecord(...));
@@ -375,6 +380,11 @@ final readonly class ToolExecutor
         $this->requireScope(write: false);
 
         $table = substr($uri, 9); // Remove 'schema://'
+        $allowedTables = $this->honourReadOnly ? McpPrincipal::current()?->allowedTables() : null;
+        if (null !== $allowedTables && !in_array($table, $allowedTables, true)) {
+            throw new ToolError('Resource not found: ' . $uri);
+        }
+
         SchemaRegistryUtils::refresh();
         $config = SchemaRegistryUtils::get()[$table] ?? null;
 
@@ -512,6 +522,18 @@ final readonly class ToolExecutor
         $used = TenantScopedIncludes::requested($table, $queryParams);
         if ([] !== $used) {
             throw new ToolError(sprintf('Tenant context is required to include %s, but none was resolved from the request.', implode(', ', $used)), -32001);
+        }
+    }
+
+    /**
+     * A tool outside the principal's allowlist does not exist for this caller.
+     *
+     * @throws ToolError
+     */
+    private function requireAllowedTool(string $name): void
+    {
+        if ($this->honourReadOnly && false === McpPrincipal::current()?->allowsTool($name)) {
+            throw new ToolError('Tool not found: ' . $name, -32601);
         }
     }
 

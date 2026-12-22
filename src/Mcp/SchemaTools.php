@@ -37,8 +37,10 @@ final readonly class SchemaTools
      * @param bool $hideFromAgents Leave out tables that `mcp` / `mcpActions` hide from agents. The MCP
      *                             tools set it; anything that needs the full picture (the tenant-scope
      *                             test trait) leaves it off.
+     * @param null|list<string> $onlyTables The caller's allowlisted tables; null for all. Global functions
+     *                                      belong to no table, so an allowlist leaves them out.
      */
-    public function __construct(private bool $hideFromAgents = false)
+    public function __construct(private bool $hideFromAgents = false, private ?array $onlyTables = null)
     {
     }
 
@@ -60,6 +62,10 @@ final readonly class SchemaTools
             }
 
             if ($this->hideFromAgents && !McpExposure::visible($config)) {
+                continue;
+            }
+
+            if (!$this->covers((string) $table)) {
                 continue;
             }
 
@@ -263,7 +269,7 @@ final readonly class SchemaTools
         }
 
         // Global RPC functions
-        $globalFunctions = RecordConfigService::globalFunctions();
+        $globalFunctions = null === $this->onlyTables ? RecordConfigService::globalFunctions() : [];
         foreach ($globalFunctions as $fnName => $fn) {
             $fnConfig = $fn instanceof RecordFunctionType ? $fn->toArray() : (array) $fn;
             $methods = (array) ($fnConfig['httpMethod'] ?? 'GET');
@@ -298,7 +304,7 @@ final readonly class SchemaTools
 
         SchemaRegistryUtils::refresh();
         $config = SchemaRegistryUtils::getTable($endpoint);
-        if (!$config instanceof RecordTableType || ($this->hideFromAgents && !McpExposure::visible($config))) {
+        if (!$config instanceof RecordTableType || !$this->covers((string) $endpoint) || ($this->hideFromAgents && !McpExposure::visible($config))) {
             throw new Exception('Endpoint not found: ' . $endpoint);
         }
 
@@ -1061,5 +1067,10 @@ final readonly class SchemaTools
         }
 
         return 'custom';
+    }
+
+    private function covers(string $table): bool
+    {
+        return null === $this->onlyTables || in_array($table, $this->onlyTables, true);
     }
 }
