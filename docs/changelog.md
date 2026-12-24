@@ -13,6 +13,12 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-24
+
+### Added
+
+- **MCP attachment folders, move and delete** (SPAPI-181, SPAPI-182). With `SP_MCP_ATTACHMENTS` on: `attachment_folder_list`, `attachment_folder_create`, `attachment_move` and `attachment_delete`, and `replace_old` on `attachment_upload` for folder uploads (same folder and file name; linked files are kept). `attachment_delete` is permanent unless the attachments table has soft deletes, and needs `unlink` access from `attachments.access.record_authorizer` to every linked record. Refusals from the new tools name the missing permission or scope.
+
 ## [2.5.0] - 2026-12-22
 
 ### Added

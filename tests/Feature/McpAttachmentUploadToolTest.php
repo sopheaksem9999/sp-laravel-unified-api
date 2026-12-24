@@ -193,6 +193,97 @@ class McpAttachmentUploadToolTest extends TestCase
         return (array) DB::table('sp_attachments')->where('id', $id)->first();
     }
 
+    // --- replace_old in a folder -------------------------------------------
+
+    private const string FOLDER = '33333333-3333-4333-8333-333333333333';
+
+    /** A folder replace needs the folder to exist. */
+    private function seedFolder(): void
+    {
+        Schema::dropIfExists('sp_attachment_folders');
+        Schema::create('sp_attachment_folders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('tenant_id')->nullable();
+            $table->string('name')->nullable();
+            $table->timestamps();
+        });
+        SchemaRegistryUtils::refresh();
+        DB::table('sp_attachment_folders')->insert(['id' => self::FOLDER, 'tenant_id' => self::TENANT_A, 'name' => 'Spec']);
+    }
+
+    private function uploadTo(string $name, ?string $folder, bool $replace = false): string
+    {
+        $extra = array_filter(['folder_id' => $folder, 'replace_old' => $replace]);
+
+        return $this->ok($this->args('hello ' . $name, $name, $extra))['id'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function ids(): array
+    {
+        return DB::table('sp_attachments')->orderBy('id')->pluck('id')->all();
+    }
+
+    public function test_replace_old_in_a_folder_leaves_one_copy(): void
+    {
+        $this->seedFolder();
+        $this->uploadTo('spec, v1.txt', self::FOLDER);
+        $this->uploadTo('spec, v1.txt', self::FOLDER);
+
+        $new = $this->uploadTo('spec, v1.txt', self::FOLDER, true);
+
+        $this->assertSame([$new], $this->ids());
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+    }
+
+    public function test_replace_old_keeps_other_folders_names_tenants_and_linked_files(): void
+    {
+        $this->seedFolder();
+        $elsewhere = $this->uploadTo('a.txt', 'another-folder');
+        $atRoot = $this->uploadTo('a.txt', null);
+        $otherName = $this->uploadTo('b.txt', self::FOLDER);
+        $otherCase = $this->uploadTo('A.txt', self::FOLDER);
+        $linked = $this->uploadTo('a.txt', self::FOLDER);
+        DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => $linked, 'record_id' => '1', 'record_type' => 'orders']);
+        $theirs = $this->uploadTo('a.txt', self::FOLDER);
+        DB::table('sp_attachments')->where('id', $theirs)->update(['tenant_id' => 'tenant-b']);
+
+        $new = $this->uploadTo('a.txt', self::FOLDER, true);
+
+        $expected = [$elsewhere, $atRoot, $otherName, $otherCase, $linked, $theirs, $new];
+        sort($expected);
+        $this->assertSame($expected, $this->ids());
+    }
+
+    public function test_replace_old_without_delete_permission_stores_nothing(): void
+    {
+        $old = $this->uploadTo('a.txt', self::FOLDER);
+        $this->granted = ['view:attachment', 'create:attachment'];
+
+        $this->assertRpcError(-32002, 'Forbidden', $this->args('new', 'a.txt', ['folder_id' => self::FOLDER, 'replace_old' => true]));
+
+        $this->assertSame([$old], $this->ids());
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+    }
+
+    public function test_replace_old_needs_a_record_or_a_folder(): void
+    {
+        $this->assertRpcError(-32602, 'folder_id', $this->args('new', 'a.txt', ['replace_old' => true]));
+
+        $this->assertNothingStored();
+    }
+
+    public function test_a_refused_upload_removes_nothing(): void
+    {
+        $old = $this->uploadTo('a.txt', self::FOLDER);
+
+        $this->assertRpcError(-32602, 'base64', ['file_name' => 'a.txt', 'content_base64' => '***', 'folder_id' => self::FOLDER, 'replace_old' => true]);
+
+        $this->assertSame([$old], $this->ids());
+    }
+
     // --- the upload itself -------------------------------------------------
 
     public function test_tool_is_listed_as_a_write_tool_and_requires_its_arguments(): void

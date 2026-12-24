@@ -34,6 +34,8 @@
       "config:preview_url_off": "Turn the signed preview link off (attachments.preview_url_enabled=false).",
       "permissions:revoke:<view|create|delete>": "Remove '<action>:attachment' from the caller's permissions.",
       "principal:scopes=<a,b,...>": "The caller has an MCP principal with exactly these scopes (and a rate limit key 'key-1').",
+      "permissions:grant:update": "Add 'update:attachment' to the caller's permissions.",
+      "folder:<name>": "Create the catalog folder <name> (see folders).",
       "caller:none": "No authenticated caller.",
       "caller:user:<id>": "From here on the caller is user <id> (permissions unchanged).",
       "tenant:<id>": "From here on the request tenant is <id>.",
@@ -41,6 +43,7 @@
       "upload:issued:<ref>:<content>": "Call attachment_create_upload_url as the caller (file_name 'upload.txt', content_type 'text/plain', size 1, visibility private), keep the answer under <ref>, then PUT the bytes of upload_contents.<content> to the returned key on the storage the key belongs to.",
       "upload:issued_without_put:<ref>": "Like upload:issued but nothing is PUT.",
       "upload:issued_http:<ref>:<content>": "Like upload:issued, but the key and token come from the HTTP create-upload-url endpoint (same key layout, HTTP token with no caller context).",
+      "upload:into_folder:<folder>:<file_name>[:replace_old]": "Call attachment_upload as the caller with that file_name, content 'hello' and the folder's id (and replace_old true).",
       "upload:put_again:<ref>:<content>": "PUT the bytes of upload_contents.<content> to the key kept under <ref> again (a client rewriting its object after a completion; the presigned PUT URL is still valid until its expiry).",
       "exposure:hidden": "sp_attachments is kept from MCP agents (table mcp=false).",
       "exposure:allowlist": "MCP exposure mode is allowlist and sp_attachments is not opted in.",
@@ -227,6 +230,18 @@
         "content": {
           "utf8": "other"
         }
+      }
+    },
+    "folders": {
+      "spec": {
+        "id": "70000000-0000-4000-8000-000000000001",
+        "tenant": "tenant-a",
+        "name": "Spec"
+      },
+      "theirs": {
+        "id": "70000000-0000-4000-8000-000000000002",
+        "tenant": "tenant-b",
+        "name": "Theirs"
       }
     },
     "attachment_fields": "id (fixed UUID), tenant, file_name, title, mime_type (stored as is: the sniffed type), visibility, content ({utf8}|{base64}|{repeat,times}), link ({record_type, record_id, collection_name}), temp_timeout_seconds_from_clock (temp_* rows: timeout = clock + this). The stored size is the byte length of content.",
@@ -4903,6 +4918,498 @@
       ],
       "expect": {
         "error_code": -32002
+      }
+    },
+    {
+      "name": "folder_create_at_root",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New"
+      },
+      "setup": [],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "id",
+          "name",
+          "parent_id",
+          "visibility"
+        ],
+        "result_values": {
+          "name": "New",
+          "parent_id": null,
+          "visibility": "private"
+        }
+      }
+    },
+    {
+      "name": "folder_create_nested",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New",
+        "parent_id": "$spec"
+      },
+      "setup": [
+        "folder:spec",
+        "folder:theirs"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "id",
+          "name",
+          "parent_id",
+          "visibility"
+        ],
+        "result_values": {
+          "parent_id": "70000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    {
+      "name": "folder_create_other_tenant_parent",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New",
+        "parent_id": "$theirs"
+      },
+      "setup": [
+        "folder:spec",
+        "folder:theirs"
+      ],
+      "expect": {
+        "is_error": true,
+        "error_text": "Parent folder not found"
+      }
+    },
+    {
+      "name": "folder_create_unknown_argument",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New",
+        "scope": "x"
+      },
+      "setup": [],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "scope"
+      }
+    },
+    {
+      "name": "folder_create_without_name",
+      "tool": "attachment_folder_create",
+      "arguments": {},
+      "setup": [],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "name"
+      }
+    },
+    {
+      "name": "folder_create_without_permission",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New"
+      },
+      "setup": [
+        "permissions:revoke:create"
+      ],
+      "expect": {
+        "error_code": -32002,
+        "error_message_contains": "missing permission create:attachment"
+      }
+    },
+    {
+      "name": "folder_create_read_scope_only",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New"
+      },
+      "setup": [
+        "principal:scopes=mcp:read,mcp:write,attachment:read"
+      ],
+      "expect": {
+        "error_code": -32002,
+        "error_message_contains": "missing scope attachment:write"
+      }
+    },
+    {
+      "name": "folder_create_read_only_mode",
+      "tool": "attachment_folder_create",
+      "arguments": {
+        "name": "New"
+      },
+      "setup": [
+        "config:read_only"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "folder_list_by_name",
+      "tool": "attachment_folder_list",
+      "arguments": {
+        "name": "Spec"
+      },
+      "setup": [
+        "folder:spec",
+        "folder:theirs"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 1
+        },
+        "result_values": {
+          "data.0.name": "Spec",
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "folder_list_other_tenant_is_invisible",
+      "tool": "attachment_folder_list",
+      "arguments": {
+        "name": "Theirs"
+      },
+      "setup": [
+        "folder:spec",
+        "folder:theirs"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 0
+        }
+      }
+    },
+    {
+      "name": "folder_list_limit_0",
+      "tool": "attachment_folder_list",
+      "arguments": {
+        "limit": 0
+      },
+      "setup": [],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "limit"
+      }
+    },
+    {
+      "name": "folder_list_without_view_permission",
+      "tool": "attachment_folder_list",
+      "arguments": {},
+      "setup": [
+        "permissions:revoke:view"
+      ],
+      "expect": {
+        "error_code": -32002,
+        "error_message_contains": "missing permission view:attachment"
+      }
+    },
+    {
+      "name": "move_into_folder",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$small_text",
+        "folder_id": "$spec"
+      },
+      "setup": [
+        "attachment:small_text",
+        "folder:spec",
+        "folder:theirs",
+        "permissions:grant:update"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "folder_id": "70000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    {
+      "name": "move_to_root",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$small_text",
+        "folder_id": null
+      },
+      "setup": [
+        "attachment:small_text",
+        "permissions:grant:update"
+      ],
+      "expect": {
+        "result_keys": [
+          "created_at",
+          "file_name",
+          "folder_id",
+          "id",
+          "mime_type",
+          "size",
+          "title",
+          "visibility"
+        ],
+        "result_values": {
+          "folder_id": null
+        }
+      }
+    },
+    {
+      "name": "move_without_folder_id",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "permissions:grant:update"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "folder_id"
+      }
+    },
+    {
+      "name": "move_to_other_tenant_folder",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$small_text",
+        "folder_id": "$theirs"
+      },
+      "setup": [
+        "attachment:small_text",
+        "folder:spec",
+        "folder:theirs",
+        "permissions:grant:update"
+      ],
+      "expect": {
+        "is_error": true,
+        "error_text": "Folder not found"
+      }
+    },
+    {
+      "name": "move_other_tenants_file",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$other_tenant",
+        "folder_id": null
+      },
+      "setup": [
+        "attachment:other_tenant",
+        "permissions:grant:update"
+      ],
+      "expect": {
+        "is_error": true,
+        "error_text": "Attachment not found"
+      }
+    },
+    {
+      "name": "move_without_permission",
+      "tool": "attachment_move",
+      "arguments": {
+        "id": "$small_text",
+        "folder_id": null
+      },
+      "setup": [
+        "attachment:small_text"
+      ],
+      "expect": {
+        "error_code": -32002,
+        "error_message_contains": "missing permission update:attachment"
+      }
+    },
+    {
+      "name": "delete_file",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text"
+      ],
+      "expect": {
+        "result_keys": [
+          "deleted",
+          "id"
+        ],
+        "result_values": {
+          "deleted": true
+        }
+      }
+    },
+    {
+      "name": "delete_other_tenants_file",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "$other_tenant"
+      },
+      "setup": [
+        "attachment:other_tenant"
+      ],
+      "expect": {
+        "is_error": true,
+        "error_text": "Attachment not found"
+      }
+    },
+    {
+      "name": "delete_missing_file",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "99999999-9999-4999-8999-999999999999"
+      },
+      "setup": [],
+      "expect": {
+        "is_error": true,
+        "error_text": "Attachment not found"
+      }
+    },
+    {
+      "name": "delete_unknown_argument",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "$small_text",
+        "force": true
+      },
+      "setup": [
+        "attachment:small_text"
+      ],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "force"
+      }
+    },
+    {
+      "name": "delete_without_permission",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "permissions:revoke:delete"
+      ],
+      "expect": {
+        "error_code": -32002,
+        "error_message_contains": "missing permission delete:attachment"
+      }
+    },
+    {
+      "name": "delete_read_only_mode",
+      "tool": "attachment_delete",
+      "arguments": {
+        "id": "$small_text"
+      },
+      "setup": [
+        "attachment:small_text",
+        "config:read_only"
+      ],
+      "expect": {
+        "error_code": -32601
+      }
+    },
+    {
+      "name": "upload_replace_old_in_folder",
+      "tool": "attachment_list",
+      "arguments": {
+        "folder_id": "$spec"
+      },
+      "setup": [
+        "folder:spec",
+        "upload:into_folder:spec:hello.txt",
+        "upload:into_folder:spec:hello.txt:replace_old"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 1
+        },
+        "result_values": {
+          "data.0.file_name": "hello.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_replace_old_without_record_or_folder",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "replace_old": true
+      },
+      "setup": [],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "folder_id"
+      }
+    },
+    {
+      "name": "upload_replace_old_in_folder_without_delete_permission",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "folder_id": "$spec",
+        "replace_old": true
+      },
+      "setup": [
+        "folder:spec",
+        "permissions:revoke:delete"
+      ],
+      "expect": {
+        "error_code": -32002
+      }
+    },
+    {
+      "name": "folder_list_name_is_literal",
+      "tool": "attachment_folder_list",
+      "arguments": {
+        "name": "(Spec,Theirs)"
+      },
+      "setup": [
+        "folder:spec"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 0
+        }
+      }
+    },
+    {
+      "name": "upload_replace_old_unknown_folder",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "folder_id": "99999999-9999-4999-8999-999999999999",
+        "replace_old": true
+      },
+      "setup": [],
+      "expect": {
+        "is_error": true,
+        "error_text": "Folder not found"
       }
     }
   ]

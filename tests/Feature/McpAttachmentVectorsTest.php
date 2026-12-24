@@ -157,6 +157,16 @@ class McpAttachmentVectorsTest extends TestCase
             $table->string('collection_name')->nullable();
             $table->timestamps();
         });
+        Schema::dropIfExists('sp_attachment_folders');
+        Schema::create('sp_attachment_folders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('tenant_id')->nullable();
+            $table->string('name');
+            $table->string('parent_id')->nullable();
+            $table->string('scope');
+            $table->string('visibility');
+            $table->timestamps();
+        });
         SchemaRegistryUtils::refresh();
 
         $this->granted = ['view:attachment', 'create:attachment', 'delete:attachment'];
@@ -196,7 +206,7 @@ class McpAttachmentVectorsTest extends TestCase
 
         $tools = array_values(array_unique(array_column($this->fixture['vectors'], 'tool')));
         sort($tools);
-        $this->assertSame(['attachment_complete_upload', 'attachment_create_upload_url', 'attachment_get', 'attachment_list', 'attachment_read', 'attachment_upload'], $tools);
+        $this->assertSame(['attachment_complete_upload', 'attachment_create_upload_url', 'attachment_delete', 'attachment_folder_create', 'attachment_folder_list', 'attachment_get', 'attachment_list', 'attachment_move', 'attachment_read', 'attachment_upload'], $tools);
 
         foreach ([
             'get_unknown_argument', 'get_bad_uuid', 'list_record_type_without_record_id', 'read_offset_beyond_size', 'read_length_above_cap',
@@ -222,6 +232,8 @@ class McpAttachmentVectorsTest extends TestCase
         $parts = explode(':', $step);
         match (true) {
             'attachment' === $parts[0] => $this->createAttachment($parts[1]),
+            'folder' === $parts[0] => $this->createFolder($parts[1]),
+            'permissions:grant:update' === $step => $this->granted[] = 'update:attachment',
             'config:flag_off' === $step => config(['record.mcp.attachments.enabled' => false]),
             'config:read_only' === $step => config(['record.mcp.read_only' => true]),
             'config:direct_upload_off' === $step => config(['attachments.direct_upload.enabled' => false]),
@@ -237,6 +249,12 @@ class McpAttachmentVectorsTest extends TestCase
             'storage:private_disk_unavailable' === $step => $this->unavailableDisk(),
             default => throw new RuntimeException('Unknown setup step: ' . $step),
         };
+    }
+
+    private function createFolder(string $name): void
+    {
+        $spec = $this->fixture['setup_vocabulary']['folders'][$name] ?? throw new RuntimeException('Unknown folder: ' . $name);
+        DB::table('sp_attachment_folders')->insert(['id' => $spec['id'], 'tenant_id' => $spec['tenant'], 'name' => $spec['name'], 'scope' => 'internal', 'visibility' => 'private']);
     }
 
     private function exposure(string $how): void
@@ -302,7 +320,15 @@ class McpAttachmentVectorsTest extends TestCase
     private function upload(array $parts): void
     {
         [, $kind, $ref] = $parts;
-        $bytes = isset($parts[3]) ? $this->bytes($this->fixture['setup_vocabulary']['upload_contents'][$parts[3]]) : null;
+        if ('into_folder' === $kind) {
+            $folder = $this->fixture['setup_vocabulary']['folders'][$ref]['id'];
+            $response = $this->callTool('attachment_upload', ['file_name' => $parts[3], 'content_base64' => base64_encode('hello'), 'folder_id' => $folder, 'replace_old' => 'replace_old' === ($parts[4] ?? '')]);
+            $this->assertSame(false, $response['result']['isError'] ?? (isset($response['result']) ? false : null), 'setup upload failed: ' . json_encode($response, JSON_THROW_ON_ERROR));
+
+            return;
+        }
+
+        $bytes = isset($parts[3]) && 'into_folder' !== $parts[1] ? $this->bytes($this->fixture['setup_vocabulary']['upload_contents'][$parts[3]]) : null;
 
         if ('put_again' === $kind) {
             Storage::disk('local')->put($this->refs[$ref]['key'], (string) $bytes);
@@ -390,7 +416,9 @@ class McpAttachmentVectorsTest extends TestCase
                 return $this->refs[$m[1]][$m[2]] ?? throw new RuntimeException('Unknown reference: ' . $value);
             }
 
-            return $this->fixture['setup_vocabulary']['attachments'][$m[1]]['id'] ?? throw new RuntimeException('Unknown reference: ' . $value);
+            return $this->fixture['setup_vocabulary']['attachments'][$m[1]]['id']
+                ?? $this->fixture['setup_vocabulary']['folders'][$m[1]]['id']
+                ?? throw new RuntimeException('Unknown reference: ' . $value);
         }
 
         return $value;

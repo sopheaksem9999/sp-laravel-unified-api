@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp\Attachments;
 
+use Sopheak\Core\Mcp\RecordHookPipeline;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -59,7 +60,7 @@ final class AttachmentUploadTool implements McpTool
                 'folder_id' => ['type' => 'string', 'description' => 'Folder to store the attachment in.'],
                 'title' => ['type' => 'string', 'maxLength' => 255],
                 'visibility' => ['type' => 'string', 'enum' => AttachmentToolSupport::VISIBILITIES, 'description' => 'Default private.'],
-                'replace_old' => ['type' => 'boolean', 'description' => 'Replace what the record already has in that collection. Needs record_type and record_id, and the delete permission.'],
+                'replace_old' => ['type' => 'boolean', 'description' => 'With record_type and record_id: replace what the record has in that collection. With only folder_id: delete the other files of that folder with the same file name. Needs the delete permission.'],
             ],
             'required' => ['file_name', 'content_base64'],
             'additionalProperties' => false,
@@ -110,8 +111,8 @@ final class AttachmentUploadTool implements McpTool
         }
 
         $linked = null !== $recordType;
-        if ($replaceOld && !$linked) {
-            throw new ToolError('Argument "replace_old" needs "record_type" and "record_id".', -32602);
+        if ($replaceOld && !$linked && null === $folderId) {
+            throw new ToolError('Argument "replace_old" needs "record_type" and "record_id", or "folder_id".', -32602);
         }
 
         AttachmentToolSupport::authorize('create');
@@ -155,6 +156,19 @@ final class AttachmentUploadTool implements McpTool
 
         // The tenant column is stamped by RecordService from $tenantId, as for every table write.
 
+        // Listed before storing: a copy stored by a concurrent upload is never removed, so two uploads of one
+        // name can leave a duplicate but never nothing.
+        $copies = [];
+        if ($replaceOld && !$linked) {
+            // The replace deletes files, so the folder must exist whatever the validation setting says.
+            if ([] === AttachmentToolSupport::findFolder((string) $folderId, $tenantId)) {
+                throw new RuntimeException('Folder not found');
+            }
+
+            $copies = $this->folderCopies((string) $folderId, $fileName, $tenantId);
+        }
+
+
         $this->put($diskName, $path, $bytes);
 
         $row = null;
@@ -197,6 +211,8 @@ final class AttachmentUploadTool implements McpTool
         }
 
         AttachmentToolSupport::afterCreate($row, $tenantId);
+
+        $this->removeFolderCopies($copies, $tenantId);
 
         return AttachmentToolSupport::meta($row, true);
     }
@@ -257,6 +273,45 @@ final class AttachmentUploadTool implements McpTool
 
 
 
+
+    /**
+     * The attachments `replace_old` replaces in a folder: those with exactly this file name. A file linked to a
+     * record belongs to that record and stays.
+     *
+     * @return list<string>
+     */
+    private function folderCopies(string $folderId, string $fileName, mixed $tenantId): array
+    {
+        $ids = [];
+        // The name is compared here: the filter language cannot express every name, and a case-insensitive
+        // collation matches more than the exact one.
+        foreach (AttachmentToolSupport::allRecords(AttachmentToolSupport::TABLE, ['folder_id' => 'eq.' . $folderId], $tenantId) as $row) {
+            if (($row['filename'] ?? null) === $fileName) {
+                $ids[] = (string) $row['id'];
+            }
+        }
+
+        $linked = AttachmentToolSupport::linksFor($ids, $tenantId);
+
+        return array_values(array_filter($ids, fn (string $id): bool => !isset($linked[$id])));
+    }
+
+    /**
+     * The new file is stored by now, so a copy that cannot be removed is logged and left.
+     *
+     * @param list<string> $ids
+     */
+    private function removeFolderCopies(array $ids, mixed $tenantId): void
+    {
+        try {
+            $pipeline = new RecordHookPipeline(app(RecordService::class));
+            foreach ($ids as $id) {
+                $pipeline->delete(AttachmentToolSupport::TABLE, $id, [], $tenantId);
+            }
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment replace failed.', ['exception' => $throwable::class]);
+        }
+    }
 
     /**
      * @param array<string, mixed> $arguments
