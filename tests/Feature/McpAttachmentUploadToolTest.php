@@ -197,6 +197,20 @@ class McpAttachmentUploadToolTest extends TestCase
 
     private const string FOLDER = '33333333-3333-4333-8333-333333333333';
 
+    /** A folder replace needs the folder to exist. */
+    private function seedFolder(): void
+    {
+        Schema::dropIfExists('sp_attachment_folders');
+        Schema::create('sp_attachment_folders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('tenant_id')->nullable();
+            $table->string('name')->nullable();
+            $table->timestamps();
+        });
+        SchemaRegistryUtils::refresh();
+        DB::table('sp_attachment_folders')->insert(['id' => self::FOLDER, 'tenant_id' => self::TENANT_A, 'name' => 'Spec']);
+    }
+
     private function uploadTo(string $name, ?string $folder, bool $replace = false): string
     {
         $extra = array_filter(['folder_id' => $folder, 'replace_old' => $replace]);
@@ -214,6 +228,7 @@ class McpAttachmentUploadToolTest extends TestCase
 
     public function test_replace_old_in_a_folder_leaves_one_copy(): void
     {
+        $this->seedFolder();
         $this->uploadTo('spec, v1.txt', self::FOLDER);
         $this->uploadTo('spec, v1.txt', self::FOLDER);
 
@@ -225,6 +240,7 @@ class McpAttachmentUploadToolTest extends TestCase
 
     public function test_replace_old_keeps_other_folders_names_tenants_and_linked_files(): void
     {
+        $this->seedFolder();
         $elsewhere = $this->uploadTo('a.txt', 'another-folder');
         $atRoot = $this->uploadTo('a.txt', null);
         $otherName = $this->uploadTo('b.txt', self::FOLDER);

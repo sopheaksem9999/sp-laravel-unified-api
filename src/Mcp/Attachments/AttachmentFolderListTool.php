@@ -6,8 +6,6 @@ namespace Sopheak\Core\Mcp\Attachments;
 
 use Sopheak\Core\Mcp\Contracts\McpTool;
 use Sopheak\Core\Mcp\ToolError;
-use Sopheak\Core\Services\RecordConfigService;
-use Sopheak\Core\Services\RecordService;
 
 /**
  * `attachment_folder_list`: attachment folders, ascending id order, paged by cursor.
@@ -89,26 +87,16 @@ final class AttachmentFolderListTool implements McpTool
         AttachmentToolSupport::authorizeOn(AttachmentToolSupport::FOLDER_TABLE, 'read');
         $tenantId = AttachmentToolSupport::tenantId();
 
-        // One row more than asked for tells whether a next page exists.
-        $pageSize = min($limit, max(1, RecordConfigService::perPageMax() - 1));
-        $params = [
-            'per_page' => $pageSize + 1,
-            'cursor' => $cursor ?? '',
-            'cursor_column' => 'id',
-            'order' => 'asc',
-            'sortby' => 'id',
-        ];
-        if (null !== $name) {
-            $params['name'] = 'eq.' . $name;
-        }
-
-        if (null !== $parentId) {
-            $params['parent_id'] = 'eq.' . $parentId;
-        }
-
-        $rows = AttachmentToolSupport::records(RecordService::executeGetByFilter(AttachmentToolSupport::FOLDER_TABLE, $params, $tenantId, true, 'id'));
-        $more = count($rows) > $pageSize;
-        $rows = array_slice($rows, 0, $pageSize);
+        // Name and parent are compared here: the filter language would read "(a,b)" or quotes as syntax,
+        // and these two must match exactly.
+        $rows = array_values(array_filter(
+            AttachmentToolSupport::allRecords(AttachmentToolSupport::FOLDER_TABLE, [], $tenantId),
+            fn (array $row): bool => (null === $name || ($row['name'] ?? null) === $name)
+                && (null === $parentId || (string) ($row['parent_id'] ?? '') === $parentId)
+                && (null === $cursor || strcmp((string) $row['id'], $cursor) > 0),
+        ));
+        $more = count($rows) > $limit;
+        $rows = array_slice($rows, 0, $limit);
 
         return [
             'data' => array_map(AttachmentToolSupport::folder(...), $rows),

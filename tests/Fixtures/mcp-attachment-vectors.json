@@ -5377,6 +5377,40 @@
       "expect": {
         "error_code": -32002
       }
+    },
+    {
+      "name": "folder_list_name_is_literal",
+      "tool": "attachment_folder_list",
+      "arguments": {
+        "name": "(Spec,Theirs)"
+      },
+      "setup": [
+        "folder:spec"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 0
+        }
+      }
+    },
+    {
+      "name": "upload_replace_old_unknown_folder",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "folder_id": "99999999-9999-4999-8999-999999999999",
+        "replace_old": true
+      },
+      "setup": [],
+      "expect": {
+        "is_error": true,
+        "error_text": "Folder not found"
+      }
     }
   ]
 }

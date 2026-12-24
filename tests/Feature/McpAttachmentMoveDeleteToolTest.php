@@ -247,4 +247,60 @@ class McpAttachmentMoveDeleteToolTest extends TestCase
         $this->assertTrue($tools['attachment_delete']['annotations']['destructiveHint']);
         $this->assertStringContainsString('permanent', $tools['attachment_delete']['description']);
     }
+
+    public function test_delete_removes_every_link_beyond_one_page(): void
+    {
+        for ($n = 0; $n < 30; $n++) {
+            DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => self::FILE, 'record_type' => 'orders', 'record_id' => 'more-' . $n, 'collection_name' => 'default']);
+        }
+
+        $this->ok('attachment_delete', ['id' => self::FILE]);
+
+        $this->assertSame(0, DB::table('sp_attachment_links')->where('attachment_id', self::FILE)->count());
+    }
+
+    public function test_replace_old_never_reads_the_folder_id_as_a_list(): void
+    {
+        $this->granted[] = 'create:attachment';
+        DB::table('sp_attachments')->where('id', self::FILE)->update(['folder_id' => self::FOLDER, 'filename' => 'report.txt']);
+
+        $this->assertToolError('Folder not found', 'attachment_upload', [
+            'file_name' => 'report.txt', 'content_base64' => 'aGVsbG8=',
+            'folder_id' => '(' . self::FOLDER . ',' . self::OTHER_TENANT_FOLDER . ')', 'replace_old' => true,
+        ]);
+
+        $this->assertTrue(DB::table('sp_attachments')->where('id', self::FILE)->exists());
+    }
+
+    public function test_replace_old_keeps_a_copy_stored_by_a_concurrent_upload(): void
+    {
+        $this->granted[] = 'create:attachment';
+        $rival = '33333333-3333-4333-8333-333333333333';
+        DB::table('sp_attachments')->where('id', self::FILE)->update(['folder_id' => self::FOLDER, 'filename' => 'report.txt']);
+        DB::table('sp_attachment_links')->where('attachment_id', self::FILE)->delete();
+        // Another upload of the same name lands while this one is storing.
+        DB::unprepared("CREATE TRIGGER rival AFTER INSERT ON sp_attachments BEGIN
+            INSERT INTO sp_attachments (id, tenant_id, folder_id, disk, path, filename, mime_type, size, visibility)
+            VALUES ('{$rival}', NEW.tenant_id, NEW.folder_id, 'local', 'rival', NEW.filename, 'text/plain', 1, 'private');
+        END");
+
+        $this->ok('attachment_upload', ['file_name' => 'report.txt', 'content_base64' => 'aGVsbG8=', 'folder_id' => self::FOLDER, 'replace_old' => true]);
+
+        $this->assertTrue(DB::table('sp_attachments')->where('id', $rival)->exists());
+        $this->assertFalse(DB::table('sp_attachments')->where('id', self::FILE)->exists());
+    }
+
+    public function test_folder_name_is_matched_literally(): void
+    {
+        $this->granted[] = 'view:attachment';
+        foreach (['(old)' => '1', 'old' => '2', '"q"' => '3', ' pad ' => '4'] as $name => $n) {
+            DB::table('sp_attachment_folders')->insert(['id' => sprintf('7000000%s-0000-4000-8000-000000000009', $n), 'tenant_id' => self::TENANT_A, 'name' => $name, 'scope' => 'internal', 'visibility' => 'private']);
+        }
+
+        foreach (['(old)', 'old', '"q"'] as $name) {
+            $data = $this->ok('attachment_folder_list', ['name' => $name])['data'];
+            $this->assertSame([$name], array_column($data, 'name'), $name);
+        }
+    }
+
 }

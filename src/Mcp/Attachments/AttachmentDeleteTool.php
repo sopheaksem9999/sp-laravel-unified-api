@@ -86,8 +86,7 @@ final class AttachmentDeleteTool implements DestructiveMcpTool
 
     private function removeLinks(string $id, mixed $tenantId): void
     {
-        $links = RecordService::executeGetByFilter(AttachmentToolSupport::LINK_TABLE, ['attachment_id' => 'eq.' . $id], $tenantId);
-        foreach (AttachmentToolSupport::records($links) as $link) {
+        foreach (AttachmentToolSupport::allRecords(AttachmentToolSupport::LINK_TABLE, ['attachment_id' => 'eq.' . $id], $tenantId) as $link) {
             RecordService::executeDelete(AttachmentToolSupport::LINK_TABLE, $link['id'], [], $tenantId);
         }
     }

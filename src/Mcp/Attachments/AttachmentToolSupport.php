@@ -237,6 +237,33 @@ final class AttachmentToolSupport
     }
 
     /**
+     * Every row matching the filters, in ascending id order, read page by page.
+     *
+     * @param array<string, string> $filters
+     * @return list<array<string, mixed>>
+     */
+    public static function allRecords(string $table, array $filters, mixed $tenantId): array
+    {
+        $all = [];
+        $cursor = '';
+        do {
+            $page = self::records(RecordService::executeGetByFilter($table, $filters + [
+                'per_page' => RecordConfigService::perPageMax(),
+                'cursor' => $cursor,
+                'cursor_column' => 'id',
+                'order' => 'asc',
+                'sortby' => 'id',
+            ], $tenantId, true, 'id'));
+            $next = [] === $page ? '' : (string) $page[count($page) - 1]['id'];
+            $advanced = '' !== $next && $next !== $cursor;
+            $cursor = $next;
+            array_push($all, ...($advanced ? $page : []));
+        } while ($advanced);
+
+        return $all;
+    }
+
+    /**
      * The one shape a folder tool returns.
      *
      * @param array<string, mixed> $row
