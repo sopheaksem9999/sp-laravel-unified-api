@@ -32,11 +32,14 @@ final readonly class AttachmentMcpSettings
         AttachmentUploadTool::class,
         AttachmentCreateUploadUrlTool::class,
         AttachmentCompleteUploadTool::class,
+        AttachmentFolderListTool::class,
+        AttachmentFolderCreateTool::class,
     ];
 
     /**
      * The table action whose MCP exposure (`mcp`, `mcp_actions` of `sp_attachments`) decides each tool,
-     * as it does for the generated tools: the read tools follow `list` and `read`, the write tools `create`.
+     * as it does for the generated tools. The folder tools follow it too: what keeps attachments from
+     * agents keeps their folders away.
      *
      * @var array<class-string<McpTool>, string>
      */
@@ -47,6 +50,8 @@ final readonly class AttachmentMcpSettings
         AttachmentUploadTool::class => 'create',
         AttachmentCreateUploadUrlTool::class => 'create',
         AttachmentCompleteUploadTool::class => 'create',
+        AttachmentFolderListTool::class => 'list',
+        AttachmentFolderCreateTool::class => 'create',
     ];
 
     private function __construct(

@@ -38,6 +38,8 @@ final class AttachmentToolSupport
 
     public const string LINK_TABLE = 'sp_attachment_links';
 
+    public const string FOLDER_TABLE = 'sp_attachment_folders';
+
     public const string NOT_FOUND = 'Attachment not found';
 
     public const array VISIBILITIES = ['private', 'public', 'temp_private', 'temp_public'];
@@ -70,11 +72,12 @@ final class AttachmentToolSupport
 
     /**
      * The key's attachment scope. `$kind` is `read` or `write`; the write scope
-     * also satisfies read. No principal means no restriction.
+     * also satisfies read. No principal means no restriction. `$named` puts the
+     * missing scope in the refusal.
      *
      * @throws ToolError
      */
-    public static function requireScope(string $kind): void
+    public static function requireScope(string $kind, bool $named = false): void
     {
         $principal = McpPrincipal::current();
         if (!$principal instanceof McpPrincipal) {
@@ -85,7 +88,7 @@ final class AttachmentToolSupport
         $needed = 'write' === $kind ? [$settings->writeScope()] : [$settings->readScope(), $settings->writeScope()];
 
         if ([] === array_intersect($needed, $principal->scopes)) {
-            throw new ToolError('Forbidden', -32002);
+            throw new ToolError($named ? 'Forbidden: missing scope ' . $needed[0] : 'Forbidden', -32002);
         }
     }
 
@@ -195,6 +198,59 @@ final class AttachmentToolSupport
         if (PermissionUtils::DECISION_ALLOWED !== $decision) {
             throw new ToolError('Forbidden', -32002);
         }
+    }
+
+    /**
+     * `authorize()` on any attachment table, naming the missing permission in the refusal.
+     *
+     * @throws ToolError
+     */
+    public static function authorizeOn(string $table, string $action): void
+    {
+        $decision = PermissionUtils::actionDecision(self::user(), $table, $action);
+
+        if (PermissionUtils::DECISION_UNAUTHENTICATED === $decision) {
+            throw new ToolError('Unauthenticated', -32001);
+        }
+
+        if (PermissionUtils::DECISION_ALLOWED !== $decision) {
+            throw new ToolError(sprintf('Forbidden: missing permission %s:attachment', 'read' === $action ? 'view' : $action), -32002);
+        }
+    }
+
+    /**
+     * The folder by id in this tenant, or an empty array. Checked whatever the folder validation setting.
+     *
+     * @return array<string, mixed>
+     */
+    public static function findFolder(string $id, mixed $tenantId): array
+    {
+        try {
+            $row = self::firstRecord(RecordService::executeGetById(table: self::FOLDER_TABLE, id: $id, queryParams: [], tenantId: $tenantId));
+        } catch (Throwable $throwable) {
+            Log::warning('MCP attachment folder lookup failed.', ['exception' => $throwable::class]);
+
+            return [];
+        }
+
+        return (string) ($row['id'] ?? '') === $id ? $row : [];
+    }
+
+    /**
+     * The one shape a folder tool returns.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    public static function folder(array $row): array
+    {
+        return [
+            'id' => (string) ($row['id'] ?? ''),
+            'name' => (string) ($row['name'] ?? ''),
+            'parent_id' => isset($row['parent_id']) && '' !== (string) $row['parent_id'] ? (string) $row['parent_id'] : null,
+            'visibility' => (string) ($row['visibility'] ?? ''),
+            'created_at' => self::timestamp($row['created_at'] ?? null),
+        ];
     }
 
     /**

@@ -35,4 +35,22 @@ final class AttachmentToolSchemas
             'required' => ['id', 'file_name', 'mime_type', 'size', 'visibility', 'created_at'],
         ];
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function folder(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'id' => ['type' => 'string'],
+                'name' => ['type' => 'string'],
+                'parent_id' => ['type' => ['string', 'null']],
+                'visibility' => ['type' => 'string'],
+                'created_at' => ['type' => ['string', 'null']],
+            ],
+            'required' => ['id', 'name', 'parent_id'],
+        ];
+    }
 }
