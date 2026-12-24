@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sopheak\Core\Mcp;
 
+use Sopheak\Core\Mcp\Contracts\DestructiveMcpTool;
 use stdClass;
 use Illuminate\Support\Str;
 use Sopheak\Core\Types\RecordTableType;
@@ -160,7 +161,7 @@ final class ToolCatalog
                 table: null,
                 title: Str::headline($tool->name()),
                 annotations: $tool->changesData()
-                    ? ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false]
+                    ? ['readOnlyHint' => false, 'destructiveHint' => $tool instanceof DestructiveMcpTool, 'idempotentHint' => false, 'openWorldHint' => false]
                     : ['readOnlyHint' => true, 'openWorldHint' => false],
             );
         }

@@ -14,14 +14,16 @@ use Sopheak\Core\Types\RecordTableType;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
 /**
- * `sp_attachments` kept from MCP agents (`mcp` / `mcpActions` on the table) also keeps the six attachment tools
+ * `sp_attachments` kept from MCP agents (`mcp` / `mcpActions` on the table) also keeps the attachment tools
  * from them: not listed, and a call is -32601, as for the generated tools of a hidden table.
  */
 class McpAttachmentExposureTest extends TestCase
 {
-    private const array READ = ['attachment_list', 'attachment_get', 'attachment_read'];
+    private const array READ = ['attachment_list', 'attachment_get', 'attachment_read', 'attachment_folder_list'];
 
-    private const array WRITE = ['attachment_upload', 'attachment_create_upload_url', 'attachment_complete_upload'];
+    private const array WRITE = ['attachment_upload', 'attachment_create_upload_url', 'attachment_complete_upload', 'attachment_folder_create'];
+
+    private const array CHANGE = ['attachment_move', 'attachment_delete'];
 
     protected function getEnvironmentSetUp($app): void
     {
@@ -101,11 +103,11 @@ class McpAttachmentExposureTest extends TestCase
         }
     }
 
-    public function test_exposed_table_lists_all_six_tools_and_they_are_callable(): void
+    public function test_exposed_table_lists_all_tools_and_they_are_callable(): void
     {
         $listed = $this->listed();
         sort($listed);
-        $expected = array_merge(self::READ, self::WRITE);
+        $expected = array_merge(self::READ, self::WRITE, self::CHANGE);
         sort($expected);
         $this->assertSame($expected, $listed);
 
@@ -119,7 +121,7 @@ class McpAttachmentExposureTest extends TestCase
         $this->table()->mcp = false;
 
         $this->assertSame([], $this->listed());
-        $this->assertRefused(array_merge(self::READ, self::WRITE));
+        $this->assertRefused(array_merge(self::READ, self::WRITE, self::CHANGE));
     }
 
     public function test_allowlist_mode_needs_the_opt_in(): void
@@ -130,7 +132,7 @@ class McpAttachmentExposureTest extends TestCase
         $this->assertRefused(['attachment_get', 'attachment_upload']);
 
         $this->table()->mcp = true;
-        $this->assertCount(6, $this->listed());
+        $this->assertCount(10, $this->listed());
     }
 
     public function test_read_actions_expose_only_the_read_tools(): void
