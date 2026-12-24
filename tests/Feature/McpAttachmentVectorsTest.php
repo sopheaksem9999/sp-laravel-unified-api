@@ -320,7 +320,15 @@ class McpAttachmentVectorsTest extends TestCase
     private function upload(array $parts): void
     {
         [, $kind, $ref] = $parts;
-        $bytes = isset($parts[3]) ? $this->bytes($this->fixture['setup_vocabulary']['upload_contents'][$parts[3]]) : null;
+        if ('into_folder' === $kind) {
+            $folder = $this->fixture['setup_vocabulary']['folders'][$ref]['id'];
+            $response = $this->callTool('attachment_upload', ['file_name' => $parts[3], 'content_base64' => base64_encode('hello'), 'folder_id' => $folder, 'replace_old' => 'replace_old' === ($parts[4] ?? '')]);
+            $this->assertSame(false, $response['result']['isError'] ?? (isset($response['result']) ? false : null), 'setup upload failed: ' . json_encode($response, JSON_THROW_ON_ERROR));
+
+            return;
+        }
+
+        $bytes = isset($parts[3]) && 'into_folder' !== $parts[1] ? $this->bytes($this->fixture['setup_vocabulary']['upload_contents'][$parts[3]]) : null;
 
         if ('put_again' === $kind) {
             Storage::disk('local')->put($this->refs[$ref]['key'], (string) $bytes);

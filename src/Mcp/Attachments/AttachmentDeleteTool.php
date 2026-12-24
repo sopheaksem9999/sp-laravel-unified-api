@@ -40,6 +40,9 @@ final class AttachmentDeleteTool implements DestructiveMcpTool
         ];
     }
 
+    /**
+     * @return array<string, array<string, array<string, string>>|string[]|string>
+     */
     public function outputSchema(): array
     {
         return [
@@ -59,6 +62,9 @@ final class AttachmentDeleteTool implements DestructiveMcpTool
         return null;
     }
 
+    /**
+     * @return array<string, string|bool>
+     */
     public function handle(array $arguments): array
     {
         AttachmentToolSupport::requireScope('write', true);

@@ -43,6 +43,7 @@
       "upload:issued:<ref>:<content>": "Call attachment_create_upload_url as the caller (file_name 'upload.txt', content_type 'text/plain', size 1, visibility private), keep the answer under <ref>, then PUT the bytes of upload_contents.<content> to the returned key on the storage the key belongs to.",
       "upload:issued_without_put:<ref>": "Like upload:issued but nothing is PUT.",
       "upload:issued_http:<ref>:<content>": "Like upload:issued, but the key and token come from the HTTP create-upload-url endpoint (same key layout, HTTP token with no caller context).",
+      "upload:into_folder:<folder>:<file_name>[:replace_old]": "Call attachment_upload as the caller with that file_name, content 'hello' and the folder's id (and replace_old true).",
       "upload:put_again:<ref>:<content>": "PUT the bytes of upload_contents.<content> to the key kept under <ref> again (a client rewriting its object after a completion; the presigned PUT URL is still valid until its expiry).",
       "exposure:hidden": "sp_attachments is kept from MCP agents (table mcp=false).",
       "exposure:allowlist": "MCP exposure mode is allowlist and sp_attachments is not opted in.",
@@ -5320,6 +5321,61 @@
       ],
       "expect": {
         "error_code": -32601
+      }
+    },
+    {
+      "name": "upload_replace_old_in_folder",
+      "tool": "attachment_list",
+      "arguments": {
+        "folder_id": "$spec"
+      },
+      "setup": [
+        "folder:spec",
+        "upload:into_folder:spec:hello.txt",
+        "upload:into_folder:spec:hello.txt:replace_old"
+      ],
+      "expect": {
+        "result_keys": [
+          "data",
+          "next_cursor"
+        ],
+        "result_lengths": {
+          "data": 1
+        },
+        "result_values": {
+          "data.0.file_name": "hello.txt"
+        }
+      }
+    },
+    {
+      "name": "upload_replace_old_without_record_or_folder",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "replace_old": true
+      },
+      "setup": [],
+      "expect": {
+        "error_code": -32602,
+        "error_message_contains": "folder_id"
+      }
+    },
+    {
+      "name": "upload_replace_old_in_folder_without_delete_permission",
+      "tool": "attachment_upload",
+      "arguments": {
+        "file_name": "hello.txt",
+        "content_base64": "aGVsbG8=",
+        "folder_id": "$spec",
+        "replace_old": true
+      },
+      "setup": [
+        "folder:spec",
+        "permissions:revoke:delete"
+      ],
+      "expect": {
+        "error_code": -32002
       }
     }
   ]

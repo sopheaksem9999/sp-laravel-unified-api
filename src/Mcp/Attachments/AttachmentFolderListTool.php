@@ -70,6 +70,9 @@ final class AttachmentFolderListTool implements McpTool
         return null;
     }
 
+    /**
+     * @return array<string, string|list<array<string, mixed>>|null>
+     */
     public function handle(array $arguments): array
     {
         AttachmentToolSupport::requireScope('read', true);
