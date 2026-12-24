@@ -70,7 +70,7 @@ class McpAttachmentToolsRegistrationTest extends TestCase
         $names = $this->listedNames();
         sort($names);
 
-        $expected = ['attachment_list', 'attachment_get', 'attachment_read', 'attachment_upload', 'attachment_create_upload_url', 'attachment_complete_upload', 'attachment_folder_list', 'attachment_folder_create'];
+        $expected = ['attachment_list', 'attachment_get', 'attachment_read', 'attachment_upload', 'attachment_create_upload_url', 'attachment_complete_upload', 'attachment_folder_list', 'attachment_folder_create', 'attachment_move', 'attachment_delete'];
         sort($expected);
         $this->assertSame($expected, $names);
     }

@@ -34,6 +34,8 @@ final readonly class AttachmentMcpSettings
         AttachmentCompleteUploadTool::class,
         AttachmentFolderListTool::class,
         AttachmentFolderCreateTool::class,
+        AttachmentMoveTool::class,
+        AttachmentDeleteTool::class,
     ];
 
     /**
@@ -52,6 +54,8 @@ final readonly class AttachmentMcpSettings
         AttachmentCompleteUploadTool::class => 'create',
         AttachmentFolderListTool::class => 'list',
         AttachmentFolderCreateTool::class => 'create',
+        AttachmentMoveTool::class => 'update',
+        AttachmentDeleteTool::class => 'delete',
     ];
 
     private function __construct(
