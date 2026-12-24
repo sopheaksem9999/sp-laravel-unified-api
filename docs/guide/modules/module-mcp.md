@@ -529,7 +529,7 @@ Result: `{ "data": [AttachmentMeta], "next_cursor": string|null }`.
 
 **`attachment_move`**: `{ id, folder_id }`; `folder_id: null` moves to the root and may not be omitted. Needs `view:attachment` and `update:attachment`.
 
-**`attachment_delete`**: `{ id }` answers `{ id, deleted: true }`. Needs `view:attachment` and `delete:attachment`. When `sp_attachments` has a `deleted_at` column the row is trashed and keeps its file and record links; otherwise the row, the file and the links are removed for good.
+**`attachment_delete`**: `{ id }` answers `{ id, deleted: true }`. Needs `view:attachment` and `delete:attachment`. When `sp_attachments` has a `deleted_at` column the row is trashed and keeps its file and record links; otherwise the row, the file and the links are removed for good. A file linked to records needs `unlink` access to each one from `attachments.access.record_authorizer`; one refusal keeps the file (`-32002` `Forbidden: no unlink access to a linked record`).
 
 These four name what is missing in a refusal (`Forbidden: missing permission delete:attachment`, `Forbidden: missing scope attachment:write`). A permission limited to the caller's own records does not satisfy them.
 

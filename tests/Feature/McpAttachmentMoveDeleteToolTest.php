@@ -303,4 +303,26 @@ class McpAttachmentMoveDeleteToolTest extends TestCase
         }
     }
 
+    public function test_delete_needs_unlink_access_to_every_linked_record(): void
+    {
+        DB::table('sp_attachment_links')->insert(['tenant_id' => self::TENANT_A, 'attachment_id' => self::FILE, 'record_type' => 'orders', 'record_id' => 'locked', 'collection_name' => 'default']);
+        $asked = [];
+        config(['attachments.access.record_authorizer' => function (mixed $request, string $action, ?string $table, mixed $recordId) use (&$asked): bool {
+            $asked[] = $action . ' ' . $table . '/' . $recordId;
+
+            return 'locked' !== (string) $recordId;
+        }]);
+
+        $response = $this->rpc('attachment_delete', ['id' => self::FILE]);
+
+        $this->assertSame(-32002, $response['error']['code'] ?? null, json_encode($response, JSON_THROW_ON_ERROR));
+        $this->assertSame('Forbidden: no unlink access to a linked record', $response['error']['message']);
+        $this->assertContains('unlink orders/locked', $asked);
+        $this->assertTrue(DB::table('sp_attachments')->where('id', self::FILE)->exists());
+        $this->assertSame(2, DB::table('sp_attachment_links')->where('attachment_id', self::FILE)->count());
+
+        config(['attachments.access.record_authorizer' => fn (): bool => true]);
+        $this->assertTrue($this->ok('attachment_delete', ['id' => self::FILE])['deleted']);
+    }
+
 }

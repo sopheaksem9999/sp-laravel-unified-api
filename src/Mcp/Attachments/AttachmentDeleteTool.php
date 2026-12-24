@@ -6,6 +6,8 @@ namespace Sopheak\Core\Mcp\Attachments;
 
 use Sopheak\Core\Mcp\Contracts\DestructiveMcpTool;
 use Sopheak\Core\Mcp\RecordHookPipeline;
+use Sopheak\Core\Mcp\ToolError;
+use Sopheak\Core\Services\AttachmentAccessService;
 use Sopheak\Core\Services\RecordService;
 use Sopheak\Core\Utilities\SchemaRegistryUtils;
 
@@ -74,6 +76,7 @@ final class AttachmentDeleteTool implements DestructiveMcpTool
         AttachmentToolSupport::authorizeOn(AttachmentToolSupport::TABLE, 'delete');
         AttachmentToolSupport::findVisible($id);
         $tenantId = AttachmentToolSupport::tenantId();
+        $this->authorizeUnlink($id, $tenantId);
 
         (new RecordHookPipeline(app(RecordService::class)))->delete(AttachmentToolSupport::TABLE, $id, [], $tenantId);
 
@@ -82,6 +85,22 @@ final class AttachmentDeleteTool implements DestructiveMcpTool
         }
 
         return ['id' => $id, 'deleted' => true];
+    }
+
+    /**
+     * Deleting a file takes it from every record it is linked to, so the caller needs what unlinking each one
+     * needs from the host's record authorizer.
+     *
+     * @throws ToolError
+     */
+    private function authorizeUnlink(string $id, mixed $tenantId): void
+    {
+        $access = app(AttachmentAccessService::class);
+        foreach (AttachmentToolSupport::allRecords(AttachmentToolSupport::LINK_TABLE, ['attachment_id' => 'eq.' . $id], $tenantId) as $link) {
+            if (!$access->targetRecordAuthorized(request(), 'unlink', $link['record_type'] ?? null, $link['record_id'] ?? null, $tenantId)) {
+                throw new ToolError('Forbidden: no unlink access to a linked record', -32002);
+            }
+        }
     }
 
     private function removeLinks(string $id, mixed $tenantId): void
