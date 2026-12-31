@@ -21,6 +21,8 @@ The package ships an **optional** built-in role/permission system at `Sopheak\Co
 
 When enabled, it answers permissions through Laravel's Gate — so `$user->can()`, `@can`, `authorize()` and Telescope's Gate watcher all see the same decisions the API makes — and it auto-registers permissions from `config/sp-record.php`, caches resolved permissions per user via a version-based cache key, and provides a Spatie-compatible developer API. See [Laravel Gate, `@can` and Telescope](#laravel-gate-can-and-telescope).
 
+Permission names are cached as arrays, including when Laravel's `cache.serializable_classes` is `false`. Changes made through the package invalidate the cache. Direct database changes can take up to `permissions.cache_ttl` (one hour by default) to apply.
+
 ```mermaid
 flowchart TB
     subgraph Config["Configuration Layer"]
@@ -156,7 +158,7 @@ sequenceDiagram
         PU->>Gate: forUser(user)->allows(perm)
         opt permissions.enabled = true
             Gate->>PR: before hook: answerAbility(user, perm)
-            PR->>Cache: getPermissions(user) — remember(cacheKey, ttl)
+            PR->>Cache: Read permission names by user and cache version
             alt cache miss
                 PR->>DB: sp_model_has_roles + sp_role_permissions<br/>+ sp_model_permissions
             end

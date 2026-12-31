@@ -9,6 +9,8 @@ use Sopheak\Core\Authorization\PermissionRegistrar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Sopheak\Core\Authorization\Models\Permission;
 use Sopheak\Core\Authorization\Models\Role;
@@ -267,6 +269,43 @@ class HasRolesTest extends TestCase
         $role->delete();
 
         $this->assertDatabaseMissing('sp_roles', ['name' => 'custom']);
+    }
+
+    public function test_permissions_are_reused_when_the_cache_disables_object_deserialization(): void
+    {
+        config([
+            'cache.default' => 'array',
+            'cache.stores.array.serialize' => true,
+            'cache.serializable_classes' => false,
+        ]);
+        $this->app['cache']->forgetDriver('array');
+
+        $user = $this->createUserWithTrait();
+        Permission::query()->create(['name' => 'view:invoice', 'guard_name' => 'api']);
+        $user->givePermissionTo('view:invoice');
+        $registrar = $this->app->make(PermissionRegistrar::class);
+        $key = 'sp_permissions_v' . $registrar->getCacheVersion() . '_user_' . $user::class . '_' . $user->getKey();
+        Cache::put($key, collect(['legacy']), 3600);
+
+        DB::enableQueryLog();
+        try {
+            $this->assertSame(['view:invoice'], $registrar->getPermissions($user)->all());
+            $this->assertSame(['view:invoice'], $registrar->getPermissions($user)->all());
+            $this->assertCount(2, DB::getQueryLog());
+            $this->assertSame(['view:invoice'], Cache::get($key));
+
+            $nextUser = $user->fresh();
+            DB::flushQueryLog();
+            $nextRegistrar = $this->app->build(PermissionRegistrar::class);
+            $this->assertSame(['view:invoice'], $nextRegistrar->getPermissions($nextUser)->all());
+            $this->assertSame([], DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $user->revokePermissionTo('view:invoice');
+        $this->assertSame([], $nextRegistrar->getPermissions($user)->all());
     }
 
     /** @test */

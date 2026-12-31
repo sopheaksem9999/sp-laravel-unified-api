@@ -4,6 +4,10 @@ All notable changes to `sp-laravel-api` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Permission and record caches work with `cache.serializable_classes = false`** (SPAPI-187). The permission cache stores permission names as arrays, and record caches preserve empty JSON objects and lists through cache hits. Permission changes made directly in the database can take up to `permissions.cache_ttl` (one hour by default) to apply. Package-managed permission changes still invalidate the cache.
+
 ## [2.6.0] - 2026-12-24
 
 ### Added
