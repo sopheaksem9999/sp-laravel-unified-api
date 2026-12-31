@@ -12,7 +12,7 @@ keywords:
 
 The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH).
 
-- **Current version:** `2.6.0` (2026-12-24)
+- **Current version:** `2.6.1` (2026-12-31)
 - **Installation:** `composer require sopheak/sp-laravel-api`
 - **Full details:** see the [Changelog](/changelog)
 
@@ -20,6 +20,7 @@ The package follows [Semantic Versioning](https://semver.org) (MAJOR.MINOR.PATCH
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| [2.6.1](/changelog#261---2026-12-31) | 2026-12-31 | Permission caching and empty JSON objects in cached record responses with PHP object deserialization disabled |
 | [2.6.0](/changelog#260---2026-12-24) | 2026-12-24 | MCP attachment folder, move and delete tools, and `replace_old` for folder uploads |
 | [2.1.0](/changelog#210---2026-12-05) | 2026-12-05 | Opt-in MCP attachment tools; security: every attachment HTTP function now requires the matching `attachment` permission, and HTTP direct upload blocks dangerous types |
 | [2.0.0](/changelog#200---2026-12-04) | 2026-12-04 | Requires PHP 8.3 or later, adds Pun format and lint checks, and keeps the deprecated `legacy` MCP driver as the default |
