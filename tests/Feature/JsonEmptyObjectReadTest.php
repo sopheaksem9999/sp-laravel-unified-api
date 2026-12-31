@@ -29,6 +29,9 @@ class JsonEmptyObjectReadTest extends TestCase
         parent::getEnvironmentSetUp($app);
 
         $app['config']->set('record.mcp.enabled', true);
+        $app['config']->set('cache.default', 'array');
+        $app['config']->set('cache.stores.array.serialize', true);
+        $app['config']->set('cache.serializable_classes', false);
     }
 
     protected function setUp(): void
@@ -53,6 +56,7 @@ class JsonEmptyObjectReadTest extends TestCase
                 table: 'jr_docs',
                 pmsName: 'jr_docs',
                 hasTenantId: false,
+                disableCache: false,
                 public: new RecordTablePublic(read: true, write: true),
                 columns: [
                     'id' => ['type' => 'integer', 'nullable' => false],
@@ -87,11 +91,20 @@ class JsonEmptyObjectReadTest extends TestCase
 
     public function test_the_second_read_from_the_cache_is_the_same(): void
     {
-        $first = (string) $this->getJson('/api/jr_docs/1')->getContent();
-        $second = (string) $this->getJson('/api/jr_docs/1')->getContent();
+        $routes = ['/api/jr_docs/1', '/api/jr_docs'];
+        foreach ($routes as $route) {
+            $this->getJson($route)->assertOk();
+        }
 
-        $this->assertStringContainsString('"settings":{}', $second);
-        $this->assertSame(json_decode($first, true)['data'], json_decode($second, true)['data']);
+        DB::table('jr_docs')->where('id', 1)->update(['title' => 'changed in database']);
+
+        foreach ($routes as $route) {
+            $body = (string) $this->getJson($route)->assertOk()->getContent();
+
+            $this->assertStringContainsString('"title":"empty"', $body);
+            $this->assertStringContainsString('"settings":{}', $body);
+            $this->assertStringContainsString('"tags":[]', $body);
+        }
     }
 
     public function test_the_mcp_read_tool_keeps_them_apart(): void
@@ -114,6 +127,7 @@ class JsonEmptyObjectReadTest extends TestCase
                 table: 'jr_docs',
                 pmsName: 'jr_docs',
                 hasTenantId: false,
+                disableCache: false,
                 public: new RecordTablePublic(read: true, write: true),
                 columns: [
                     'id' => ['type' => 'integer', 'nullable' => false],

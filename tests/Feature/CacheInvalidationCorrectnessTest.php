@@ -481,7 +481,7 @@ class CacheInvalidationCorrectnessTest extends TestCase
 
         // Seed an empty payload -- the falsy value getRecord()'s cache check must not
         // mistake for "no entry".
-        QueryCacheService::put($showKey, [], 3600);
+        QueryCacheService::putRecordPayload($showKey, [], 3600);
 
         $result = $service->getRecord($request, 'products', 9, 'acme');
 

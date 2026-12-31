@@ -154,12 +154,12 @@ class PermissionRegistrar
         $key = $this->getCacheKey($user);
 
         $cached = $this->cache->get($key);
-        if ($cached instanceof Collection) {
-            return $cached;
+        if (is_array($cached)) {
+            return collect($cached);
         }
 
         $permissions = $this->resolveUserPermissions($user);
-        $this->cache->put($key, $permissions, config('permissions.cache_ttl', 3600));
+        $this->cache->put($key, $permissions->all(), config('permissions.cache_ttl', 3600));
 
         return $permissions;
     }

@@ -14,7 +14,7 @@ keywords:
 
 # Record Cache
 
-This guide explains how cache works in `sopheak/sp-laravel-api` and where to control it.
+This guide explains how cache works in `sopheak/sp-laravel-api` and where to control it. Record lists and single-record results are cached as JSON to preserve empty objects (`{}`) and empty lists (`[]`) when Laravel's `cache.serializable_classes` is `false`.
 
 ## Where to Configure
 

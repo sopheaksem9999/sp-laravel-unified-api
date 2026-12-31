@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Sopheak\Core\Support\CacheRequestContext;
+use Sopheak\Core\Utilities\JsonColumnPayload;
 
 class QueryCacheService
 {
@@ -127,6 +128,22 @@ class QueryCacheService
         } catch (Exception) {
             return null;
         }
+    }
+
+    public static function getRecordPayload(string $key): mixed
+    {
+        $json = self::get($key . ':json');
+
+        return is_string($json) ? JsonColumnPayload::decodeKeepingEmptyObjects($json) : null;
+    }
+
+    public static function putRecordPayload(string $key, mixed $value, int $ttl): bool
+    {
+        // Keep JSON objects distinct from lists without storing PHP objects.
+        // The suffix keeps JSON entries separate from old serialized payloads.
+        $json = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+        return self::put($key . ':json', $json, $ttl);
     }
 
     /**
